@@ -72,7 +72,9 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   Future<void> _keepAccount() async {
     try {
-      final res = await supabase.functions.invoke('cancel-account-deletion');
+      final res = await supabase.functions.invoke('cancel-account-deletion', body: {
+        'source': 'mobile',
+      });
       if (res.data?['success'] == true) {
         ref.invalidate(profileProvider);
         if (!mounted) return;
