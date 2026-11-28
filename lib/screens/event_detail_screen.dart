@@ -26,6 +26,7 @@ import '../providers/activity_provider.dart';
 import '../models/models.dart';
 import '../utils.dart';
 import '../utils/category_icons.dart';
+import '../legal_content.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final String id;
@@ -706,7 +707,12 @@ class _EventDetailScreenState extends State<EventDetailScreen>
 
       // Create booking + payment order in a single call
       final paymentRes = await supabase.functions
-          .invoke('create-payment', body: {'event_id': widget.id})
+          .invoke('create-payment', body: {
+            'event_id': widget.id,
+            'policy_acknowledged': true,
+            'policy_version': transactionPolicyVersion,
+            'source': 'mobile',
+          })
           .timeout(const Duration(seconds: 30));
       if (!mounted) return;
 
@@ -917,7 +923,12 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       final res = await supabase.functions
           .invoke(
             'cancel-registration',
-            body: {'event_id': widget.id, 'policy_acknowledged': true},
+            body: {
+              'event_id': widget.id,
+              'policy_acknowledged': true,
+              'policy_version': transactionPolicyVersion,
+              'source': 'mobile',
+            },
           )
           .timeout(const Duration(seconds: 30));
       if (!mounted) return;
@@ -2861,16 +2872,17 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Cancellations are allowed only until 24 hours before the event starts. '
-                      'Inside 24 hours, cancellation closes and your booking becomes non-refundable.',
-                      style: TextStyle(fontSize: 13.5),
+                    Text(
+                      'Cancellation and refund policy · v$transactionPolicyVersion',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'If you cancel yourself, the ticket price is refunded but the platform fee is kept. '
-                      'If the organizer cancels the event, you get the full amount back.',
-                      style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                      cancellationPolicyText,
+                      style: TextStyle(fontSize: 13.5),
                     ),
                     const SizedBox(height: 4),
                     CheckboxListTile(
@@ -3073,8 +3085,16 @@ class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Text(
+                  'Cancellation and refund policy · v$transactionPolicyVersion',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
                 const Text(
-                  'Refunds appear in your payment details and take 3–5 business days to reach your account.',
+                  cancellationPolicyText,
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
