@@ -304,35 +304,18 @@ class ProfileScreen extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: const Text(
-          'Your account will be scheduled for permanent deletion in 30 days. '
-          'Until then you can cancel by logging back in. After 30 days your '
-          'profile, wishlist, reviews and notifications are permanently '
-          'deleted and you are removed from all communities. Registration '
-          'and payment history is kept for legal/financial retention but is '
-          'no longer linked to you. You will be signed out of all devices now.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Schedule deletion'),
-          ),
-        ],
-      ),
+      builder: (ctx) => const _DeleteAccountDialog(),
     );
     if (confirmed != true || !context.mounted) return;
 
     try {
       final res = await supabase.functions.invoke(
         'delete-account',
-        body: {'consent_accepted': true},
+        body: {
+          'consent_accepted': true,
+          'policy_version': deletionPolicyVersion,
+          'source': 'mobile',
+        },
       );
       if (res.data?['success'] == true) {
         await ref.read(authProvider.notifier).signOut();
@@ -417,7 +400,9 @@ class ProfileScreen extends ConsumerWidget {
     WidgetRef ref,
   ) async {
     try {
-      final res = await supabase.functions.invoke('cancel-account-deletion');
+      final res = await supabase.functions.invoke('cancel-account-deletion', body: {
+        'source': 'mobile',
+      });
       if (res.data?['success'] == true) {
         ref.invalidate(profileProvider);
         if (!context.mounted) return;
@@ -536,6 +521,61 @@ class ProfileScreen extends ConsumerWidget {
             color: context.cluvoChipFill,
             borderRadius: BorderRadius.circular(16),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  bool _acknowledged = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Deletion terms · v$deletionPolicyVersion',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            const Text(deletionPolicyText, style: TextStyle(fontSize: 13)),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _acknowledged,
+              onChanged: (v) => setState(() => _acknowledged = v ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text(
+                'I understand the 30-day deletion terms',
+                style: TextStyle(fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: _acknowledged ? () => Navigator.pop(context, true) : null,
+          child: const Text('Schedule deletion'),
         ),
       ],
     );

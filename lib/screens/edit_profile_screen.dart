@@ -187,7 +187,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (_avatarChanged && _pendingImageFile != null) {
         setState(() => _uploading = true);
         try {
-          newlyUploadedUrl = await uploadToCloudinary(_pendingImageFile!);
+          newlyUploadedUrl = await uploadToCloudinary(
+            _pendingImageFile!,
+            folder: CloudinaryFolders.avatars,
+          );
         } finally {
           if (mounted) setState(() => _uploading = false);
         }

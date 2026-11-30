@@ -5,6 +5,29 @@
 
 const String consentVersion = '2026-11-20';
 
+// Per-transaction policy versions. Shown inside the payment/cancellation and
+// deletion dialogs, and sent with every acknowledgement.
+const String transactionPolicyVersion = '2026-11-20';
+const String deletionPolicyVersion = '2026-11-20';
+
+const String cancellationPolicyText =
+    'Cancellations are allowed only until 24 hours before the event starts. '
+    'Inside 24 hours, cancellation closes and your booking becomes non-refundable. '
+    'If you cancel yourself, the ticket price is refunded but the platform fee is kept. '
+    'If the organizer cancels the event, you get the full amount back. '
+    'Refunds appear in your payment details and take 3–5 business days to reach your account.';
+
+const String deletionPolicyText =
+    'You can delete your account at any time from the app (Profile → Delete '
+    'Account). Deletion uses a 30-day grace period: your account is scheduled '
+    'and you are signed out, and if you log back in within 30 days you can cancel '
+    'the deletion. After 30 days we permanently remove your profile, wishlist, '
+    'reviews, notifications, and community memberships. Registration and payment '
+    'records and audit logs are retained for legal and financial purposes with '
+    'your personal identifiers removed or unlinked. If you own a community, '
+    'contact us first — we will help close or transfer it before deletion. To '
+    'request deletion, correction, or a copy of your data, email chigzo.app@gmail.com.';
+
 class LegalSection {
   final String title;
   final String body;
