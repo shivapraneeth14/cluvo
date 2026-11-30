@@ -51,7 +51,7 @@ class ProfileNotifier extends StateNotifier<AsyncValue<void>> {
     if (session == null) return null;
     state = const AsyncValue.loading();
     try {
-      final url = await uploadToCloudinary(image);
+      final url = await uploadToCloudinary(image, folder: CloudinaryFolders.avatars);
       await supabase
           .from('profiles')
           .update({'avatar_url': url})
