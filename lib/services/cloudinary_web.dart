@@ -7,7 +7,11 @@ import 'media_validator.dart';
 final _cloudName = AppConfig.cloudinaryCloudName;
 final _uploadPreset = AppConfig.cloudinaryUploadPreset;
 
-Future<String> uploadToCloudinary(XFile image) async {
+Future<String> uploadToCloudinary(
+  XFile image, {
+  String? folder,
+  http.Client? client,
+}) async {
   final bytes = await image.readAsBytes();
   validateImageBytes(bytes, filename: image.name);
 
@@ -19,8 +23,14 @@ Future<String> uploadToCloudinary(XFile image) async {
       http.MultipartFile.fromBytes('file', bytes, filename: image.name),
     )
     ..fields['upload_preset'] = _uploadPreset;
+  if (folder != null && folder.isNotEmpty) {
+    request.fields['folder'] = folder;
+  }
 
-  final response = await request.send().timeout(const Duration(seconds: 30));
+  final response = await (client != null
+          ? client.send(request)
+          : request.send())
+      .timeout(const Duration(seconds: 30));
   final body = await response.stream.bytesToString();
   final data = jsonDecode(body) as Map<String, dynamic>;
 
