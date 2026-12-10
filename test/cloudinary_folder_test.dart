@@ -9,7 +9,7 @@ import 'package:http/testing.dart';
 import 'package:mobile/services/cloudinary.dart';
 
 void main() {
-  group('uploadToCloudinary folder', () {
+  group('signed uploadToCloudinary folder', () {
     late Directory tempDir;
     late XFile image;
 
@@ -24,41 +24,61 @@ void main() {
 
     tearDown(() => tempDir.delete(recursive: true));
 
-    test('sends the avatars folder with the upload', () async {
-      String? capturedBody;
-      final client = MockClient((request) async {
-        capturedBody = latin1.decode(request.bodyBytes);
+    MockClient signatureAndUploadClient(
+      void Function(String body) onUpload, {
+      String folder = 'chigzo/test/avatars',
+    }) {
+      return MockClient((request) async {
+        if (request.url.path.contains('create-upload-signature')) {
+          return http.Response(
+            jsonEncode(<String, dynamic>{
+              'cloudName': 'test',
+              'apiKey': 'test-api-key',
+              'uploadPreset': 'chigzo_test_preset',
+              'folder': folder,
+              'resourceType': 'image',
+              'timestamp': '1700000000',
+              'signature': 'test-signature',
+            }),
+            200,
+          );
+        }
+        onUpload(latin1.decode(request.bodyBytes));
         return http.Response(
-          jsonEncode({'secure_url': 'https://res.cloudinary.com/test/image/upload/chigzo/avatars/a.png'}),
+          jsonEncode(<String, dynamic>{
+            'secure_url': 'https://res.cloudinary.com/test/image/upload/$folder/a.png',
+          }),
           200,
         );
       });
+    }
+
+    test('uses the server-provided test folder and preset', () async {
+      String? capturedBody;
+      final client = signatureAndUploadClient((body) => capturedBody = body);
 
       final url = await uploadToCloudinary(
         image,
         folder: CloudinaryFolders.avatars,
         client: client,
+        accessToken: 'test-jwt',
       );
 
-      expect(url, contains('chigzo/avatars/a.png'));
+      expect(url, contains('chigzo/test/avatars/a.png'));
       expect(capturedBody, contains('name="folder"'));
-      expect(capturedBody, contains('chigzo/avatars'));
+      expect(capturedBody, contains('chigzo/test/avatars'));
       expect(capturedBody, contains('name="upload_preset"'));
+      expect(capturedBody, contains('chigzo_test_preset'));
+      expect(capturedBody, contains('name="signature"'));
     });
 
-    test('omits the folder field when no folder is requested', () async {
-      String? capturedBody;
-      final client = MockClient((request) async {
-        capturedBody = latin1.decode(request.bodyBytes);
-        return http.Response(
-          jsonEncode({'secure_url': 'https://res.cloudinary.com/test/image/upload/a.png'}),
-          200,
-        );
-      });
+    test('requires a folder so the purpose is unambiguous', () async {
+      final client = signatureAndUploadClient((_) {});
 
-      await uploadToCloudinary(image, client: client);
-
-      expect(capturedBody, isNot(contains('name="folder"')));
+      await expectLater(
+        uploadToCloudinary(image, client: client, accessToken: 'test-jwt'),
+        throwsA(isA<Exception>()),
+      );
     });
   });
 }

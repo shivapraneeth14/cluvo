@@ -8,8 +8,6 @@ Map<String, String> base({Map<String, String> overrides = const {}}) {
     'SUPABASE_ANON_KEY': 'anon',
     'SUPABASE_PROJECT_REF_DEV': 'devref',
     'SUPABASE_PROJECT_REF_PROD': 'prodref',
-    'CLOUDINARY_CLOUD_NAME': 'cloud',
-    'CLOUDINARY_UPLOAD_PRESET': 'preset',
     'RAZORPAY_KEY_ID': 'rzp_test_123',
     ...overrides,
   };
@@ -23,7 +21,7 @@ void main() {
         throwsA(isA<StateError>()),
       );
       expect(
-        () => AppConfig.validateValues(base(overrides: {'CLOUDINARY_CLOUD_NAME': ''})),
+        () => AppConfig.validateValues(base(overrides: {'SUPABASE_ANON_KEY': ''})),
         throwsA(isA<StateError>()),
       );
     });
@@ -44,8 +42,6 @@ void main() {
         'APP_ENV': '',
         'SUPABASE_URL': 'https://devref.supabase.co',
         'SUPABASE_ANON_KEY': 'anon',
-        'CLOUDINARY_CLOUD_NAME': 'cloud',
-        'CLOUDINARY_UPLOAD_PRESET': 'preset',
         'RAZORPAY_KEY_ID': '',
       });
     });
