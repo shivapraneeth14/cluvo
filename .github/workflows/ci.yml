@@ -1,10 +1,15 @@
 name: CI
 
+permissions:
+  contents: read
+  actions: read
+
 on:
   push:
     branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
+  # NOTE: pull_request_target is intentionally NOT used (fail-closed security).
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -45,15 +50,16 @@ jobs:
           flutter-version: 3.44.0
           cache: true
       - run: flutter pub get
-      - name: Build web with per-branch environment defines
+      - name: Build web with strict synthetic environment defines
         run: |
           cat > env.ci.json <<EOF
           {
-            "SUPABASE_URL": "${{ github.ref_name == 'main' && secrets.SUPABASE_URL_PROD || secrets.SUPABASE_URL_TEST }}",
-            "SUPABASE_ANON_KEY": "${{ github.ref_name == 'main' && secrets.SUPABASE_ANON_KEY_PROD || secrets.SUPABASE_ANON_KEY_TEST }}",
-            "CLOUDINARY_CLOUD_NAME": "djz0pypu1",
-            "CLOUDINARY_UPLOAD_PRESET": "cluvo_preset",
-            "RAZORPAY_KEY_ID": "rzp_test_THqWNZqOZGQZOu"
+            "APP_ENV": "test",
+            "SUPABASE_URL": "http://127.0.0.1:54321",
+            "SUPABASE_ANON_KEY": "ci-synthetic-anon-key",
+            "SUPABASE_PROJECT_REF_DEV": "local",
+            "SUPABASE_PROJECT_REF_PROD": "prodref",
+            "RAZORPAY_KEY_ID": "rzp_test_CI_SYNTHETIC"
           }
           EOF
           flutter build web --release --dart-define-from-file=env.ci.json

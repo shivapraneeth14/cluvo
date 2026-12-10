@@ -8,8 +8,6 @@ void main() {
       // Running without --dart-define: the app must refuse to start.
       expect(AppConfig.supabaseUrl, isEmpty);
       expect(AppConfig.supabaseAnonKey, isEmpty);
-      expect(AppConfig.cloudinaryCloudName, isEmpty);
-      expect(AppConfig.cloudinaryUploadPreset, isEmpty);
       expect(AppConfig.missingRequired(), isNotEmpty);
       expect(AppConfig.ensureConfigured, throwsStateError);
     } else {
@@ -17,8 +15,6 @@ void main() {
       // command): configuration is complete and startup proceeds.
       expect(AppConfig.supabaseUrl, isNotEmpty);
       expect(AppConfig.supabaseAnonKey, isNotEmpty);
-      expect(AppConfig.cloudinaryCloudName, isNotEmpty);
-      expect(AppConfig.cloudinaryUploadPreset, isNotEmpty);
       expect(AppConfig.missingRequired(), isEmpty);
       expect(AppConfig.ensureConfigured, returnsNormally);
     }

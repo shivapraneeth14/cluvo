@@ -24,9 +24,12 @@ merge history — only from build-time configuration.
 |---|---|---|
 | `SUPABASE_URL` | Yes | `https://<ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Yes | anon / publishable client key |
-| `CLOUDINARY_CLOUD_NAME` | Yes | image uploads |
-| `CLOUDINARY_UPLOAD_PRESET` | Yes | image uploads |
 | `RAZORPAY_KEY_ID` | Optional | payments; app degrades gracefully when absent (web payments intentionally disabled) |
+
+Cloudinary uploads are signed by the Supabase Edge Function
+`create-upload-signature`. No Cloudinary variables (public or secret) are
+injected into the app — the function returns the cloud name, preset, folder,
+timestamp and signature. The API secret lives only in Supabase.
 
 ## Build commands (single source of truth)
 
@@ -68,9 +71,7 @@ Equivalent raw command (TEST):
 ```
 flutter run \
   --dart-define=SUPABASE_URL=https://ofvfasdgdwkehdcjugnf.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<TEST anon key> \
-  --dart-define=CLOUDINARY_CLOUD_NAME=djz0pypu1 \
-  --dart-define=CLOUDINARY_UPLOAD_PRESET=cluvo_preset
+  --dart-define=SUPABASE_ANON_KEY=<TEST anon key>
 ```
 
 ### Production release build (Play Store / App Store) — REQUIRED COMMAND
@@ -80,9 +81,7 @@ production release command:
 ```
 flutter build appbundle --release \
   --dart-define=SUPABASE_URL=https://vdxspyumkvwawmqwfkzr.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=sb_publishable_phag39UwA63y44O1703IkA_Ky6ebjwV \
-  --dart-define=CLOUDINARY_CLOUD_NAME=djz0pypu1 \
-  --dart-define=CLOUDINARY_UPLOAD_PRESET=cluvo_preset
+  --dart-define=SUPABASE_ANON_KEY=sb_publishable_phag39UwA63y44O1703IkA_Ky6ebjwV
 ```
 (For iOS: `flutter build ipa --release` with the same defines. Add
 `--dart-define=RAZORPAY_KEY_ID=<PROD key>` only when mobile payments are
@@ -90,10 +89,11 @@ enabled for a release.)
 
 ### Production web (Vercel)
 Deployed automatically from `main`. Vercel project env vars (`SUPABASE_URL`,
-`SUPABASE_ANON_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` —
-PROD values for Production scope, TEST values for Preview scope) are read by
-the build entrypoint `scripts/vercel-build.sh` (referenced by the Vercel
-Build Command) and mapped to `--dart-define`. No values live in source.
+`SUPABASE_ANON_KEY` — PROD values for Production scope, TEST values for
+Preview scope) are read by the build entrypoint `scripts/vercel-build.sh`
+(referenced by the Vercel Build Command) and mapped to `--dart-define`.
+No Cloudinary variables belong in Vercel; the signing secrets are set only
+in Supabase. No values live in source.
 
 ## CI/CD
 

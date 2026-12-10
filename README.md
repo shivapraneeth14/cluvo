@@ -16,8 +16,9 @@ and the sanctioned release commands.
 | `SUPABASE_URL` | Supabase project URL (required) |
 | `SUPABASE_ANON_KEY` | Supabase anon/publishable key (required) |
 | `RAZORPAY_KEY_ID` | Payments (optional; app degrades gracefully) |
-| `CLOUDINARY_CLOUD_NAME` | Image uploads (required) |
-| `CLOUDINARY_UPLOAD_PRESET` | Image uploads (required) |
+
+Cloudinary uploads are signed by the Supabase Edge Function `create-upload-signature`,
+so no Cloudinary variables (public or secret) are injected into this app.
 
 Local run (recommended):
 

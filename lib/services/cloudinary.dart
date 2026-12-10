@@ -13,5 +13,10 @@ Future<String> uploadToCloudinary(
   XFile image, {
   String? folder,
   http.Client? client,
-}) =>
-    impl.uploadToCloudinary(image, folder: folder, client: client);
+  String? accessToken,
+}) => impl.uploadToCloudinary(
+      image,
+      folder: folder,
+      client: client,
+      accessToken: accessToken,
+    );
