@@ -30,13 +30,8 @@ class AppConfig {
     'SUPABASE_PROJECT_REF_PROD',
   );
 
-  /// Cloudinary configuration (required).
-  static const String cloudinaryCloudName = String.fromEnvironment(
-    'CLOUDINARY_CLOUD_NAME',
-  );
-  static const String cloudinaryUploadPreset = String.fromEnvironment(
-    'CLOUDINARY_UPLOAD_PRESET',
-  );
+  /// Cloudinary uploads are signed by the Supabase Edge Function, so no
+  /// Cloudinary credentials (public or secret) are read by the app.
 
   /// Razorpay publishable key (optional; payments degrade gracefully when
   /// absent). When APP_ENV is active and key is present, its mode is validated
@@ -70,8 +65,6 @@ class AppConfig {
 
     require('SUPABASE_URL');
     require('SUPABASE_ANON_KEY');
-    require('CLOUDINARY_CLOUD_NAME');
-    require('CLOUDINARY_UPLOAD_PRESET');
     return missing;
   }
 
@@ -82,8 +75,6 @@ class AppConfig {
         'SUPABASE_ANON_KEY': supabaseAnonKey,
         'SUPABASE_PROJECT_REF_DEV': supabaseProjectRefDev,
         'SUPABASE_PROJECT_REF_PROD': supabaseProjectRefProd,
-        'CLOUDINARY_CLOUD_NAME': cloudinaryCloudName,
-        'CLOUDINARY_UPLOAD_PRESET': cloudinaryUploadPreset,
         'RAZORPAY_KEY_ID': razorpayKeyId,
       };
 
