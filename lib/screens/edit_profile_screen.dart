@@ -9,7 +9,6 @@ import '../models/models.dart';
 import '../providers/profile_provider.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
-import '../widgets/chigzo_logo.dart';
 import '../services/cloudinary.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -272,6 +271,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     } else if (_avatarUrl != null && _avatarUrl!.isNotEmpty) {
       imageProvider = NetworkImage(_avatarUrl!);
     }
+    final usernameValue = _usernameController.text.trim();
+    final usernameError =
+        usernameValue.isNotEmpty &&
+            usernameValue != _initialUsername &&
+            !_checkingUsername &&
+            !_usernameAvailable
+        ? 'That username is already taken. Try another.'
+        : null;
 
     return PopScope(
       canPop: !_hasChanges(),
@@ -280,190 +287,332 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         await _handleBack();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const ChigzoLogoTitle('Edit Profile'),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: _handleBack,
-          ),
-        ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: _uploading ? null : _pickImage,
-              child: Stack(
-                children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: CluvoTheme.primary.withValues(alpha: 0.15),
-                    backgroundImage: imageProvider,
-                    child: imageProvider == null
-                        ? Text(
-                            _firstNameController.text.isNotEmpty
-                                ? _firstNameController.text[0].toUpperCase()
-                                : 'U',
-                            style: const TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.bold,
-                              color: CluvoTheme.primary,
+        backgroundColor: CluvoTheme.paper,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _topBar(),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(child: _avatarPicker(imageProvider)),
+                          const SizedBox(height: 12),
+                          Center(
+                            child: GestureDetector(
+                              onTap: _uploading ? null : _pickImage,
+                              child: Text(
+                                _uploading ? 'Uploading…' : 'Change photo',
+                                style: CluvoTheme.body(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: CluvoTheme.accent,
+                                  height: 1.3,
+                                ),
+                              ),
                             ),
-                          )
-                        : null,
+                          ),
+                          const SizedBox(height: 26),
+                          _buildLabel('First name'),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _firstNameController,
+                            style: _inputStyle,
+                            decoration: _inputDecoration(),
+                          ),
+                          const SizedBox(height: 18),
+                          _buildLabel('Last name'),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _lastNameController,
+                            style: _inputStyle,
+                            decoration: _inputDecoration(),
+                          ),
+                          const SizedBox(height: 18),
+                          _buildLabel('Username'),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _usernameController,
+                            onChanged: _onUsernameChanged,
+                            style: _inputStyle.copyWith(
+                              color: usernameError != null
+                                  ? CluvoTheme.error
+                                  : CluvoTheme.ink,
+                            ),
+                            decoration: _inputDecoration().copyWith(
+                              suffixIcon: _checkingUsername
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(16),
+                                      child: SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          if (usernameError != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              usernameError,
+                              style: CluvoTheme.body(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: CluvoTheme.error,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Text(
+                            'Usernames can use letters, numbers and underscores.',
+                            style: CluvoTheme.body(
+                              fontSize: 12.5,
+                              color: CluvoTheme.muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  if (_uploading)
-                    Positioned.fill(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.black26,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                ),
+              ),
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: CluvoTheme.paper,
+                  border: Border(top: BorderSide(color: CluvoTheme.line)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: _saving ? null : _save,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: CluvoTheme.ink,
+                              foregroundColor: CluvoTheme.white,
+                              disabledBackgroundColor: const Color(0xFFE1D8CB),
+                              disabledForegroundColor: CluvoTheme.muted,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  CluvoTheme.radiusPill,
+                                ),
+                              ),
+                              textStyle: const TextStyle(
+                                fontFamily: CluvoTheme.bodyFamily,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
+                            child: _saving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: CluvoTheme.white,
+                                    ),
+                                  )
+                                : const Text('Save changes'),
                           ),
                         ),
                       ),
                     ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: CluvoTheme.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.camera_alt,
-                        size: 16,
-                        color: Colors.white,
-                      ),
-                    ),
                   ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            GestureDetector(
-              onTap: _uploading ? null : _pickImage,
-              child: Text(
-                _uploading
-                    ? 'Uploading...'
-                    : (_pendingImageFile != null
-                        ? 'New photo selected (tap to change)'
-                        : 'Tap to change photo'),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: context.cluvoTextSecondary,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _topBar() {
+    return SizedBox(
+      height: CluvoTheme.appBarHeight,
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          Material(
+            color: CluvoTheme.white,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _handleBack,
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.arrow_back,
+                  size: 18,
+                  color: CluvoTheme.ink,
                 ),
               ),
             ),
-            const SizedBox(height: 32),
-            _buildLabel('First Name'),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _firstNameController,
-              decoration: _inputDecoration(),
-            ),
-            const SizedBox(height: 20),
-            _buildLabel('Last Name'),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _lastNameController,
-              decoration: _inputDecoration(),
-            ),
-            const SizedBox(height: 20),
-            _buildLabel('Username'),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _usernameController,
-              onChanged: _onUsernameChanged,
-              decoration: _inputDecoration().copyWith(
-                suffixIcon: _checkingUsername
-                    ? const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : _usernameController.text.trim() != _initialUsername
-                    ? Icon(
-                        _usernameAvailable ? Icons.check_circle : Icons.cancel,
-                        color: _usernameAvailable ? Colors.green : Colors.red,
-                        size: 20,
-                      )
-                    : null,
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                'Edit profile',
+                style: CluvoTheme.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: CluvoTheme.ink,
+                  height: 1.2,
+                ),
               ),
             ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Save Changes',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+          ),
+          SizedBox(
+            width: 52,
+            child: TextButton(
+              onPressed: _saving ? null : _save,
+              style: TextButton.styleFrom(
+                foregroundColor: CluvoTheme.accent,
+                disabledForegroundColor: CluvoTheme.muted,
+                padding: EdgeInsets.zero,
+                textStyle: const TextStyle(
+                  fontFamily: CluvoTheme.bodyFamily,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
+              child: const Text('Save'),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
+    );
+  }
+
+  Widget _avatarPicker(ImageProvider? imageProvider) {
+    final initial = _firstNameController.text.trim().isNotEmpty
+        ? _firstNameController.text.trim()[0].toUpperCase()
+        : 'U';
+    return GestureDetector(
+      onTap: _uploading ? null : _pickImage,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 112,
+            height: 112,
+            decoration: const BoxDecoration(
+              color: CluvoTheme.lilac,
+              shape: BoxShape.circle,
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: imageProvider != null
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: imageProvider,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    child: const SizedBox.expand(),
+                  )
+                : Text(
+                    initial,
+                    style: CluvoTheme.heading(
+                      fontSize: 38,
+                      color: CluvoTheme.plum,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+          ),
+          if (_uploading)
+            Positioned.fill(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.black26,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            bottom: 0,
+            right: 0,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: CluvoTheme.accent,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.add, size: 22, color: CluvoTheme.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  TextStyle get _inputStyle => CluvoTheme.body(
+    fontSize: 15,
+    color: CluvoTheme.ink,
+    height: 1.3,
   );
-}
 
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: context.cluvoTextPrimary,
+      style: CluvoTheme.body(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        color: CluvoTheme.muted,
+        height: 1.3,
       ),
     );
   }
 
   InputDecoration _inputDecoration() {
+    final radius = BorderRadius.circular(16);
     return InputDecoration(
       filled: true,
-      fillColor: context.cluvoSurface,
+      fillColor: CluvoTheme.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: context.cluvoBorder),
+        borderRadius: radius,
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: context.cluvoBorder),
+        borderRadius: radius,
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: CluvoTheme.primary, width: 1.5),
+        borderRadius: radius,
+        borderSide: const BorderSide(color: CluvoTheme.ink, width: 1.5),
       ),
     );
   }

@@ -77,6 +77,28 @@ String formatDayDate(String? iso) {
   return '${_weekdays[dt.weekday - 1]}, ${dt.day} ${_months[dt.month - 1]} ${dt.year} · ${formatTime(dt)}';
 }
 
+/// Uppercase "SAT 21 DEC · 7:00 PM" label used on discovery cards.
+String formatEventDateBanner(DateTime value) {
+  final dt = value.isUtc ? value.toLocal() : value;
+  const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  const months = [
+    'JAN',
+    'FEB',
+    'MAR',
+    'APR',
+    'MAY',
+    'JUN',
+    'JUL',
+    'AUG',
+    'SEP',
+    'OCT',
+    'NOV',
+    'DEC',
+  ];
+  return '${weekdays[dt.weekday - 1]} ${dt.day} ${months[dt.month - 1]}'
+      ' · ${formatTime(dt)}';
+}
+
 String formatDayDateRange(String? startIso, String? endIso) {
   final start = safeParseDate(startIso);
   if (start == null) return '';
@@ -87,6 +109,16 @@ String formatDayDateRange(String? startIso, String? endIso) {
     return '$base – ${formatTime(end)}';
   }
   return base;
+}
+
+/// "1.2k" style compact member count used on community cards.
+String formatMemberCount(int value) {
+  if (value < 1000) return '$value';
+  final thousands = value / 1000;
+  final text = thousands >= 10
+      ? thousands.toStringAsFixed(0)
+      : thousands.toStringAsFixed(1).replaceAll('.0', '');
+  return '${text}k';
 }
 
 // ── Fee-on-top money math (all paise) ─────────────────────────────────────

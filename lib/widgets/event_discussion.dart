@@ -604,15 +604,26 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.chat_bubble_outline,
-                        size: 48,
-                        color: context.cluvoTextSecondary,
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: const BoxDecoration(
+                          color: CluvoTheme.lilac,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 26,
+                          color: CluvoTheme.plum,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         'No messages yet. Start the conversation!',
-                        style: TextStyle(color: context.cluvoTextSecondary),
+                        style: CluvoTheme.body(
+                          color: CluvoTheme.muted,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ],
                   ),
@@ -632,8 +643,8 @@ class _EventDiscussionState extends State<EventDiscussion> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              border: Border(top: BorderSide(color: context.cluvoBorder)),
+              color: CluvoTheme.white,
+              border: const Border(top: BorderSide(color: CluvoTheme.line)),
             ),
             child: Row(
               children: [
@@ -656,17 +667,27 @@ class _EventDiscussionState extends State<EventDiscussion> {
         else if (_isBanned)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.orange[50],
-              border: Border(top: BorderSide(color: Colors.orange[200]!)),
+            decoration: const BoxDecoration(
+              color: CluvoTheme.warningTint,
+              border: Border(top: BorderSide(color: CluvoTheme.line)),
             ),
             child: Row(
               children: [
-                Icon(Icons.block, size: 16, color: Colors.orange[700]),
+                const Icon(
+                  Icons.block,
+                  size: 16,
+                  color: CluvoTheme.warning,
+                ),
                 const SizedBox(width: 8),
-                Text(
-                  'You have been restricted from posting.',
-                  style: TextStyle(color: Colors.orange[800], fontSize: 13),
+                Expanded(
+                  child: Text(
+                    'You have been restricted from posting.',
+                    style: CluvoTheme.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: CluvoTheme.warning,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -675,8 +696,8 @@ class _EventDiscussionState extends State<EventDiscussion> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              border: Border(top: BorderSide(color: context.cluvoBorder)),
+              color: CluvoTheme.white,
+              border: const Border(top: BorderSide(color: CluvoTheme.line)),
             ),
             child: Row(
               children: [
@@ -700,8 +721,8 @@ class _EventDiscussionState extends State<EventDiscussion> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              border: Border(top: BorderSide(color: context.cluvoBorder)),
+              color: CluvoTheme.white,
+              border: const Border(top: BorderSide(color: CluvoTheme.line)),
             ),
             child: Row(
               children: [
@@ -737,18 +758,18 @@ class _EventDiscussionState extends State<EventDiscussion> {
           textDirection: isOwn ? TextDirection.rtl : TextDirection.ltr,
           children: [
             CircleAvatar(
-              radius: 14,
-              backgroundColor: CluvoTheme.primary.withValues(alpha: 0.15),
+              radius: 15,
+              backgroundColor: CluvoTheme.lilac,
               backgroundImage: msg.senderAvatarUrl != null
                   ? CachedNetworkImageProvider(msg.senderAvatarUrl!)
                   : null,
               child: msg.senderAvatarUrl == null
                   ? Text(
                       (msg.senderName ?? 'U')[0].toUpperCase(),
-                      style: TextStyle(
+                      style: CluvoTheme.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: CluvoTheme.primary,
+                        color: CluvoTheme.plum,
                       ),
                     )
                   : null,
@@ -762,29 +783,28 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 children: [
                   Text(
                     msg.senderName ?? 'Unknown',
-                    style: TextStyle(
-                      fontSize: 11,
+                    style: CluvoTheme.body(
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: context.cluvoTextSecondary,
+                      color: CluvoTheme.muted,
+                      height: 1.25,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                      horizontal: 13,
+                      vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: isOwn
-                          ? CluvoTheme.primary.withValues(alpha: 0.1)
-                          : context.cluvoChipFill,
-                      borderRadius: BorderRadius.circular(12).copyWith(
+                      color: isOwn ? CluvoTheme.ink : CluvoTheme.white,
+                      borderRadius: BorderRadius.circular(16).copyWith(
                         bottomLeft: isOwn
-                            ? const Radius.circular(12)
-                            : Radius.zero,
+                            ? const Radius.circular(16)
+                            : const Radius.circular(4),
                         bottomRight: isOwn
-                            ? Radius.zero
-                            : const Radius.circular(12),
+                            ? const Radius.circular(4)
+                            : const Radius.circular(16),
                       ),
                     ),
                     child: Column(
@@ -792,28 +812,37 @@ class _EventDiscussionState extends State<EventDiscussion> {
                           ? CrossAxisAlignment.end
                           : CrossAxisAlignment.start,
                       children: [
-                        Text(msg.content, style: const TextStyle(fontSize: 14)),
+                        Text(
+                          msg.content,
+                          style: CluvoTheme.body(
+                            fontSize: 14,
+                            color: isOwn ? CluvoTheme.white : CluvoTheme.ink,
+                            height: 1.4,
+                          ),
+                        ),
                         if (msg.updatedAt.difference(msg.createdAt).inSeconds >
                             5) ...[
                           const SizedBox(height: 2),
                           Text(
                             'edited',
-                            style: TextStyle(
+                            style: CluvoTheme.body(
                               fontSize: 10,
-                              color: context.cluvoTextSecondary,
-                              fontStyle: FontStyle.italic,
-                            ),
+                              color: isOwn
+                                  ? CluvoTheme.white.withValues(alpha: 0.7)
+                                  : CluvoTheme.muted,
+                            ).copyWith(fontStyle: FontStyle.italic),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     _formatTime(msg.createdAt),
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: context.cluvoTextSecondary,
+                    style: CluvoTheme.body(
+                      fontSize: 10.5,
+                      color: CluvoTheme.muted,
+                      height: 1.25,
                     ),
                   ),
                 ],
@@ -827,9 +856,9 @@ class _EventDiscussionState extends State<EventDiscussion> {
 
   Widget _buildInputBar() {
     return Container(
-      decoration: BoxDecoration(
-        color: context.cluvoSurface,
-        border: Border(top: BorderSide(color: context.cluvoBorder)),
+      decoration: const BoxDecoration(
+        color: CluvoTheme.paper,
+        border: Border(top: BorderSide(color: CluvoTheme.line)),
       ),
       padding: EdgeInsets.only(
         left: 12,
@@ -849,16 +878,18 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 hintText: _editingId != null
                     ? 'Edit message...'
                     : 'Type a message...',
-                hintStyle: TextStyle(
-                  color: context.cluvoTextSecondary,
+                hintStyle: CluvoTheme.body(
+                  color: CluvoTheme.muted,
                   fontSize: 14,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(
+                    CluvoTheme.radiusPill,
+                  ),
                   borderSide: BorderSide.none,
                 ),
                 filled: true,
-                fillColor: context.cluvoChipFill,
+                fillColor: CluvoTheme.white,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
@@ -872,15 +903,15 @@ class _EventDiscussionState extends State<EventDiscussion> {
           GestureDetector(
             onTap: _editingId != null ? _saveEdit : _send,
             child: Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: const BoxDecoration(
-                color: CluvoTheme.primary,
+                color: CluvoTheme.ink,
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                _editingId != null ? Icons.check : Icons.send,
-                color: Colors.white,
+                _editingId != null ? Icons.check_rounded : Icons.send_rounded,
+                color: CluvoTheme.white,
                 size: 18,
               ),
             ),

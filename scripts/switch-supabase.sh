@@ -17,8 +17,13 @@ fi
 
 echo "Flutter ($ENV_NAME): $URL"
 echo
+if [[ "$ENV_NAME" == "prod" ]]; then
+  EXTRA=" --dart-define=SHARE_BASE_URL=https://chigzo.com"
+else
+  EXTRA=""
+fi
 echo "Local run:"
-echo "  flutter run -d chrome --dart-define=SUPABASE_URL=$URL --dart-define=SUPABASE_ANON_KEY=$ANON"
+echo "  flutter run -d chrome --dart-define=SUPABASE_URL=$URL --dart-define=SUPABASE_ANON_KEY=$ANON$EXTRA"
 echo
 echo "Web release build:"
-echo "  flutter build web --release --dart-define=SUPABASE_URL=$URL --dart-define=SUPABASE_ANON_KEY=$ANON"
+echo "  flutter build web --release --dart-define=SUPABASE_URL=$URL --dart-define=SUPABASE_ANON_KEY=$ANON$EXTRA"

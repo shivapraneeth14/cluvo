@@ -25,6 +25,7 @@ merge history — only from build-time configuration.
 | `SUPABASE_URL` | Yes | `https://<ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Yes | anon / publishable client key |
 | `RAZORPAY_KEY_ID` | Optional | payments; app degrades gracefully when absent (web payments intentionally disabled) |
+| `SHARE_BASE_URL` | Optional | **Prod only**: public website origin for share links / App Links (`https://chigzo.com`). Leave unset in TEST builds so share links use the app-only `chigzo://` scheme instead of pointing test IDs at the live website. |
 
 Cloudinary uploads are signed by the Supabase Edge Function
 `create-upload-signature`. No Cloudinary variables (public or secret) are
@@ -81,9 +82,11 @@ production release command:
 ```
 flutter build appbundle --release \
   --dart-define=SUPABASE_URL=https://vdxspyumkvwawmqwfkzr.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=sb_publishable_phag39UwA63y44O1703IkA_Ky6ebjwV
+  --dart-define=SUPABASE_ANON_KEY=sb_publishable_phag39UwA63y44U1703IkA_Ky6ebjwV \
+  --dart-define=SHARE_BASE_URL=https://chigzo.com
 ```
-(For iOS: `flutter build ipa --release` with the same defines. Add
+(For iOS: `flutter build ipa --release` with the same defines, including
+`SHARE_BASE_URL`. Add
 `--dart-define=RAZORPAY_KEY_ID=<PROD key>` only when mobile payments are
 enabled for a release.)
 
@@ -99,6 +102,8 @@ in Supabase. No values live in source.
 
 - `build-web` job passes per-branch defines: `main` → `SUPABASE_URL_PROD` /
   `SUPABASE_ANON_KEY_PROD` secrets, `dev` → `_TEST` secrets.
+- Set `SHARE_BASE_URL=https://chigzo.com` in the Vercel project env so web
+  share links point at the public site.
 - `test` job runs without defines — the fail-fast test proves the app refuses
   to start when configuration is missing.
 - `env-hygiene` job fails the build if any hardcoded env value or

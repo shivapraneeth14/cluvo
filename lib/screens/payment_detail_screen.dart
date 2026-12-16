@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase_client.dart';
 import '../utils.dart';
-import '../widgets/chigzo_logo.dart';
+import '../widgets/list_page_scaffold.dart';
 import '../widgets/payment_receipt.dart';
 
 class PaymentDetailScreen extends StatefulWidget {
   final String? paymentId;
   final String? historyId;
 
-  const PaymentDetailScreen({
-    super.key,
-    this.paymentId,
-    this.historyId,
-  }) : assert(paymentId != null || historyId != null, 'paymentId or historyId must be provided');
+  const PaymentDetailScreen({super.key, this.paymentId, this.historyId})
+    : assert(
+        paymentId != null || historyId != null,
+        'paymentId or historyId must be provided',
+      );
 
   @override
   State<PaymentDetailScreen> createState() => _PaymentDetailScreenState();
@@ -164,11 +164,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: ChigzoLogoTitle(widget.historyId != null ? 'Refund Details' : 'Payment Details'),
-      ),
-      body: _buildBody(),
+    return ListPageScaffold(
+      title: widget.historyId != null ? 'Refund details' : 'Payment details',
+      scrollable: false,
+      child: _buildBody(),
     );
   }
 
@@ -230,8 +229,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       orderId: _payment!['razorpay_order_id'] as String?,
       createdAtText: formatDateTime(
         safeParseDate(
-          (_payment!['status'] == 'success' || _payment!['status'] == 'refunded')
-              ? (_payment!['updated_at'] as String? ?? _payment!['created_at'] as String?)
+          (_payment!['status'] == 'success' ||
+                  _payment!['status'] == 'refunded')
+              ? (_payment!['updated_at'] as String? ??
+                    _payment!['created_at'] as String?)
               : (_payment!['created_at'] as String?),
         ),
       ),

@@ -1,51 +1,113 @@
 import 'package:flutter/material.dart';
+
 import '../theme.dart';
-import 'chigzo_logo.dart';
 
 /// Common layout for full-bleed list pages (My Communities / Registrations /
-/// Payments): a solid app bar with back navigation + refreshable content.
+/// Payments / Wishlist): a cream page with a circular back control, a centred
+/// page title and refreshable content constrained to a comfortable measure.
 class ListPageScaffold extends StatelessWidget {
   final String title;
   final Future<void> Function()? onRefresh;
   final Widget child;
+
+  /// Optional widget pinned to the bottom of the page (e.g. a summary bar).
+  final Widget? bottom;
+
+  /// `true` wraps [child] in a padded `ListView` (normal list pages). Set to
+  /// `false` for pages whose child is itself a scrollable (e.g. a receipt
+  /// `ListView`), otherwise two vertical viewports nest and the inner one gets
+  /// unbounded height.
+  final bool scrollable;
 
   const ListPageScaffold({
     super.key,
     required this.title,
     this.onRefresh,
     required this.child,
+    this.bottom,
+    this.scrollable = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final body = ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [child],
-    );
+    final body = scrollable
+        ? ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+            children: [child],
+          )
+        : child;
 
     return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).maybePop(),
+      backgroundColor: CluvoTheme.paper,
+      bottomNavigationBar: bottom,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: CluvoTheme.appBarHeight,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 12),
+                      Material(
+                        color: CluvoTheme.white,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: const SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Icon(
+                              Icons.arrow_back,
+                              size: 18,
+                              color: CluvoTheme.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: CluvoTheme.body(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: CluvoTheme.ink,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 52),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: onRefresh != null
+                      ? RefreshIndicator(
+                          color: CluvoTheme.accent,
+                          onRefresh: onRefresh!,
+                          child: body,
+                        )
+                      : body,
+                ),
+              ],
+            ),
+          ),
         ),
-        title: ChigzoLogoTitle(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
-        ),
-        centerTitle: false,
       ),
-      body: onRefresh != null
-          ? RefreshIndicator(onRefresh: onRefresh!, child: body)
-          : body,
     );
   }
 }
 
-/// Common floating row card used across list pages and the profile menu.
+/// Common floating row card used across list pages.
 class ActivityCard extends StatelessWidget {
   final Widget leading;
   final String title;
@@ -65,23 +127,17 @@ class ActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: context.cluvoSurface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       ),
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
@@ -94,10 +150,13 @@ class ActivityCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 14,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: context.cluvoTextPrimary,
+                          color: CluvoTheme.ink,
+                          height: 1.3,
                         ),
                       ),
                       if (subtitle != null) ...[
@@ -106,9 +165,10 @@ class ActivityCard extends StatelessWidget {
                           subtitle!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.cluvoTextSecondary,
+                          style: CluvoTheme.body(
+                            fontSize: 12.5,
+                            color: CluvoTheme.muted,
+                            height: 1.4,
                           ),
                         ),
                       ],
@@ -116,12 +176,14 @@ class ActivityCard extends StatelessWidget {
                   ),
                 ),
                 if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: context.cluvoTextSecondary,
-                ),
+                if (onTap != null) ...[
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: CluvoTheme.muted,
+                  ),
+                ],
               ],
             ),
           ),
@@ -131,7 +193,7 @@ class ActivityCard extends StatelessWidget {
   }
 }
 
-/// Common empty-list placeholder.
+/// Common empty-list placeholder with a tinted icon circle.
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String message;
@@ -141,17 +203,29 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 60),
+      padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 20),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: context.cluvoTextSecondary),
-            const SizedBox(height: 12),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: CluvoTheme.lilac,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 30, color: CluvoTheme.accent),
+            ),
+            const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: context.cluvoTextSecondary, fontSize: 14),
+              style: CluvoTheme.body(
+                color: CluvoTheme.muted,
+                fontSize: 13.5,
+                height: 1.5,
+              ),
             ),
           ],
         ),

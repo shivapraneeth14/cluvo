@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../providers/home_provider.dart';
 import '../../theme.dart';
-import '../../utils/category_icons.dart';
+import '../ui/app_chip.dart';
 
 /// Horizontally scrollable category chips sourced from the server-side
 /// `event_category_counts` aggregate. When no real categories exist the widget
@@ -27,7 +28,7 @@ class EventCategoryChips extends StatelessWidget {
     if (categories.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 40,
+      height: 34,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: padding,
@@ -35,91 +36,22 @@ class EventCategoryChips extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           if (index == 0) {
-            return _Chip(
+            return AppChip(
               label: 'All',
               selected: selected == null,
               onTap: () => onSelected(null),
-              isAll: true,
             );
           }
           final category = categories[index - 1];
-          return _Chip(
+          return AppChip(
             label: category.category,
-            count: category.count,
+            count: category.count > 0 ? category.count : null,
             selected: selected == category.category,
             onTap: () => onSelected(
               selected == category.category ? null : category.category,
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final int? count;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool isAll;
-
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.count,
-    this.isAll = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? CluvoTheme.primary : context.cluvoSurface,
-          borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-          border: Border.all(
-            color: selected ? CluvoTheme.primary : context.cluvoBorder,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isAll ? kAllCategoriesIcon : categoryIcon(label),
-              size: 15,
-              color: selected ? Colors.white : context.cluvoTextPrimary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : context.cluvoTextPrimary,
-              ),
-            ),
-            if (count != null && count! > 0) ...[
-              const SizedBox(width: 6),
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: selected
-                      ? Colors.white.withValues(alpha: 0.8)
-                      : context.cluvoTextSecondary,
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

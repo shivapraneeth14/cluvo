@@ -1,17 +1,17 @@
-import 'dart:math' as math;
-import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
-import '../theme.dart';
-import '../widgets/chigzo_logo.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../legal_content.dart';
 import '../providers/auth_provider.dart';
+import '../supabase_client.dart';
+import '../theme.dart';
+import '../widgets/brand.dart';
 import '../widgets/google_logo.dart';
 import '../widgets/legal_dialog.dart';
-import '../legal_content.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../supabase_client.dart';
+import '../widgets/ui/app_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -21,6 +21,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const double _desktopBreakpoint = 1024;
+
   bool _googleLoading = false;
 
   @override
@@ -34,352 +36,328 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() => _googleLoading = true);
+    try {
+      await clearLocalSessionForOAuth();
+      await supabase.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? Uri.base.origin : 'chigzo://login',
+      );
+    } catch (e) {
+      setState(() => _googleLoading = false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Google sign-in failed: $e')),
+      );
+    }
+  }
+
+  void _openTerms() => showLegalDialog(
+    context,
+    title: 'Terms & Conditions',
+    sections: termsSections,
+  );
+
+  void _openPrivacy() => showLegalDialog(
+    context,
+    title: 'Privacy Policy',
+    sections: privacyPolicySections,
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authProvider);
+    final isDesktop =
+        MediaQuery.sizeOf(context).width >= _desktopBreakpoint;
 
-    return Scaffold(
-      body: SizedBox.expand(
-        child: Stack(
+    final form = _LoginForm(
+      error: state.error,
+      loading: _googleLoading,
+      onGoogle: _signInWithGoogle,
+      onTerms: _openTerms,
+      onPrivacy: _openPrivacy,
+    );
+
+    if (isDesktop) {
+      return Scaffold(
+        backgroundColor: CluvoTheme.paper,
+        body: Row(
           children: [
-            const Positioned.fill(child: _AnimatedWallpaper()),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        CluvoTheme.primary.withValues(alpha: 0.28),
-                        Colors.transparent,
-                        const Color(0xFF000000).withValues(alpha: 0.52),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
-                    ),
+            const Expanded(flex: 11, child: _LoginHero(desktop: true)),
+            Expanded(
+              flex: 10,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 48,
+                    vertical: 40,
                   ),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    const Expanded(flex: 3, child: SizedBox()),
-                    Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const ChigzoLogo(
-                            variant: ChigzoLogoVariant.light,
-                            height: 52,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Expanded(flex: 2, child: SizedBox()),
-                    if (state.error != null)
-                      Builder(
-                        builder: (context) {
-                          final err = state.error!;
-                          final lower = err.toLowerCase();
-                          final isSuspended = lower.contains('suspended') && lower.contains('support');
-                          if (isSuspended) {
-                            return Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              margin: const EdgeInsets.only(bottom: 16),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: context.cluvoErrorBorder),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    err,
-                                    style: TextStyle(
-                                      color: context.cluvoErrorText,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      onPressed: () {
-                                        // Exit app
-                                        try {
-                                          Navigator.of(context).maybePop();
-                                        } catch (_) {}
-                                      },
-                                      child: const Text('Close'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-                          return Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            margin: const EdgeInsets.only(bottom: 16),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: context.cluvoErrorBorder),
-                            ),
-                            child: Text(
-                              err,
-                              style: TextStyle(
-                                color: context.cluvoErrorText,
-                                fontSize: 13,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton.icon(
-                        onPressed: _googleLoading
-                            ? null
-                            : () async {
-                                setState(() => _googleLoading = true);
-                                try {
-                                  await clearLocalSessionForOAuth();
-                                  await supabase.auth.signInWithOAuth(
-                                    OAuthProvider.google,
-                                    redirectTo: kIsWeb
-                                        ? Uri.base.origin
-                                        : 'chigzo://login',
-                                  );
-                                } catch (e) {
-                                  setState(() => _googleLoading = false);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Google sign-in failed: $e',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
-                        icon: _googleLoading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const GoogleLogo(size: 20),
-                        label: Text(
-                          _googleLoading
-                              ? 'Connecting...'
-                              : 'Continue with Google',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF000000),
-                          disabledBackgroundColor: Colors.white.withValues(
-                            alpha: 0.7,
-                          ),
-                          disabledForegroundColor: const Color(
-                            0xFF000000,
-                          ).withValues(alpha: 0.6),
-                          elevation: 2,
-                          shadowColor: Colors.black26,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: RichText(
-                        textAlign: TextAlign.center,
-                        text: TextSpan(
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.72),
-                            height: 1.4,
-                          ),
-                          children: [
-                            const TextSpan(
-                              text: 'By continuing you agree to our ',
-                            ),
-                            TextSpan(
-                              text: 'Privacy Policy',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () => showLegalDialog(
-                                      context,
-                                      title: 'Privacy Policy',
-                                      sections: privacyPolicySections,
-                                    ),
-                            ),
-                            const TextSpan(text: ' and '),
-                            TextSpan(
-                              text: 'Terms of Service',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                decoration: TextDecoration.underline,
-                              ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () => showLegalDialog(
-                                      context,
-                                      title: 'Terms of Service',
-                                      sections: termsSections,
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: form,
+                  ),
                 ),
               ),
             ),
           ],
         ),
+      );
+    }
+
+    final height = MediaQuery.sizeOf(context).height;
+    return Scaffold(
+      backgroundColor: CluvoTheme.paper,
+      body: Column(
+        children: [
+          SizedBox(
+            height: (height * 0.46).clamp(240.0, 420.0),
+            child: const _LoginHero(),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: form,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// Full-screen animated "living wallpaper": a pure black base with drifting
-// amber/white accents for a high-contrast, premium dark look.
-class _AnimatedWallpaper extends StatefulWidget {
-  const _AnimatedWallpaper();
+/// Photo-style brand panel: ink-to-plum gradient, wordmark and a faint
+/// asterisk watermark. (The design uses event photography; the app ships no
+/// bundled photos, so the panel is drawn from brand shapes instead.)
+class _LoginHero extends StatelessWidget {
+  const _LoginHero({this.desktop = false});
 
-  @override
-  State<_AnimatedWallpaper> createState() => _AnimatedWallpaperState();
-}
-
-class _AnimatedWallpaperState extends State<_AnimatedWallpaper>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  final bool desktop;
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) {
-      return CustomPaint(
-        painter: _WallpaperPainter(0),
-        child: const SizedBox.expand(),
-      );
-    }
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) => CustomPaint(
-          painter: _WallpaperPainter(_controller.value),
-          child: const SizedBox.expand(),
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B2140), CluvoTheme.ink],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -60,
+            bottom: -70,
+            child: ChigzoAsterisk(
+              size: 260,
+              color: CluvoTheme.accent.withValues(alpha: 0.16),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: desktop ? 40 : 24,
+                vertical: 24,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ChigzoWordmark(
+                    fontSize: 26,
+                    color: CluvoTheme.white,
+                  ),
+                  const Spacer(),
+                  if (desktop) ...[
+                    Text(
+                      'Good plans\nstart here.',
+                      style: CluvoTheme.heading(
+                        fontSize: 44,
+                        color: CluvoTheme.white,
+                        height: 1.12,
+                        letterSpacing: -1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Find your people. Find your plans.',
+                      style: CluvoTheme.body(
+                        fontSize: 15,
+                        color: CluvoTheme.white.withValues(alpha: 0.68),
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LoginForm extends StatelessWidget {
+  const _LoginForm({
+    required this.error,
+    required this.loading,
+    required this.onGoogle,
+    required this.onTerms,
+    required this.onPrivacy,
+  });
+
+  final String? error;
+  final bool loading;
+  final VoidCallback onGoogle;
+  final VoidCallback onTerms;
+  final VoidCallback onPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Welcome back',
+          style: CluvoTheme.heading(
+            fontSize: 36,
+            height: 1.15,
+            letterSpacing: -1,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Sign in to book tickets, save events and join the communities '
+          'you love.',
+          style: CluvoTheme.body(
+            fontSize: 14,
+            color: CluvoTheme.muted,
+            height: 1.55,
+          ),
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 20),
+          _LoginError(message: error!),
+        ],
+        const SizedBox(height: 28),
+        _GoogleButton(loading: loading, onPressed: onGoogle),
+        const SizedBox(height: 20),
+        BrandLegalLine(onTerms: onTerms, onPrivacy: onPrivacy),
+      ],
+    );
+  }
+}
+
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton({required this.loading, required this.onPressed});
+
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        color: CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+        boxShadow: [
+          BoxShadow(
+            color: CluvoTheme.ink.withValues(alpha: 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: loading ? null : onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (loading)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const GoogleLogo(size: 21),
+                const SizedBox(width: 12),
+                Text(
+                  loading ? 'Connecting…' : 'Continue with Google',
+                  style: CluvoTheme.body(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: CluvoTheme.ink,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _WallpaperPainter extends CustomPainter {
-  final double t;
+class _LoginError extends StatelessWidget {
+  const _LoginError({required this.message});
 
-  _WallpaperPainter(this.t);
-
-  static const Color _black = Color(0xFF000000);
-  static const Color _violet = CluvoTheme.primary;
-  static const Color _white = Color(0xFFFFFFFF);
+  final String message;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final w = size.width;
-    final h = size.height;
-    final tau = 2 * math.pi;
+  Widget build(BuildContext context) {
+    final lower = message.toLowerCase();
+    final suspended = lower.contains('suspended') && lower.contains('support');
 
-    final base = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment(-1 + 0.4 * math.sin(t * tau), -1),
-        end: Alignment(1, 1 + 0.4 * math.cos(t * tau)),
-        colors: const [_black, _black],
-      ).createShader(rect);
-    canvas.drawRect(rect, base);
-
-    _blob(
-      canvas,
-      color: _violet,
-      opacity: 0.20,
-      center: Offset(
-        w * (0.25 + 0.18 * math.sin(t * tau)),
-        h * (0.30 + 0.14 * math.cos(t * tau)),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: CluvoTheme.dangerTint,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusLg),
       ),
-      radius: size.shortestSide * 0.75,
-    );
-    _blob(
-      canvas,
-      color: _white,
-      opacity: 0.10,
-      center: Offset(
-        w * (0.78 + 0.16 * math.cos(t * tau)),
-        h * (0.72 + 0.15 * math.sin(t * tau)),
-      ),
-      radius: size.shortestSide * 0.80,
-    );
-    _blob(
-      canvas,
-      color: _violet,
-      opacity: 0.24,
-      center: Offset(
-        w * (0.55 + 0.22 * math.cos(t * tau + 1.2)),
-        h * (0.15 + 0.20 * math.sin(t * tau + 1.2)),
-      ),
-      radius: size.shortestSide * 0.55,
-    );
-  }
-
-  void _blob(
-    Canvas canvas, {
-    required Color color,
-    required double opacity,
-    required Offset center,
-    required double radius,
-  }) {
-    final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          color.withValues(alpha: opacity),
-          color.withValues(alpha: 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            message,
+            style: CluvoTheme.body(
+              fontSize: 13,
+              color: CluvoTheme.error,
+              height: 1.45,
+            ),
+          ),
+          if (suspended) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: AppButton(
+                label: 'Close',
+                variant: AppButtonVariant.ghost,
+                height: 36,
+                expand: false,
+                onPressed: () {
+                  try {
+                    Navigator.of(context).maybePop();
+                  } catch (_) {}
+                },
+              ),
+            ),
+          ],
         ],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawCircle(center, radius, paint);
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(_WallpaperPainter oldDelegate) => oldDelegate.t != t;
 }

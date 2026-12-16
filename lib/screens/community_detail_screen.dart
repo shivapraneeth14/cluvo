@@ -21,14 +21,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../utils/external_links.dart';
-import '../utils/category_icons.dart';
 import '../theme.dart';
+import '../providers/wishlist_provider.dart';
+import '../widgets/ui/heart_button.dart';
 import '../widgets/chigzo_logo.dart';
 import '../config.dart';
 import '../supabase_client.dart';
@@ -36,8 +36,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/media/community_media_section.dart';
 import '../widgets/events/event_grid_card.dart';
 import '../widgets/lifecycle_ticker.dart';
-import '../widgets/wishlist_button.dart';
-import '../providers/wishlist_provider.dart';
 import '../providers/community_provider.dart';
 import '../models/models.dart';
 
@@ -196,12 +194,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               .toList(),
         );
         final community = results[0] as Map<String, dynamic>?;
-        if (community != null && community['deletion_grace_started_at'] != null && community['closed_at'] == null) {
+        if (community != null &&
+            community['deletion_grace_started_at'] != null &&
+            community['closed_at'] == null) {
           if (mounted) {
             setState(() {
               _community = community;
               _loading = false;
-              _error = 'This community is scheduled for closure. Access is restricted.';
+              _error =
+                  'This community is scheduled for closure. Access is restricted.';
             });
           }
           return;
@@ -227,12 +228,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               .toList(),
         );
         final community = results[0] as Map<String, dynamic>?;
-        if (community != null && community['deletion_grace_started_at'] != null && community['closed_at'] == null) {
+        if (community != null &&
+            community['deletion_grace_started_at'] != null &&
+            community['closed_at'] == null) {
           if (mounted) {
             setState(() {
               _community = community;
               _loading = false;
-              _error = 'This community is scheduled for closure. Access is restricted.';
+              _error =
+                  'This community is scheduled for closure. Access is restricted.';
             });
           }
           return;
@@ -341,32 +345,31 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final session = supabase.auth.currentSession;
 
     return Scaffold(
-      backgroundColor: context.cluvoBackground,
+      backgroundColor: CluvoTheme.paper,
+      bottomNavigationBar: _buildJoinBar(c, session),
       body: RefreshIndicator(
+        color: CluvoTheme.accent,
         onRefresh: _load,
         child: CustomScrollView(
           slivers: [
-            // ── 1. Action bar: back · follow · share · bookmark ──────────
-            _buildActionBar(c, session),
-
-            // ── 2–3. Full-width cover with name / tagline / socials ──────
+            // ── Cover photo with floating back / save / share controls ───
             SliverToBoxAdapter(child: _buildCover(c)),
 
-            // ── 4. Community information cards ───────────────────────────
-            SliverToBoxAdapter(child: _buildInfoCards(c)),
+            // ── Paper sheet: avatar, name, meta, socials ─────────────────
+            SliverToBoxAdapter(child: _buildHeader(c)),
 
-            // ── 5. About Us (full description) ──────────────────────────
+            // ── About Us (full description) ──────────────────────────────
             SliverToBoxAdapter(child: _buildAbout(c)),
 
-            // ── 6. Guidelines + tags (existing content, compact) ─────────
+            // ── Guidelines + tags (existing content) ─────────────────────
             SliverToBoxAdapter(child: _buildExtraInfo(c)),
 
-            // ── 7. Existing Events / Photos tabs ─────────────────────────
+            // ── Existing Events / Photos tabs ────────────────────────────
             SliverToBoxAdapter(child: _buildTabs()),
 
-            // ── 8. Section body (events or media gallery) ────────────────
+            // ── Section body (events or media gallery) ───────────────────
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               sliver: _selectedSection == 'photos'
                   ? SliverToBoxAdapter(
                       child: CommunityMediaSection(media: _media),
@@ -379,68 +382,66 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     );
   }
 
-  // ── 1. ACTION BAR ───────────────────────────────────────────────────────
+  // ── 1. BOTTOM JOIN BAR ─────────────────────────────────────────────────
 
-  SliverAppBar _buildActionBar(Map<String, dynamic> c, Session? session) {
-    final canFollow = session != null && !_isOwner;
-
-    return SliverAppBar(
-      pinned: true,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      backgroundColor: Colors.white,
-      foregroundColor: CluvoTheme.textPrimaryColor,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
-      shape: const Border(
-        bottom: BorderSide(
-          color: CluvoTheme.borderLavender,
-          width: CluvoTheme.hairline,
+  Widget _buildJoinBar(Map<String, dynamic> c, Session? session) {
+    final name = (c['name'] as String?) ?? '';
+    final memberCount = _formatCount(c['member_count']);
+    final canJoin = session != null && !_isOwner;
+    final eventsSuffix = _events.isEmpty ? '' : ' · ${_events.length} events';
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: CluvoTheme.white,
+        border: Border(top: BorderSide(color: CluvoTheme.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$memberCount members$eventsSuffix',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CluvoTheme.body(
+                        fontSize: 12,
+                        color: CluvoTheme.muted,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CluvoTheme.body(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: CluvoTheme.ink,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (canJoin) ...[
+                const SizedBox(width: 12),
+                _JoinPillButton(
+                  busy: _followToggling,
+                  joined: _isMember,
+                  onTap: _toggleFollow,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
-      automaticallyImplyLeading: false,
-      toolbarHeight: 64,
-      title: const ChigzoLogo(height: 18),
-      leadingWidth: 62,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 16),
-        child: Center(
-          child: _CircleIconButton(
-            icon: Icons.arrow_back_rounded,
-            tooltip: 'Back',
-            onTap: _goBack,
-          ),
-        ),
-      ),
-      actions: [
-        if (canFollow) ...[
-          Center(
-            child: _FollowPillButton(
-              busy: _followToggling,
-              following: _isMember,
-              onTap: _toggleFollow,
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-        Center(
-          child: _CircleIconButton(
-            icon: Icons.ios_share,
-            tooltip: 'Share',
-            onTap: () => _shareCommunity(c),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Center(
-          child: WishlistButton(
-            type: wishlistCommunity,
-            id: widget.id,
-            size: 44,
-            variant: WishlistButtonVariant.light,
-          ),
-        ),
-        const SizedBox(width: 12),
-      ],
     );
   }
 
@@ -454,133 +455,246 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
   void _shareCommunity(Map<String, dynamic> c) {
     final url = buildShareUrl('communities', widget.id);
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
     Share.share(
       'Join ${c['name']} on chigzo!\n$url',
       subject: 'Join ${c['name']} on chigzo',
+      sharePositionOrigin: origin,
     );
   }
 
-  // ── 2–3. COVER ──────────────────────────────────────────────────────────
+  // ── 2–3. COVER + HEADER ───────────────────────────────────────────────
 
   Widget _buildCover(Map<String, dynamic> c) {
     final bannerUrl = c['banner_url'] as String?;
+    final avatarUrl = c['community_avatar_url'] as String?;
+    final fallbackUrl = (bannerUrl != null && bannerUrl.isNotEmpty)
+        ? bannerUrl
+        : ((avatarUrl != null && avatarUrl.isNotEmpty) ? avatarUrl : null);
     final name = (c['name'] as String?) ?? '';
-    final tagline = (c['description'] as String?)?.trim();
+    final media = MediaQuery.of(context);
+    final height = (media.size.height * 0.34).clamp(260.0, 380.0);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final height = (constraints.maxWidth / 1.5).clamp(
-          _coverMinHeight,
-          _coverMaxHeight,
-        );
-        return SizedBox(
-          height: height,
-          width: double.infinity,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              bannerUrl != null && bannerUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: bannerUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => _heroFallback(name),
-                      errorWidget: (_, _, _) => _heroFallback(name),
-                    )
-                  : _heroFallback(name),
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          fallbackUrl != null
+              ? CachedNetworkImage(
+                  imageUrl: fallbackUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (_, _) =>
+                      const ColoredBox(color: CluvoTheme.lilac),
+                  errorWidget: (_, _, _) => _heroFallback(name),
+                )
+              : _heroFallback(name),
 
-              // Bottom-to-top scrim so the white overlay text stays readable
-              // without hiding the cover art.
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.18),
-                      Colors.black.withValues(alpha: 0.62),
-                    ],
-                    stops: const [0.35, 0.62, 1.0],
+          // Light top scrim so floating circle controls stay legible.
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black38, Colors.transparent],
+                stops: [0.0, 0.35],
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: media.padding.top + 8,
+            left: 16,
+            child: _CircleIconButton(
+              icon: Icons.arrow_back_ios_new_rounded,
+              tooltip: 'Back',
+              onTap: _goBack,
+            ),
+          ),
+          Positioned(
+            top: media.padding.top + 8,
+            right: 16,
+            child: Row(
+              children: [
+                AppHeartButton(
+                  type: wishlistCommunity,
+                  id: widget.id,
+                  size: 44,
+                ),
+                const SizedBox(width: 8),
+                _CircleIconButton(
+                  icon: Icons.ios_share,
+                  tooltip: 'Share',
+                  onTap: () => _shareCommunity(c),
+                ),
+              ],
+            ),
+          ),
+
+          // Paper sheet lip that rounds over the bottom of the photo.
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 24,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: CluvoTheme.paper,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(Map<String, dynamic> c) {
+    final name = (c['name'] as String?) ?? '';
+    final city = (c['city'] as String?)?.trim();
+    final country = (c['country'] as String?)?.trim();
+    var location = [
+      city,
+      country,
+    ].where((v) => v != null && v.isNotEmpty).join(', ');
+    if (location.isEmpty) {
+      location = (c['location'] as String?)?.trim() ?? '';
+    }
+    final category = (c['category'] as String?)?.trim();
+    final meta = [
+      if (location.isNotEmpty) location,
+      if (category != null && category.isNotEmpty) category,
+    ].join(' · ');
+    final avatarUrl = c['community_avatar_url'] as String?;
+    final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
+    final initials = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0].toUpperCase())
+        .join();
+    final eventsSuffix = _events.isEmpty ? '' : ' · ${_events.length} events';
+
+    return Container(
+      color: CluvoTheme.paper,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 48),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.heading(
+                    fontSize: 26,
+                    height: 1.12,
+                    letterSpacing: -0.6,
                   ),
                 ),
-              ),
-
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'PlayfairDisplay',
-                        fontSize: 30,
-                        height: 1.08,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black45,
-                            blurRadius: 6,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.location_on_rounded,
+                          size: 15,
+                          color: CluvoTheme.muted,
+                        ),
                       ),
-                    ),
-                    if (tagline != null && tagline.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                      const SizedBox(width: 5),
+                      Expanded(
                         child: Text(
-                          tagline,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            height: 1.3,
-                            color: Colors.white,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black45,
-                                blurRadius: 6,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
+                          meta,
+                          style: CluvoTheme.body(
+                            fontSize: 13,
+                            color: CluvoTheme.muted,
+                            height: 1.35,
                           ),
                         ),
                       ),
-                    _buildSocialRow(c),
-                  ],
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  '${_formatCount(c['member_count'])} members$eventsSuffix',
+                  style: CluvoTheme.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: CluvoTheme.ink,
+                    height: 1.3,
+                  ),
                 ),
-              ),
-            ],
+                _buildSocialRow(c),
+                const SizedBox(height: 18),
+                const Divider(height: 1, color: CluvoTheme.line),
+              ],
+            ),
           ),
-        );
-      },
+          Positioned(
+            top: -42,
+            left: 0,
+            child: Container(
+              width: 84,
+              height: 84,
+              padding: const EdgeInsets.all(4),
+              decoration: const BoxDecoration(
+                color: CluvoTheme.paper,
+                shape: BoxShape.circle,
+              ),
+              child: ClipOval(
+                child: hasAvatar
+                    ? CachedNetworkImage(
+                        imageUrl: avatarUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => _avatarFallback(initials),
+                      )
+                    : _avatarFallback(initials),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _avatarFallback(String initials) {
+    return Container(
+      color: CluvoTheme.ink,
+      alignment: Alignment.center,
+      child: Text(
+        initials.isEmpty ? 'C' : initials,
+        style: CluvoTheme.heading(
+          fontSize: 24,
+          color: CluvoTheme.white,
+          letterSpacing: 0.4,
+        ),
+      ),
     );
   }
 
   Widget _heroFallback(String name) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [CluvoTheme.primary, CluvoTheme.primaryLight],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : 'C',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 96,
-            fontWeight: FontWeight.bold,
-          ),
+      color: CluvoTheme.plum,
+      alignment: Alignment.center,
+      child: Text(
+        name.isNotEmpty ? name[0].toUpperCase() : 'C',
+        style: CluvoTheme.heading(
+          fontSize: 96,
+          color: CluvoTheme.white.withValues(alpha: 0.85),
         ),
       ),
     );
@@ -629,100 +743,23 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         child: GestureDetector(
           onTap: () => openExternalLink(url),
           child: Container(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: CluvoTheme.white,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+              border: Border.all(color: CluvoTheme.line),
             ),
             padding: const EdgeInsets.all(10),
             child: SvgPicture.string(
               svg,
               colorFilter: const ColorFilter.mode(
-                Colors.white,
+                CluvoTheme.ink,
                 BlendMode.srcIn,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  // ── 4. INFORMATION CARDS ────────────────────────────────────────────────
-
-  Widget _buildInfoCards(Map<String, dynamic> c) {
-    final city = (c['city'] as String?)?.trim();
-    final country = (c['country'] as String?)?.trim();
-    var location = [
-      city,
-      country,
-    ].where((v) => v != null && v.isNotEmpty).join(', ');
-    if (location.isEmpty) {
-      location = (c['location'] as String?)?.trim() ?? '';
-    }
-    final category = (c['category'] as String?)?.trim();
-
-    final cards = <Widget>[
-      if (location.isNotEmpty)
-        _infoCard(Icons.location_on_outlined, 'Location', location),
-      if (category != null && category.isNotEmpty)
-        _infoCard(categoryIcon(category), 'Category', category),
-      _infoCard(
-        Icons.people_alt_outlined,
-        'Members',
-        _formatCount(c['member_count']),
-      ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(child: cards[i]),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _infoCard(IconData icon, String label, String value) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.cluvoLavenderFill,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: CluvoTheme.primary),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: context.cluvoTextPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: context.cluvoTextSecondary),
-          ),
-        ],
       ),
     );
   }
@@ -748,34 +785,21 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     if (about.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'About Us',
-            style: TextStyle(
-              fontFamily: 'PlayfairDisplay',
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
-              color: context.cluvoTextPrimary,
-            ),
+            'About',
+            style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
           ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              about,
-              style: TextStyle(
-                color: context.cluvoTextSecondary,
-                fontSize: 13.5,
-                height: 1.5,
-              ),
+          const SizedBox(height: 10),
+          Text(
+            about,
+            style: CluvoTheme.body(
+              color: CluvoTheme.muted,
+              fontSize: 14.5,
+              height: 1.55,
             ),
           ),
         ],
@@ -792,13 +816,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     if (!hasTags && !hasRules) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (hasTags) _buildTags(c),
-          if (hasTags && hasRules) const SizedBox(height: 18),
           if (hasRules) _buildRules(c),
+          if (hasRules && hasTags) const SizedBox(height: 20),
+          if (hasTags) _buildTags(c),
         ],
       ),
     );
@@ -808,20 +832,18 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
   Widget _buildTabs() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 44,
-            child: Row(
-              children: [
-                Expanded(child: _tab('Events', 'events')),
-                Expanded(child: _tab('Photos', 'photos')),
-              ],
-            ),
-          ),
-          Divider(height: 1, thickness: 1, color: context.cluvoBorder),
-        ],
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: CluvoTheme.line)),
+        ),
+        child: Row(
+          children: [
+            _tab('Events', 'events'),
+            const SizedBox(width: 26),
+            _tab('Photos', 'photos'),
+          ],
+        ),
       ),
     );
   }
@@ -831,31 +853,23 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selectedSection = section),
-      child: Center(
-        child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: selected
-                      ? CluvoTheme.primary
-                      : context.cluvoTextSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                height: 2.5,
-                color: selected ? CluvoTheme.primary : Colors.transparent,
-              ),
-            ],
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? CluvoTheme.accent : Colors.transparent,
+              width: 2.5,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: CluvoTheme.body(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? CluvoTheme.ink : CluvoTheme.muted,
+            height: 1.25,
           ),
         ),
       ),
@@ -868,29 +882,26 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       children: [
         Text(
           'Tags',
-          style: TextStyle(
-            fontFamily: 'PlayfairDisplay',
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
-            color: context.cluvoTextPrimary,
-          ),
+          style: CluvoTheme.heading(fontSize: 18, letterSpacing: -0.3),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: (c['tags'] as List).map((t) {
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                border: Border.all(color: context.cluvoBorder),
-                borderRadius: BorderRadius.circular(18),
+                color: CluvoTheme.white,
+                borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
               ),
               child: Text(
                 t.toString(),
-                style: TextStyle(
+                style: CluvoTheme.body(
                   fontSize: 12.5,
-                  color: context.cluvoTextSecondary,
+                  fontWeight: FontWeight.w500,
+                  color: CluvoTheme.ink,
+                  height: 1.3,
                 ),
               ),
             );
@@ -901,51 +912,53 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   }
 
   Widget _buildRules(Map<String, dynamic> c) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.cluvoChipFill,
-        borderRadius: BorderRadius.circular(16),
-        border: Border(left: BorderSide(color: CluvoTheme.primary, width: 3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.info_outline,
-                size: 16,
-                color: context.cluvoPrimaryText,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Community Guidelines',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'PlayfairDisplay',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: context.cluvoTextPrimary,
+    final raw = (c['rules'] as String?) ?? '';
+    final lines = raw
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.replaceFirst(RegExp(r'^[-•*]\s*'), '').trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Community guidelines',
+          style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
+        ),
+        const SizedBox(height: 10),
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 8, right: 10),
+                  child: SizedBox(
+                    width: 4,
+                    height: 4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: CluvoTheme.ink,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            c['rules'] as String,
-            style: TextStyle(
-              color: context.cluvoTextSecondary,
-              fontSize: 13,
-              height: 1.5,
+                Expanded(
+                  child: Text(
+                    line,
+                    style: CluvoTheme.body(
+                      color: CluvoTheme.ink,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -1457,24 +1470,17 @@ class _CircleIconButton extends StatelessWidget {
       label: tooltip,
       child: Tooltip(
         message: tooltip,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: CluvoTheme.borderLavender),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        child: Material(
+          color: CluvoTheme.white,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(icon, size: 19, color: CluvoTheme.ink),
             ),
-            child: Icon(icon, size: 20, color: CluvoTheme.deepNavy),
           ),
         ),
       ),
@@ -1482,71 +1488,57 @@ class _CircleIconButton extends StatelessWidget {
   }
 }
 
-/// Follow pill: filled purple with a plus when not following, lavender with a
-/// check when following. Reflects (and reuses) the real follow state.
-class _FollowPillButton extends StatelessWidget {
+/// Join pill in the sticky bottom bar: ink when open, mint when joined.
+class _JoinPillButton extends StatelessWidget {
   final bool busy;
-  final bool following;
+  final bool joined;
   final VoidCallback onTap;
-  const _FollowPillButton({
+  const _JoinPillButton({
     required this.busy,
-    required this.following,
+    required this.joined,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final foreground = following ? CluvoTheme.primary : Colors.white;
+    final bg = joined ? CluvoTheme.mint : CluvoTheme.ink;
+    final fg = joined ? CluvoTheme.success : CluvoTheme.white;
     return Semantics(
       button: true,
-      label: following ? 'Following' : 'Follow',
-      child: GestureDetector(
-        onTap: busy ? null : onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: following ? context.cluvoLavenderFill : CluvoTheme.primary,
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-              color: following ? CluvoTheme.borderLavender : CluvoTheme.primary,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: CluvoTheme.primary,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      following ? Icons.check : Icons.add,
-                      size: 17,
-                      color: foreground,
-                    ),
-                    const SizedBox(width: 5),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 84),
-                      child: Text(
-                        following ? 'Following' : 'Follow',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+      label: joined ? 'Joined' : 'Join community',
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: busy ? null : onTap,
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Center(
+                widthFactor: 1,
+                child: busy
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: fg,
+                        ),
+                      )
+                    : Text(
+                        joined ? 'Joined' : 'Join community',
+                        style: CluvoTheme.body(
                           fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: foreground,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                          height: 1.2,
                         ),
                       ),
-                    ),
-                  ],
-                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -7,7 +7,7 @@ import '../../theme.dart';
 /// branch navigator even though `/search` is pushed on the root navigator.
 const String kSearchHeroTag = 'cluvo-search-bar';
 
-const String kSearchHint = 'Search events, artists, venues...';
+const String kSearchHint = 'Search events, communities, venues…';
 
 /// A white, pill-shaped search surface used both as the Home capsule and as
 /// the Search screen's header field so the Hero morph is seamless.
@@ -21,8 +21,8 @@ class SearchBarPill extends StatelessWidget {
     super.key,
     required this.child,
     this.trailing,
-    this.height = 56,
-    this.leadingPadding = 18,
+    this.height = 52,
+    this.leadingPadding = 16,
   });
 
   @override
@@ -30,21 +30,14 @@ class SearchBarPill extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(height / 2),
-        boxShadow: [
-          BoxShadow(
-            color: CluvoTheme.deepNavy.withValues(alpha: 0.24),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
       ),
       child: Row(
         children: [
           SizedBox(width: leadingPadding),
-          const Icon(Icons.search, size: 22, color: CluvoTheme.primary),
-          const SizedBox(width: 12),
+          const Icon(Icons.search, size: 21, color: CluvoTheme.muted),
+          const SizedBox(width: 10),
           Expanded(child: child),
           if (trailing != null) trailing! else SizedBox(width: leadingPadding),
         ],
@@ -67,29 +60,23 @@ Widget searchPillShuttle(
     type: MaterialType.transparency,
     child: Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-        boxShadow: [
-          BoxShadow(
-            color: CluvoTheme.deepNavy.withValues(alpha: 0.24),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
       ),
       alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: const Row(
         children: [
-          Icon(Icons.search, size: 22, color: CluvoTheme.primary),
-          SizedBox(width: 12),
+          Icon(Icons.search, size: 21, color: CluvoTheme.muted),
+          SizedBox(width: 10),
           Expanded(
             child: Text(
               kSearchHint,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: CluvoTheme.textSecondaryColor,
+                fontFamily: CluvoTheme.bodyFamily,
+                color: CluvoTheme.muted,
                 fontSize: 14,
               ),
             ),

@@ -15,6 +15,7 @@ import 'screens/consent_gate_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/home_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/location_screen.dart';
 import 'screens/communities_screen.dart';
 import 'screens/community_detail_screen.dart';
 import 'screens/events_screen.dart';
@@ -24,8 +25,7 @@ import 'screens/dine_screen.dart';
 import 'screens/edit_profile_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/communities_browse_screen.dart';
-import 'screens/my_communities_screen.dart';
+import 'screens/legal_page_screen.dart';
 import 'screens/my_registrations_screen.dart';
 import 'screens/my_payments_screen.dart';
 import 'screens/payment_detail_screen.dart';
@@ -171,6 +171,18 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
           ),
         ),
         GoRoute(
+          path: '/location',
+          builder: (context, state) => const LocationScreen(),
+        ),
+        GoRoute(
+          path: '/legal/terms',
+          builder: (context, state) => const TermsPage(),
+        ),
+        GoRoute(
+          path: '/legal/privacy',
+          builder: (context, state) => const PrivacyPage(),
+        ),
+        GoRoute(
           path: '/payments/:id',
           builder: (context, state) =>
               PaymentDetailScreen(paymentId: state.pathParameters['id']!),
@@ -200,24 +212,20 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: '/communities',
-                  builder: (context, state) => const CommunitiesScreen(),
-                ),
-                GoRoute(
-                  path: '/communities/all',
-                  builder: (context, state) => const CommunitiesBrowseScreen(),
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
                   path: '/events',
                   builder: (context, state) => const EventsScreen(),
                 ),
                 GoRoute(
                   path: '/events/all',
                   builder: (context, state) => const EventsBrowseScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/communities',
+                  builder: (context, state) => const CommunitiesScreen(),
                 ),
               ],
             ),
@@ -235,10 +243,6 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                   path: '/profile',
                   builder: (context, state) => const ProfileScreen(),
                   routes: [
-                    GoRoute(
-                      path: 'communities',
-                      builder: (context, state) => const MyCommunitiesScreen(),
-                    ),
                     GoRoute(
                       path: 'registrations',
                       builder: (context, state) =>
@@ -268,7 +272,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
         // top-level routes in declaration order (first non-empty wins) and does
         // not prefer static segments, so `/events/:id` declared earlier would
         // shadow the shell's literal `/events/all` listing route (and likewise
-        // `/communities/:id` vs `/communities/all`).
+        // `/events/:id` vs `/events/all`).
         GoRoute(
           path: '/events/:id',
           builder: (context, state) =>

@@ -158,36 +158,36 @@ void main() {
       const light = Brightness.light;
       const dark = Brightness.dark;
 
-      // Pure white canvas in both modes.
-      expect(CluvoTheme.backgroundFor(light), const Color(0xFFFFFFFF));
-      expect(CluvoTheme.backgroundFor(dark), const Color(0xFFFFFFFF));
+      // Cream paper canvas in both modes (redesign palette).
+      expect(CluvoTheme.backgroundFor(light), const Color(0xFFF6F3EE));
+      expect(CluvoTheme.backgroundFor(dark), const Color(0xFFF6F3EE));
       expect(CluvoTheme.surfaceFor(light), const Color(0xFFFFFFFF));
       expect(CluvoTheme.surfaceFor(dark), const Color(0xFFFFFFFF));
 
       // Ink text in both modes.
-      expect(CluvoTheme.textPrimaryFor(light), const Color(0xFF000000));
-      expect(CluvoTheme.textPrimaryFor(dark), const Color(0xFF000000));
-      expect(CluvoTheme.textSecondaryFor(light), const Color(0x99000000));
-      expect(CluvoTheme.textSecondaryFor(dark), const Color(0x99000000));
-      expect(CluvoTheme.borderFor(light), const Color(0xFF000000));
-      expect(CluvoTheme.borderFor(dark), const Color(0xFF000000));
+      expect(CluvoTheme.textPrimaryFor(light), const Color(0xFF14121A));
+      expect(CluvoTheme.textPrimaryFor(dark), const Color(0xFF14121A));
+      expect(CluvoTheme.textSecondaryFor(light), const Color(0xFF6E6A75));
+      expect(CluvoTheme.textSecondaryFor(dark), const Color(0xFF6E6A75));
+      expect(CluvoTheme.borderFor(light), const Color(0xFFE7E2DB));
+      expect(CluvoTheme.borderFor(dark), const Color(0xFFE7E2DB));
 
       expect(CluvoTheme.chipFillFor(light), const Color(0xFFFFFFFF));
       expect(CluvoTheme.chipFillFor(dark), const Color(0xFFFFFFFF));
 
       // Ink brand accent in both modes.
-      expect(CluvoTheme.primaryTextFor(light), const Color(0xFF000000));
-      expect(CluvoTheme.primaryTextFor(dark), const Color(0xFF000000));
+      expect(CluvoTheme.primaryTextFor(light), const Color(0xFF14121A));
+      expect(CluvoTheme.primaryTextFor(dark), const Color(0xFF14121A));
     });
 
-    test('dark theme uses pure white background and surface', () {
+    test('dark theme uses the cream paper canvas', () {
       expect(
         CluvoTheme.darkTheme.scaffoldBackgroundColor,
-        const Color(0xFFFFFFFF),
+        const Color(0xFFF6F3EE),
       );
       expect(CluvoTheme.darkTheme.colorScheme.surface, const Color(0xFFFFFFFF));
-      // Both themes are intentionally light so framework text defaults stay
-      // dark on the light surfaces.
+      // The redesign has no dark palette; both themes stay light so framework
+      // text defaults remain dark on the cream surfaces.
       expect(CluvoTheme.darkTheme.brightness, Brightness.light);
     });
   });
@@ -216,9 +216,9 @@ void main() {
       final texts = tester.widgetList<Text>(find.byType(Text)).toList();
       expect(texts[0].style?.color, const Color(0xFFFFFFFF));
       expect(texts[1].style?.color, const Color(0xFFFFFFFF));
-      expect(texts[2].style?.color, const Color(0xFFFEF2F2));
-      expect(texts[3].style?.color, const Color(0xFF16845B));
-      expect(texts[4].style?.color, const Color(0xFF000000));
+      expect(texts[2].style?.color, const Color(0xFFFDE8E8));
+      expect(texts[3].style?.color, const Color(0xFF1E8A5A));
+      expect(texts[4].style?.color, const Color(0xFF14121A));
     });
 
     testWidgets('follows a live theme toggle from light to dark', (

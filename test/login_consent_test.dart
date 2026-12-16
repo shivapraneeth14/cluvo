@@ -7,6 +7,7 @@ import 'package:mobile/providers/auth_provider.dart';
 import 'package:mobile/screens/consent_gate_screen.dart';
 import 'package:mobile/screens/login_screen.dart';
 import 'package:mobile/theme.dart';
+import 'package:mobile/widgets/ui/app_button.dart';
 
 class _FakeAuthNotifier extends AuthNotifier {
   _FakeAuthNotifier(super.ref) : super() {
@@ -30,14 +31,16 @@ Widget _consentApp() {
   );
 }
 
-FilledButton _agreeButton(WidgetTester tester) {
-  return tester.widget<FilledButton>(
-    find.widgetWithText(FilledButton, 'I Agree & Continue'),
-  );
+AppButton _continueButton(WidgetTester tester) {
+  return tester.widget<AppButton>(find.widgetWithText(AppButton, 'Continue'));
 }
 
-/// Taps the exact glyph area of a link span inside the TermsCheckbox RichText
-/// ("Privacy Policy" / "Terms of Service" are spans, not standalone widgets).
+Future<void> _toggleCard(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pump();
+}
+
+/// Taps the exact glyph area of a link inside the login legal line.
 Future<void> _tapLinkSpan(WidgetTester tester, String linkText) async {
   final finder = find.byWidgetPredicate(
     (w) => w is RichText && w.text.toPlainText().contains(linkText),
@@ -48,7 +51,7 @@ Future<void> _tapLinkSpan(WidgetTester tester, String linkText) async {
   expect(
     start,
     greaterThanOrEqualTo(0),
-    reason: '$linkText not in checkbox text',
+    reason: '$linkText not in the legal line',
   );
   final selection = TextSelection(
     baseOffset: start,
@@ -60,39 +63,41 @@ Future<void> _tapLinkSpan(WidgetTester tester, String linkText) async {
 }
 
 void main() {
-  testWidgets('I Agree button disabled until the terms box is ticked', (
+  testWidgets('Continue stays disabled until both boxes are ticked', (
     tester,
   ) async {
     await tester.pumpWidget(_consentApp());
 
-    expect(_agreeButton(tester).onPressed, isNull);
+    expect(_continueButton(tester).onPressed, isNull);
 
-    await tester.tap(find.byType(Checkbox));
-    await tester.pump();
+    await _toggleCard(tester, 'I accept the Terms and Privacy Policy');
+    expect(_continueButton(tester).onPressed, isNull);
 
-    expect(_agreeButton(tester).onPressed, isNotNull);
+    await _toggleCard(
+      tester,
+      'I confirm I meet the minimum age for events I book',
+    );
+    expect(_continueButton(tester).onPressed, isNotNull);
   });
 
-  testWidgets('tapping the checkbox again re-disables the I Agree button', (
-    tester,
-  ) async {
+  testWidgets('unticking a box re-disables Continue', (tester) async {
     await tester.pumpWidget(_consentApp());
 
-    await tester.tap(find.byType(Checkbox));
-    await tester.pump();
-    expect(_agreeButton(tester).onPressed, isNotNull);
+    await _toggleCard(tester, 'I accept the Terms and Privacy Policy');
+    await _toggleCard(
+      tester,
+      'I confirm I meet the minimum age for events I book',
+    );
+    expect(_continueButton(tester).onPressed, isNotNull);
 
-    await tester.tap(find.byType(Checkbox));
-    await tester.pump();
-    expect(_agreeButton(tester).onPressed, isNull);
+    await _toggleCard(tester, 'I accept the Terms and Privacy Policy');
+    expect(_continueButton(tester).onPressed, isNull);
   });
 
   testWidgets('Privacy Policy link opens the policy dialog', (tester) async {
     await tester.pumpWidget(_app());
 
     await _tapLinkSpan(tester, 'Privacy Policy');
-    // The login wallpaper animates forever, so pumpAndSettle would time out —
-    // a few pumps are enough for the dialog route transition.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -100,14 +105,14 @@ void main() {
     expect(find.text('Close'), findsOneWidget);
   });
 
-  testWidgets('Terms of Service link opens the policy dialog', (tester) async {
+  testWidgets('Terms link opens the policy dialog', (tester) async {
     await tester.pumpWidget(_app());
 
-    await _tapLinkSpan(tester, 'Terms of Service');
+    await _tapLinkSpan(tester, 'Terms & Conditions');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Terms of Service'), findsWidgets);
+    expect(find.text('Terms & Conditions'), findsWidgets);
     expect(find.text('Close'), findsOneWidget);
   });
 }

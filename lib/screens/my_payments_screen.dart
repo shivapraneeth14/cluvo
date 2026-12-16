@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../theme.dart';
+
 import '../providers/activity_provider.dart';
+import '../theme.dart';
 import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
+import '../widgets/ui/app_empty_state.dart';
+import '../widgets/ui/app_skeleton.dart';
 
 class MyPaymentsScreen extends ConsumerWidget {
   const MyPaymentsScreen({super.key});
@@ -14,7 +17,7 @@ class MyPaymentsScreen extends ConsumerWidget {
     final async = ref.watch(myPaymentsProvider);
 
     return ListPageScaffold(
-      title: 'My Payments',
+      title: 'Payment history',
       onRefresh: () async {
         ref.invalidate(myPaymentsProvider);
         await ref.read(myPaymentsProvider.future);
@@ -22,24 +25,33 @@ class MyPaymentsScreen extends ConsumerWidget {
       child: async.when(
         data: (payments) {
           if (payments.isEmpty) {
-            return const EmptyState(
-              icon: Icons.payments_outlined,
-              message: 'No payments yet.',
+            return AppEmptyState(
+              icon: Icons.credit_card_rounded,
+              iconColor: CluvoTheme.accent,
+              title: 'No payments yet',
+              body:
+                  'When you book a paid event, your payment history will '
+                  'appear here.',
+              actionLabel: 'Browse events',
+              onAction: () => context.go('/events'),
             );
           }
           return Column(
-            children: [for (final p in payments) _buildPayCard(context, p)],
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SummaryCard(payments: payments),
+              const SizedBox(height: 18),
+              for (final p in payments) _buildPayCard(context, p),
+            ],
           );
         },
-        loading: () => const SizedBox(
-          height: 120,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
-        error: (e, _) => Center(
-          child: Text(
-            'Could not load payments.',
-            style: TextStyle(color: context.cluvoTextSecondary, fontSize: 13),
-          ),
+        loading: () => const _PaymentsSkeleton(),
+        error: (e, _) => AppEmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: 'Could not load payments',
+          body: 'Check your connection and try again.',
+          actionLabel: 'Retry',
+          onAction: () => ref.invalidate(myPaymentsProvider),
         ),
       ),
     );
@@ -76,87 +88,232 @@ class MyPaymentsScreen extends ConsumerWidget {
 
     final refundLabels = {
       'processed': 'Refunded',
-      'pending': 'Refund Processing',
-      'queued': 'Refund Queued',
-      'requested': 'Refund Requested',
-      'failed': 'Refund Failed',
+      'pending': 'Refund initiated',
+      'queued': 'Refund queued',
+      'requested': 'Refund requested',
+      'failed': 'Refund failed',
     };
     final refundLabel = refundStatus != null
         ? refundLabels[refundStatus]
         : null;
     final chipLabel =
         refundLabel ?? status[0].toUpperCase() + status.substring(1);
-    final chipColor = refundLabel != null
-        ? (refundStatus == 'processed'
-              ? Colors.green
-              : refundStatus == 'failed'
-              ? Colors.red
-              : Colors.orange)
-        : payStatusColor(status);
+    final (chipBg, chipFg) = _chipColors(status, refundStatus, refundLabel);
 
-    return ActivityCard(
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: chipColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Center(
-          child: Icon(
-            refundLabel != null
-                ? (refundStatus == 'processed'
-                      ? Icons.assignment_turned_in
-                      : Icons.schedule)
-                : payStatusIcon(status),
-            color: chipColor,
-            size: 20,
+    final dateLine = [
+      if (date != null) formatDate(date),
+      if (isHistory) 'Previous refund',
+    ].whereType<String>().join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          // An archived refund points at a payment row that has since been
+          // reused for a NEW sale — navigate to its immutable refund history
+          // detail view.
+          onTap: paymentId != null
+              ? () => context.push(isHistory ? '/refunds/$paymentId' : '/payments/$paymentId')
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: CluvoTheme.ink,
+                          height: 1.3,
+                        ),
+                      ),
+                      if (dateLine.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          dateLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 12.5,
+                            color: CluvoTheme.muted,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: chipBg,
+                          borderRadius: BorderRadius.circular(
+                            CluvoTheme.radiusPill,
+                          ),
+                        ),
+                        child: Text(
+                          chipLabel,
+                          style: CluvoTheme.body(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: chipFg,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      displayAmount == 0
+                          ? 'Free'
+                          : '₹${(displayAmount / 100).toStringAsFixed(0)}',
+                      style: CluvoTheme.heading(fontSize: 16),
+                    ),
+                    if (paymentId != null) ...[
+                      const SizedBox(height: 10),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: CluvoTheme.muted,
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
-      title: title,
-      subtitle: isHistory
-          ? [
-              date != null ? formatDate(date) : null,
-              'Previous refund',
-            ].whereType<String>().join(' · ')
-          : (date != null ? formatDate(date) : null),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    );
+  }
+
+  (Color, Color) _chipColors(
+    String status,
+    String? refundStatus,
+    String? refundLabel,
+  ) {
+    if (refundLabel != null) {
+      if (refundStatus == 'failed') {
+        return (CluvoTheme.dangerTint, CluvoTheme.error);
+      }
+      if (refundStatus == 'processed') {
+        return (CluvoTheme.successTint, CluvoTheme.success);
+      }
+      return (CluvoTheme.warningTint, CluvoTheme.warning);
+    }
+    if (status == 'success') {
+      return (CluvoTheme.successTint, CluvoTheme.success);
+    }
+    if (status == 'failed') {
+      return (CluvoTheme.dangerTint, CluvoTheme.error);
+    }
+    return (const Color(0xFFF1EDE6), CluvoTheme.muted);
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.payments});
+
+  final List<Map<String, dynamic>> payments;
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = payments.first;
+    final reg = latest['registrations'] as Map<String, dynamic>?;
+    final ev = reg?['events'] as Map<String, dynamic>?;
+    final latestTitle = ev?['title'] as String? ?? 'Unknown Event';
+    final latestAmount = ((latest['amount'] as num?)?.toDouble() ?? 0) / 100;
+    final status = latest['status'] as String? ?? 'pending';
+    final date = (latest['updated_at'] as String? ?? latest['created_at'] as String?);
+    final statusLabel = latest['refund_status'] != null
+        ? 'Refund initiated'
+        : (status == 'success'
+              ? 'Paid'
+              : status[0].toUpperCase() + status.substring(1));
+    final lastLine = [
+      'Last payment: ₹${latestAmount.toStringAsFixed(0)} · $latestTitle',
+      [
+        if (date != null) formatDate(date),
+        statusLabel,
+      ].join(' · '),
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: CluvoTheme.ink,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            displayAmount == 0
-                ? 'Free'
-                : '₹${(displayAmount / 100).toStringAsFixed(0)}',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: chipColor,
+            '${payments.length} '
+            '${payments.length == 1 ? 'payment' : 'payments'}',
+            style: CluvoTheme.heading(
+              fontSize: 24,
+              color: CluvoTheme.white,
+              height: 1.1,
+              letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: chipColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              chipLabel,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: chipColor,
+          const SizedBox(height: 8),
+          for (final line in lastLine)
+            Text(
+              line,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CluvoTheme.body(
+                fontSize: 13,
+                color: CluvoTheme.white.withValues(alpha: 0.82),
+                height: 1.45,
               ),
             ),
-          ),
         ],
       ),
-      // An archived refund points at a payment row that has since been reused
-      // for a NEW sale — navigate to its immutable refund history detail view.
-      onTap: paymentId != null
-          ? () => context.push(isHistory ? '/refunds/$paymentId' : '/payments/$paymentId')
-          : null,
+    );
+  }
+}
+
+class _PaymentsSkeleton extends StatelessWidget {
+  const _PaymentsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const AppSkeleton(
+          height: 104,
+          radius: CluvoTheme.radiusCard,
+          width: double.infinity,
+        ),
+        const SizedBox(height: 18),
+        for (var i = 0; i < 4; i++) ...[
+          const AppSkeleton(
+            height: 112,
+            radius: CluvoTheme.radiusCard,
+            width: double.infinity,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
     );
   }
 }

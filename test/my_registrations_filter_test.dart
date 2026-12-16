@@ -60,8 +60,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Cancelled bookings live in the Cancelled tab of the web-style list.
+    await tester.tap(find.text('Cancelled'));
+    await tester.pumpAndSettle();
     expect(find.text('Refunded Fest'), findsOneWidget);
-    expect(find.textContaining('Cancelled · refunded ₹500'), findsOneWidget);
+    expect(find.text('CANCELLED'), findsOneWidget);
+    expect(find.text('₹500'), findsOneWidget);
   });
 
   testWidgets('an abandoned checkout stays hidden', (tester) async {
@@ -76,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Abandoned Fest'), findsNothing);
-    expect(find.text('No registrations yet.'), findsOneWidget);
+    expect(find.text('No upcoming tickets'), findsOneWidget);
   });
 
   testWidgets('only the abandoned row is filtered from a mixed list', (
@@ -102,8 +106,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Upcoming is empty; the confirmed booking sits under Past and the
+    // refunded cancelled one under Cancelled. The abandoned row is hidden.
+    expect(find.text('No upcoming tickets'), findsOneWidget);
+    await tester.tap(find.text('Past'));
+    await tester.pumpAndSettle();
     expect(find.text('Live Fest'), findsOneWidget);
+    expect(find.text('Refunded Fest'), findsNothing);
+    expect(find.text('Abandoned Fest'), findsNothing);
+    await tester.tap(find.text('Cancelled'));
+    await tester.pumpAndSettle();
     expect(find.text('Refunded Fest'), findsOneWidget);
+    expect(find.text('Live Fest'), findsNothing);
     expect(find.text('Abandoned Fest'), findsNothing);
   });
 }

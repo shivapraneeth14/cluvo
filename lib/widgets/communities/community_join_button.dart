@@ -89,56 +89,47 @@ class _CommunityJoinButtonState extends ConsumerState<CommunityJoinButton> {
     );
     final onImage = widget.onImage;
 
-    final spinnerColor = onImage
-        ? (isMember ? Colors.white : CluvoTheme.textPrimaryColor)
-        : (isMember ? CluvoTheme.primary : Colors.white);
+    final (bg, fg) = onImage
+        ? (CluvoTheme.white, CluvoTheme.ink)
+        : isMember
+        ? (CluvoTheme.mint, CluvoTheme.success)
+        : (CluvoTheme.ink, CluvoTheme.white);
+
+    final radius = BorderRadius.circular(CluvoTheme.radiusPill);
     final child = _busy
         ? SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: spinnerColor,
-            ),
+            width: 15,
+            height: 15,
+            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
           )
         : Text(
             isMember ? 'Joined' : 'Join',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            style: CluvoTheme.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: fg,
+              height: 1.2,
+            ),
           );
 
     return SizedBox(
       width: widget.expanded ? double.infinity : null,
-      height: onImage ? 36 : 40,
-      child: isMember
-          ? OutlinedButton(
-              onPressed: _busy ? null : () => _toggle(true),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: onImage ? Colors.white : CluvoTheme.primary,
-                side: BorderSide(
-                  color: onImage ? Colors.white : CluvoTheme.primary,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(CluvoTheme.radiusButton),
-                ),
-              ),
-              child: child,
-            )
-          : ElevatedButton(
-              onPressed: _busy ? null : () => _toggle(false),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: onImage ? Colors.white : CluvoTheme.primary,
-                foregroundColor: onImage
-                    ? CluvoTheme.textPrimaryColor
-                    : Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                minimumSize: const Size(0, 36),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(CluvoTheme.radiusButton),
-                ),
-              ),
-              child: child,
-            ),
+      height: onImage ? 32 : 34,
+      child: Material(
+        color: bg,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: _busy ? null : () => _toggle(isMember),
+          borderRadius: radius,
+          hoverColor: Colors.black.withValues(alpha: 0.06),
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }
