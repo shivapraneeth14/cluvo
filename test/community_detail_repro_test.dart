@@ -224,17 +224,32 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 
-    expect(find.text('Sunrise Yoga Collective'), findsOneWidget);
-    expect(find.text('Morning flows for everyone.'), findsNWidgets(2)); // cover tagline + About Us
-    expect(find.text('Berlin, Germany'), findsOneWidget);
-    expect(find.text('Yoga'), findsOneWidget);
-    expect(find.text('1,234'), findsOneWidget);
+    // The redesigned header shows the name once in the page header and again
+    // in the sticky join bar.
+    expect(find.text('Sunrise Yoga Collective'), findsWidgets);
+    expect(find.text('Morning flows for everyone.'), findsOneWidget); // About
+    expect(find.textContaining('Berlin, Germany'), findsOneWidget);
+    expect(find.textContaining('Yoga'), findsWidgets);
+    expect(find.textContaining('1,234'), findsWidgets);
     expect(find.text('Events'), findsOneWidget);
     expect(find.text('Photos'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('No events in this community yet.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('No events in this community yet.'), findsOneWidget);
+    // Back to the top so the tabs are on screen again.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Photos').last);
     await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('2 items'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('2 items'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -287,7 +302,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 
-    expect(find.text('Sunrise Yoga Collective'), findsOneWidget);
+    expect(find.text('Sunrise Yoga Collective'), findsWidgets);
     expect(find.byIcon(Icons.ios_share), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -331,6 +346,15 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
+
+    // The taller redesigned header pushes the grid below the fold, so bring it
+    // into view before checking the shared card.
+    await tester.scrollUntilVisible(
+      find.text('Sunrise Flow'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
 
     expect(find.text('Sunrise Flow'), findsOneWidget);
     expect(find.text('No events in this community yet.'), findsNothing);

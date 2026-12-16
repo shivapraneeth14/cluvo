@@ -1,106 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../models/models.dart';
 import '../providers/notification_provider.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
-import '../widgets/chigzo_logo.dart';
-import '../models/models.dart';
+import '../widgets/ui/app_empty_state.dart';
+import '../widgets/ui/app_skeleton.dart';
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  bool _unreadOnly = false;
+
+  Future<void> _refresh() async {
+    ref.invalidate(notificationsProvider);
+    ref.invalidate(unreadCountProvider);
+    await ref.read(notificationsProvider.future);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final notifications = ref.watch(notificationsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const ChigzoLogoTitle('Notifications'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/communities');
-            }
-          },
-        ),
-      ),
-      body: notifications.when(
-        data: (data) {
-          if (data.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.notifications_none,
-                    size: 48,
-                    color: context.cluvoTextSecondary,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'No notifications yet.',
-                    style: TextStyle(color: context.cluvoTextSecondary),
-                  ),
-                ],
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(notificationsProvider);
-              ref.invalidate(unreadCountProvider);
-              await ref.read(notificationsProvider.future);
-            },
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: data.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
-              itemBuilder: (context, index) {
-                final n = data[index];
-                final isRead = n.read;
-                final type = n.type;
-
-                return ListTile(
-                  leading: _iconForType(context, type, isRead),
-                  title: Text(
-                    n.title,
-                    style: TextStyle(
-                      fontWeight: isRead ? FontWeight.normal : FontWeight.w600,
-                      fontSize: 14,
+      backgroundColor: CluvoTheme.paper,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: [
+                const _NotificationsTopBar(),
+                Expanded(
+                  child: notifications.when(
+                    data: (data) => _buildList(data),
+                    loading: () => const _NotificationsSkeleton(),
+                    error: (e, _) => RefreshIndicator(
+                      color: CluvoTheme.accent,
+                      onRefresh: _refresh,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          AppEmptyState(
+                            icon: Icons.cloud_off_rounded,
+                            title: 'Could not load notifications',
+                            body: e.toString(),
+                            actionLabel: 'Retry',
+                            onAction: () => ref.invalidate(notificationsProvider),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  subtitle: Text(
-                    n.body ?? '',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.cluvoTextSecondary,
-                    ),
-                  ),
-                  trailing: Text(
-                    _timeAgo(n),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: context.cluvoTextSecondary,
-                    ),
-                  ),
-                  onTap: () => _openNotification(context, n, ref),
-                );
-              },
-            ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(
-              'Could not load notifications.\n$e',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.cluvoTextSecondary),
+                ),
+              ],
             ),
           ),
         ),
@@ -108,72 +70,162 @@ class NotificationsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _iconForType(BuildContext context, String type, bool isRead) {
-    IconData icon;
-    Color color;
-    switch (type) {
-      case 'new_event':
-        icon = Icons.event;
-        color = CluvoTheme.primary;
-        break;
-      case 'new_media':
-        icon = Icons.photo_library;
-        color = Colors.blue;
-        break;
-      case 'registration_confirmed':
-        icon = Icons.check_circle;
-        color = Colors.green;
-        break;
-      case 'event_cancelled':
-        icon = Icons.cancel;
-        color = Colors.red;
-        break;
-      case 'event_updated':
-        icon = Icons.update;
-        color = CluvoTheme.primaryLight;
-        break;
-      case 'refund_initiated':
-        icon = Icons.sync_rounded;
-        color = Colors.orange;
-        break;
-      case 'refund_completed':
-        icon = Icons.replay_circle_filled;
-        color = Colors.green;
-        break;
-      case 'removed_from_community':
-        icon = Icons.person_remove;
-        color = Colors.red;
-        break;
-      default:
-        icon = Icons.notifications;
-        color = context.cluvoTextSecondary;
-    }
-    return CircleAvatar(
-      radius: 18,
-      backgroundColor: color.withValues(alpha: 0.15),
-      child: Icon(icon, size: 18, color: color),
+  Widget _buildList(List<AppNotification> data) {
+    final unreadCount = data.where((n) => !n.read).length;
+    final visible = _unreadOnly
+        ? data.where((n) => !n.read).toList()
+        : data;
+    final summary = data.isEmpty
+        ? '0 notifications'
+        : unreadCount == 0
+        ? '${data.length} notifications'
+        : '${data.length} notifications · $unreadCount unread';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                summary,
+                style: CluvoTheme.body(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: CluvoTheme.muted,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _filterTrack(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: RefreshIndicator(
+            color: CluvoTheme.accent,
+            onRefresh: _refresh,
+            child: visible.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    children: [
+                      AppEmptyState(
+                        icon: _unreadOnly
+                            ? Icons.mark_email_read_outlined
+                            : Icons.notifications_none_rounded,
+                        iconColor: CluvoTheme.accent,
+                        title: _unreadOnly
+                            ? 'You’re all caught up'
+                            : 'No notifications yet',
+                        body: _unreadOnly
+                            ? 'Nothing unread right now.'
+                            : 'Booking updates, event reminders and community '
+                                  'news will appear here.',
+                      ),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    children: [
+                      for (final n in visible)
+                        _NotificationCard(
+                          notification: n,
+                          timeLabel: _timeLabel(n),
+                          icon: _iconForType(n.type),
+                          onTap: () => _openNotification(n),
+                        ),
+                    ],
+                  ),
+          ),
+        ),
+      ],
     );
   }
 
-  Future<void> _openNotification(
-    BuildContext context,
-    AppNotification n,
-    WidgetRef ref,
-  ) async {
+  Widget _filterTrack() {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFEAE2),
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+      ),
+      child: Row(
+        children: [
+          _filterSegment('All', false),
+          _filterSegment('Unread', true),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterSegment(String label, bool unread) {
+    final selected = _unreadOnly == unread;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _unreadOnly = unread),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? CluvoTheme.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+          ),
+          child: Text(
+            label,
+            style: CluvoTheme.body(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: selected ? CluvoTheme.ink : CluvoTheme.muted,
+              height: 1.2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  (IconData, Color) _iconForType(String type) {
+    switch (type) {
+      case 'new_event':
+        return (Icons.confirmation_number_rounded, CluvoTheme.accent);
+      case 'new_media':
+        return (Icons.photo_library_rounded, CluvoTheme.accent);
+      case 'registration_confirmed':
+        return (Icons.confirmation_number_rounded, CluvoTheme.accent);
+      case 'event_cancelled':
+        return (Icons.close_rounded, CluvoTheme.muted);
+      case 'event_updated':
+        return (Icons.access_time_filled_rounded, CluvoTheme.muted);
+      case 'refund_initiated':
+      case 'refund_completed':
+        return (Icons.credit_card_rounded, CluvoTheme.accent);
+      case 'removed_from_community':
+        return (Icons.person_remove_rounded, CluvoTheme.muted);
+      default:
+        return (Icons.groups_rounded, CluvoTheme.muted);
+    }
+  }
+
+  Future<void> _openNotification(AppNotification n) async {
     if (!n.read) {
       try {
         await supabase
             .from('notifications')
             .update({'read': true})
             .eq('id', n.id);
-        if (!context.mounted) return;
+        if (!mounted) return;
         ref.invalidate(unreadCountProvider);
         ref.invalidate(notificationsProvider);
       } catch (_) {}
     }
-    // Deep-link refund and event notifications to the screen that actually
-    // shows the state (receipt / event page) instead of dead-ending.
-    if (!context.mounted) return;
+    if (!mounted) return;
     final payload = n.payload;
     final paymentId = payload?['payment_id'] as String?;
     final eventId = payload?['event_id'] as String?;
@@ -184,14 +236,232 @@ class NotificationsScreen extends ConsumerWidget {
     }
   }
 
-  String _timeAgo(AppNotification notification) {
-    final dt = notification.createdAt;
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    final local = dt.toLocal();
-    return '${local.day}/${local.month}';
+  String _timeLabel(AppNotification notification) {
+    final dt = notification.createdAt.toLocal();
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24 && now.day == dt.day) {
+      return '${diff.inHours}h ago';
+    }
+    final yesterday = DateTime(now.year, now.month, now.day).subtract(
+      const Duration(days: 1),
+    );
+    if (dt.year == yesterday.year &&
+        dt.month == yesterday.month &&
+        dt.day == yesterday.day) {
+      return 'Yesterday';
+    }
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]}';
+  }
+}
+
+class _NotificationsTopBar extends StatelessWidget {
+  const _NotificationsTopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: CluvoTheme.appBarHeight,
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          Material(
+            color: CluvoTheme.white,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 16,
+                  color: CluvoTheme.ink,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                'Notifications',
+                style: CluvoTheme.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: CluvoTheme.ink,
+                  height: 1.2,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 52),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationCard extends StatelessWidget {
+  const _NotificationCard({
+    required this.notification,
+    required this.timeLabel,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final AppNotification notification;
+  final String timeLabel;
+  final (IconData, Color) icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = !notification.read;
+    final (iconData, iconColor) = icon;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: unread ? CluvoTheme.accentTint : CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: unread
+                        ? CluvoTheme.accent.withValues(alpha: 0.16)
+                        : const Color(0xFFF1EDE6),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(iconData, size: 20, color: iconColor),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              notification.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: CluvoTheme.body(
+                                fontSize: 14.5,
+                                fontWeight: unread
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: CluvoTheme.ink,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            timeLabel,
+                            style: CluvoTheme.body(
+                              fontSize: 11.5,
+                              color: CluvoTheme.muted,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if ((notification.body ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          notification.body!,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 12.5,
+                            color: CluvoTheme.muted,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (unread) ...[
+                  const SizedBox(width: 8),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: SizedBox(
+                      width: 8,
+                      height: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: CluvoTheme.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationsSkeleton extends StatelessWidget {
+  const _NotificationsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      children: [
+        const AppSkeleton(width: 180, height: 14, radius: 6),
+        const SizedBox(height: 14),
+        const AppSkeleton(width: double.infinity, height: 48, radius: 999),
+        const SizedBox(height: 14),
+        for (var i = 0; i < 5; i++) ...[
+          const AppSkeleton(
+            width: double.infinity,
+            height: 84,
+            radius: CluvoTheme.radiusCard,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
   }
 }

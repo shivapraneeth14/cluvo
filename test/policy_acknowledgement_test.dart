@@ -39,7 +39,9 @@ void main() {
       expect(profile, contains("'consent_accepted': true"));
       expect(profile, contains("'policy_version': deletionPolicyVersion"));
       expect(profile, contains("'source': 'mobile'"));
-      expect(profile, contains('onPressed: _acknowledged ? () => Navigator.pop(context, true) : null'));
+      expect(profile, contains('onPressed: _acknowledged'));
+      expect(profile, contains('? () => Navigator.pop(context, true)'));
+      expect(profile, contains(': null'));
     });
 
     test('keeping the account records the source only', () {

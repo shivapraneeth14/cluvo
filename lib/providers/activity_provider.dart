@@ -7,7 +7,7 @@ Future<List<Map<String, dynamic>>> _fetchMyRegistrations() async {
   final res = await supabase
       .from('registrations')
       .select(
-        '*, events!inner(title, start_date, status, price, communities!inner(name)), payments(status, refund_status, refund_claim_state, amount, refunded_amount, platform_fee, organizer_share))',
+        '*, events!inner(title, start_date, status, price, location, image_url, communities!inner(name)), payments(status, refund_status, refund_claim_state, amount, refunded_amount, platform_fee, organizer_share))',
       )
       .eq('user_id', session.user.id)
       .eq('events.communities.is_hidden', false)
@@ -56,8 +56,7 @@ Future<List<Map<String, dynamic>>> _fetchMyPayments() async {
   // for an id-less in-flight claim, hide at most the newest archived row.
   final liveRefundIds = <String>{
     for (final p in payments)
-      if (p['razorpay_refund_id'] != null)
-        p['razorpay_refund_id'] as String,
+      if (p['razorpay_refund_id'] != null) p['razorpay_refund_id'] as String,
   };
   final liveIdlessPayments = <String>{
     for (final p in payments)
@@ -88,8 +87,11 @@ Future<List<Map<String, dynamic>>> _fetchMyPayments() async {
   }
 
   final merged = [...payments, ...archived];
-  merged.sort((a, b) => (b['created_at'] as String? ?? '')
-      .compareTo(a['created_at'] as String? ?? ''));
+  merged.sort(
+    (a, b) => (b['created_at'] as String? ?? '').compareTo(
+      a['created_at'] as String? ?? '',
+    ),
+  );
   return merged;
 }
 

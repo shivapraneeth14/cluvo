@@ -16,4 +16,5 @@ flutter pub get
 flutter build web --release \
   --dart-define=SUPABASE_URL="$SUPABASE_URL" \
   --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-  --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_KEY_ID"
+  --dart-define=RAZORPAY_KEY_ID="$RAZORPAY_KEY_ID" \
+  --dart-define=SHARE_BASE_URL="${SHARE_BASE_URL:-}"

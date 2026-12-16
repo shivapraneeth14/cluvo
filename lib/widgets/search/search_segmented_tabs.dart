@@ -8,7 +8,7 @@ class SearchSegment {
   const SearchSegment({required this.label, required this.icon});
 }
 
-/// Pill track with a sliding gradient indicator driving a [TabController].
+/// Pill track with a sliding ink indicator driving a [TabController].
 /// Follows both taps (via `animateTo`) and swipes (via `controller.animation`).
 class SearchSegmentedTabs extends StatelessWidget {
   final TabController controller;
@@ -29,12 +29,11 @@ class SearchSegmentedTabs extends StatelessWidget {
         final segWidth = inner / segments.length;
 
         return Container(
-          height: 46,
+          height: 48,
           padding: const EdgeInsets.all(pad),
           decoration: BoxDecoration(
-            color: context.cluvoChipFill,
+            color: CluvoTheme.white,
             borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-            border: Border.all(color: context.cluvoBorder),
           ),
           child: AnimatedBuilder(
             animation: controller.animation ?? controller,
@@ -51,17 +50,10 @@ class SearchSegmentedTabs extends StatelessWidget {
                     width: segWidth,
                     child: Container(
                       decoration: BoxDecoration(
-                        gradient: CluvoTheme.primaryCtaGradient,
+                        color: CluvoTheme.ink,
                         borderRadius: BorderRadius.circular(
                           CluvoTheme.radiusPill,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                     ),
                   ),
@@ -88,22 +80,31 @@ class SearchSegmentedTabs extends StatelessWidget {
 
   Widget _segmentContent(BuildContext context, int index, double value) {
     final active = (value - index).abs() < 0.5;
-    final color = active ? Colors.white : context.cluvoTextSecondary;
+    final color = active ? CluvoTheme.white : CluvoTheme.muted;
     final segment = segments[index];
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(segment.icon, size: 17, color: color),
-        const SizedBox(width: 7),
-        Text(
-          segment.label,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: color,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(segment.icon, size: 17, color: color),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              segment.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CluvoTheme.body(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+                height: 1.2,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -1,298 +1,495 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import '../theme.dart';
-import '../widgets/chigzo_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../legal_content.dart';
-import '../utils/external_links.dart';
-import '../providers/auth_provider.dart';
-import '../providers/profile_provider.dart';
-import '../models/models.dart';
-import '../supabase_client.dart';
-import '../widgets/legal_dialog.dart';
-import '../widgets/notification_bell.dart';
-import '../widgets/list_page_scaffold.dart';
-import '../utils.dart';
 
-class ProfileScreen extends ConsumerWidget {
+import '../legal_content.dart';
+import '../models/models.dart';
+import '../providers/activity_provider.dart';
+import '../providers/auth_provider.dart';
+import '../providers/community_provider.dart';
+import '../providers/notification_provider.dart';
+import '../providers/profile_provider.dart';
+import '../providers/wishlist_provider.dart';
+import '../supabase_client.dart';
+import '../theme.dart';
+import '../utils/external_links.dart';
+import '../widgets/deletion_banner.dart';
+import '../widgets/notification_bell.dart';
+import '../widgets/ui/app_empty_state.dart';
+import '../widgets/ui/app_skeleton.dart';
+
+/// Profile tab (p35 + p36): identity, counters, joined communities, shortcuts
+/// into tickets and wishlist, and the full Account & settings section inline.
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(wishlistProvider.notifier).load();
+      }
+    });
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(profileProvider);
+    ref.invalidate(myMembershipsProvider);
+    ref.invalidate(myRegistrationsProvider);
+    ref.invalidate(wishlistProvider);
+    ref.invalidate(unreadCountProvider);
+    await Future.wait([
+      ref.read(profileProvider.future).catchError((_) => null),
+      ref.read(wishlistProvider.notifier).load(),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
     final authState = ref.watch(authProvider);
+    final isDesktop = MediaQuery.sizeOf(context).width >= 1024;
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const ChigzoLogo(height: 22),
-        actions: const [NotificationBell()],
-      ),
-      body: profile.when(
-        data: (data) {
-          final email = authState.session?.user.email ?? '';
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(profileProvider);
-              await ref.read(profileProvider.future);
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: CluvoTheme.primary.withValues(alpha: 0.15),
-                    backgroundImage:
-                        data != null &&
-                            data.avatarUrl != null &&
-                            data.avatarUrl!.isNotEmpty
-                        ? NetworkImage(data.avatarUrl!)
-                        : null,
-                    child:
-                        data == null ||
-                            data.avatarUrl == null ||
-                            data.avatarUrl!.isEmpty
-                        ? Text(
-                            email.isNotEmpty ? email[0].toUpperCase() : 'U',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: CluvoTheme.primary,
+      backgroundColor: CluvoTheme.paper,
+      body: SafeArea(
+        bottom: false,
+        child: profile.when(
+          data: (data) {
+            final email = authState.session?.user.email ?? '';
+            return RefreshIndicator(
+              color: CluvoTheme.accent,
+              onRefresh: _refresh,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    children: [
+                      _header(isDesktop),
+                      const SizedBox(height: 22),
+                      _identity(data, email),
+                      const SizedBox(height: 18),
+                      _editButton(),
+                      if (data != null &&
+                          data.deletionGraceStartedAt != null) ...[
+                        const SizedBox(height: 16),
+                        DeletionBanner(profile: data),
+                      ],
+                      const SizedBox(height: 18),
+                      _stats(),
+                      ..._yourCommunitiesSection(),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ShortcutCard(
+                              icon: Icons.confirmation_number_outlined,
+                              title: 'Your tickets',
+                              subtitle: _upcomingLabel(),
+                              onTap: () =>
+                                  context.push('/profile/registrations'),
                             ),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    data != null
-                        ? '${data.firstName ?? ''} ${data.lastName ?? ''}'
-                        : email,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    email,
-                    style: TextStyle(
-                      color: context.cluvoTextSecondary,
-                      fontSize: 14,
-                    ),
-                  ),
-                  if (data != null && data.username != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '@${data.username}',
-                      style: TextStyle(
-                        color: context.cluvoTextSecondary,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => context.push('/edit-profile'),
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: const Text(
-                        'Edit Profile',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: CluvoTheme.primary,
-                        side: BorderSide(color: CluvoTheme.primary),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: context.cluvoSurface,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today,
-                          size: 16,
-                          color: context.cluvoTextSecondary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Joined ${data != null ? formatDate(data.createdAt.toIso8601String()) : ''}',
-                          style: TextStyle(
-                            color: context.cluvoTextSecondary,
-                            fontSize: 13,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  if (data?.deletionGraceStartedAt != null) ...[
-                    _deletionBanner(context, ref, data!),
-                    const SizedBox(height: 20),
-                  ],
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Your Activity',
-                      style: TextStyle(
-                        fontFamily: 'PlayfairDisplay',
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                        color: context.cluvoTextPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.bookmark_outline),
-                    title: 'Wishlist',
-                    subtitle: 'Saved events & communities',
-                    onTap: () => context.push('/profile/wishlist'),
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.groups_outlined),
-                    title: 'Communities',
-                    subtitle: "Communities you've joined",
-                    onTap: () => context.push('/profile/communities'),
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.event_available_outlined),
-                    title: 'Registrations',
-                    subtitle: 'Events you\u2019re registered for',
-                    onTap: () => context.push('/profile/registrations'),
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.payments_outlined),
-                    title: 'Payments',
-                    subtitle: 'Your payment history',
-                    onTap: () => context.push('/profile/payments'),
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.privacy_tip_outlined),
-                    title: 'Privacy Policy',
-                    subtitle: 'How we collect and use your data',
-                    onTap: () => showLegalDialog(
-                      context,
-                      title: 'Privacy Policy',
-                      sections: privacyPolicySections,
-                    ),
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.description_outlined),
-                    title: 'Terms of Service',
-                    subtitle: 'Rules for using chigzo',
-                    onTap: () => showLegalDialog(
-                      context,
-                      title: 'Terms of Service',
-                      sections: termsSections,
-                    ),
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.mail_outline),
-                    title: 'Contact Us',
-                    subtitle: 'chigzo.app@gmail.com',
-                    onTap: () async {
-                      final opened = await openExternalLink(
-                        'mailto:chigzo.app@gmail.com?subject=chigzo%20Support',
-                        allowMailto: true,
-                      );
-                      if (!opened && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('No email app found on this device.'),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ShortcutCard(
+                              icon: Icons.favorite_rounded,
+                              title: 'Wishlist',
+                              subtitle: _savedLabel(),
+                              onTap: () => context.push('/profile/wishlist'),
+                            ),
                           ),
-                        );
-                      }
-                    },
-                  ),
-                  ActivityCard(
-                    leading: _menuLeading(Icons.delete_outline),
-                    title: 'Delete Account',
-                    subtitle: 'Schedule deletion (30-day grace period)',
-                    onTap: () => _confirmDeleteAccount(context, ref),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        await ref.read(authProvider.notifier).signOut();
-                        if (context.mounted) context.go('/login');
-                      },
-                      icon: const Icon(Icons.logout, size: 18),
-                      label: const Text('Sign Out'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: const BorderSide(color: Colors.red),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Account & settings',
+                        style: CluvoTheme.heading(
+                          fontSize: 20,
+                          letterSpacing: -0.4,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      _settingsCard(),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your data stays with Chigzo. Deleting your account '
+                        'starts a 30-day grace period.',
+                        style: CluvoTheme.body(
+                          fontSize: 13,
+                          color: CluvoTheme.muted,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _supportLink(),
+                    ],
                   ),
-
-                  const SizedBox(height: 32),
-                ],
+                ),
               ),
+            );
+          },
+          loading: () => const _ProfileSkeleton(),
+          error: (e, _) => Center(
+            child: AppEmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: 'Could not load your profile',
+              body: 'Check your connection and try again.',
+              actionLabel: 'Retry',
+              onAction: () => ref.invalidate(profileProvider),
             ),
-          );
-        },
-        loading: () => _buildSkeleton(context),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 40,
-                  color: context.cluvoTextSecondary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Error: $e',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: context.cluvoTextSecondary),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () => ref.invalidate(profileProvider),
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Tap to Retry'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: CluvoTheme.primary,
-                    side: BorderSide(color: CluvoTheme.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(bool isDesktop) {
+    return Row(
+      children: [
+        Text(
+          'Profile',
+          style: CluvoTheme.heading(
+            fontSize: isDesktop ? 36 : 30,
+            height: 1.1,
+            letterSpacing: -0.9,
+          ),
+        ),
+        const Spacer(),
+        Container(
+          width: 46,
+          height: 46,
+          decoration: const BoxDecoration(
+            color: CluvoTheme.white,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: const NotificationBell(),
+        ),
+      ],
+    );
+  }
+
+  Widget _identity(Profile? data, String email) {
+    final first = data?.firstName?.trim() ?? '';
+    final last = data?.lastName?.trim() ?? '';
+    final fullName = '$first $last'.trim();
+    final displayName = fullName.isNotEmpty
+        ? fullName
+        : (data?.username?.trim().isNotEmpty == true
+              ? data!.username!.trim()
+              : email);
+    final avatarUrl = data?.avatarUrl;
+    final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
+    final initials = _initials(fullName, email);
+    final username = data?.username?.trim();
+
+    return Row(
+      children: [
+        Container(
+          width: 84,
+          height: 84,
+          decoration: const BoxDecoration(
+            color: CluvoTheme.lilac,
+            shape: BoxShape.circle,
+          ),
+          clipBehavior: Clip.antiAlias,
+          alignment: Alignment.center,
+          child: hasAvatar
+              ? CachedNetworkImage(
+                  imageUrl: avatarUrl,
+                  fit: BoxFit.cover,
+                  width: 84,
+                  height: 84,
+                  errorWidget: (_, _, _) => Text(
+                    initials,
+                    style: CluvoTheme.heading(
+                      fontSize: 26,
+                      color: CluvoTheme.plum,
+                      letterSpacing: 0.4,
                     ),
+                  ),
+                )
+              : Text(
+                  initials,
+                  style: CluvoTheme.heading(
+                    fontSize: 26,
+                    color: CluvoTheme.plum,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                displayName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: CluvoTheme.heading(
+                  fontSize: 22,
+                  height: 1.15,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              if (email.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 13,
+                    color: CluvoTheme.muted,
+                    height: 1.35,
                   ),
                 ),
               ],
+              if (username != null && username.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '@$username',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 13,
+                    color: CluvoTheme.muted,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _initials(String name, String email) {
+    final source = name.trim().isNotEmpty ? name.trim() : email.trim();
+    if (source.isEmpty) return 'U';
+    final parts = source.split(RegExp(r'[\s._-]+')).where((p) => p.isNotEmpty);
+    final letters = parts.take(2).map((p) => p[0].toUpperCase()).join();
+    return letters.isEmpty ? 'U' : letters;
+  }
+
+  Widget _editButton() {
+    return Material(
+      color: CluvoTheme.white,
+      borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/edit-profile'),
+        child: const SizedBox(
+          height: 50,
+          child: Center(
+            child: Text(
+              'Edit profile',
+              style: TextStyle(
+                fontFamily: CluvoTheme.bodyFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: CluvoTheme.ink,
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _stats() {
+    final savedCount = ref.watch(wishlistProvider).savedEvents.length;
+    final joinedCount =
+        ref.watch(myMembershipsProvider).valueOrNull?.length ?? 0;
+    return Container(
+      decoration: BoxDecoration(
+        color: CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(child: _statColumn('$savedCount', 'Saved events')),
+            const VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: CluvoTheme.line,
+            ),
+            Expanded(child: _statColumn('$joinedCount', 'Joined communities')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statColumn(String count, String label) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          count,
+          style: CluvoTheme.heading(fontSize: 24, letterSpacing: -0.5),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: CluvoTheme.body(
+            fontSize: 12.5,
+            color: CluvoTheme.muted,
+            height: 1.3,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// "Your communities" is only shown when the user has actually joined at
+  /// least one community — no heading, skeleton, error or empty prompt.
+  List<Widget> _yourCommunitiesSection() {
+    final memberships =
+        ref.watch(myMembershipsProvider).valueOrNull ?? const [];
+    if (memberships.isEmpty) return const [];
+    return [
+      const SizedBox(height: 26),
+      Text(
+        'Your communities',
+        style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 142,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: memberships.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          itemBuilder: (context, i) =>
+              _CommunityTile(community: memberships[i].community),
+        ),
+      ),
+    ];
+  }
+
+  String _upcomingLabel() {
+    final regs = ref.watch(myRegistrationsProvider).valueOrNull ?? const [];
+    final now = DateTime.now();
+    var count = 0;
+    for (final r in regs) {
+      if (r['status'] != 'confirmed') continue;
+      final event = r['events'] as Map<String, dynamic>?;
+      final start = DateTime.tryParse(
+        (event?['start_date'] as String?) ?? '',
+      )?.toLocal();
+      if (start != null && start.isAfter(now)) count++;
+    }
+    return '$count upcoming';
+  }
+
+  String _savedLabel() {
+    final state = ref.watch(wishlistProvider);
+    final count = state.savedEvents.length + state.savedCommunities.length;
+    return '$count saved';
+  }
+
+  Widget _settingsCard() {
+    final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+      ),
+      child: Column(
+        children: [
+          _SettingsRow(
+            icon: Icons.notifications_outlined,
+            title: 'Notifications',
+            trailing: unread > 0
+                ? Text(
+                    '$unread new',
+                    style: CluvoTheme.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: CluvoTheme.accent,
+                      height: 1.3,
+                    ),
+                  )
+                : null,
+            onTap: () => context.push('/notifications'),
+          ),
+          const _RowDivider(),
+          _SettingsRow(
+            icon: Icons.credit_card_outlined,
+            title: 'Payment history',
+            onTap: () => context.push('/profile/payments'),
+          ),
+          const _RowDivider(),
+          _SettingsRow(
+            icon: Icons.description_outlined,
+            title: 'Terms and conditions',
+            onTap: () => context.push('/legal/terms'),
+          ),
+          const _RowDivider(),
+          _SettingsRow(
+            icon: Icons.lock_outline_rounded,
+            title: 'Privacy policy',
+            onTap: () => context.push('/legal/privacy'),
+          ),
+          const _RowDivider(),
+          _SettingsRow(
+            icon: Icons.logout_rounded,
+            title: 'Sign out',
+            onTap: () async {
+              await ref.read(authProvider.notifier).signOut();
+              if (mounted) context.go('/login');
+            },
+          ),
+          const _RowDivider(),
+          _SettingsRow(
+            icon: Icons.delete_outline,
+            title: 'Delete account',
+            danger: true,
+            onTap: () => _confirmDeleteAccount(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _supportLink() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () async {
+        final opened = await openExternalLink(
+          'mailto:chigzo.app@gmail.com?subject=chigzo%20Support',
+          allowMailto: true,
+        );
+        if (!opened && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No email app found on this device.')),
+          );
+        }
+      },
+      child: Text(
+        'Questions? chigzo.app@gmail.com',
+        style: CluvoTheme.body(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: CluvoTheme.accent,
+          height: 1.4,
         ),
       ),
     );
@@ -302,9 +499,14 @@ class ProfileScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => const _DeleteAccountDialog(),
+      isScrollControlled: true,
+      backgroundColor: CluvoTheme.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => const _DeleteAccountSheet(),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -339,87 +541,8 @@ class ProfileScreen extends ConsumerWidget {
       final msg = e is FunctionException && e.details is Map
           ? ((e.details as Map)['error'] as String? ??
                 'Could not schedule account deletion.')
-          : 'Could not schedule account deletion. Check your connection and try again.';
-      if (context.mounted) _showErrorDialog(context, msg);
-    }
-  }
-
-  Widget _deletionBanner(BuildContext context, WidgetRef ref, Profile profile) {
-    final due = profile.deletionDueAt;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.orange.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.orange),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Account scheduled for deletion',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            due != null
-                ? 'Your account will be permanently deleted on '
-                      '${formatDate(due.toIso8601String())}. '
-                      'Log in any time before then to cancel.'
-                : 'Your account is scheduled for permanent deletion.',
-            style: TextStyle(
-              color: context.cluvoTextSecondary,
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Colors.orange),
-              onPressed: () => _cancelAccountDeletion(context, ref),
-              icon: const Icon(Icons.favorite_border, size: 16),
-              label: const Text('Keep my account'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _cancelAccountDeletion(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    try {
-      final res = await supabase.functions.invoke('cancel-account-deletion', body: {
-        'source': 'mobile',
-      });
-      if (res.data?['success'] == true) {
-        ref.invalidate(profileProvider);
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Welcome back — your account is kept.')),
-        );
-      } else {
-        final msg =
-            res.data?['error'] as String? ??
-            'Could not restore your account. Please contact support.';
-        if (context.mounted) _showErrorDialog(context, msg);
-      }
-    } catch (e) {
-      final msg = e is FunctionException && e.details is Map
-          ? ((e.details as Map)['error'] as String? ??
-                'Could not restore your account.')
-          : 'Could not restore your account. Please try again.';
+          : 'Could not schedule account deletion. Check your connection and '
+                'try again.';
       if (context.mounted) _showErrorDialog(context, msg);
     }
   }
@@ -428,156 +551,476 @@ class ProfileScreen extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Account not deleted'),
-        content: Text(message),
+        backgroundColor: CluvoTheme.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Account not deleted',
+          style: CluvoTheme.heading(fontSize: 18),
+        ),
+        content: Text(
+          message,
+          style: CluvoTheme.body(fontSize: 13.5, color: CluvoTheme.muted),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
+            style: TextButton.styleFrom(foregroundColor: CluvoTheme.accent),
             child: const Text('OK'),
           ),
         ],
       ),
     );
   }
-
-  Widget _menuLeading(IconData icon) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: CluvoTheme.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, color: CluvoTheme.primary, size: 22),
-    );
-  }
-
-  Widget _buildSkeleton(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(24),
-      children: [
-        const SizedBox(height: 20),
-        CircleAvatar(radius: 40, backgroundColor: context.cluvoChipFill),
-        const SizedBox(height: 16),
-        Center(
-          child: Container(
-            height: 16,
-            width: 160,
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Center(
-          child: Container(
-            height: 12,
-            width: 200,
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        const SizedBox(height: 28),
-        Container(
-          height: 16,
-          width: 120,
-          decoration: BoxDecoration(
-            color: context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 76,
-          decoration: BoxDecoration(
-            color: context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 76,
-          decoration: BoxDecoration(
-            color: context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 76,
-          decoration: BoxDecoration(
-            color: context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
-class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog();
+class _CommunityTile extends StatelessWidget {
+  const _CommunityTile({required this.community});
 
-  @override
-  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  bool _acknowledged = false;
+  final Community community;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Delete your account?'),
-      content: SingleChildScrollView(
+    final banner = community.bannerUrl;
+    final avatar = community.communityAvatarUrl;
+    final url = (banner != null && banner.isNotEmpty)
+        ? banner
+        : ((avatar != null && avatar.isNotEmpty) ? avatar : null);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.push('/communities/${community.id}'),
+      child: SizedBox(
+        width: 112,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Deletion terms · v$deletionPolicyVersion',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+              child: SizedBox(
+                width: 112,
+                height: 104,
+                child: url != null
+                    ? CachedNetworkImage(
+                        imageUrl: url,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) =>
+                            const ColoredBox(color: CluvoTheme.lilac),
+                        errorWidget: (_, _, _) => _fallback(),
+                      )
+                    : _fallback(),
+              ),
             ),
             const SizedBox(height: 8),
-            const Text(deletionPolicyText, style: TextStyle(fontSize: 13)),
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              value: _acknowledged,
-              onChanged: (v) => setState(() => _acknowledged = v ?? false),
-              controlAffinity: ListTileControlAffinity.leading,
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: const Text(
-                'I understand the 30-day deletion terms',
-                style: TextStyle(fontSize: 13),
+            Text(
+              community.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CluvoTheme.body(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: CluvoTheme.ink,
+                height: 1.25,
               ),
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+    );
+  }
+
+  Widget _fallback() {
+    return ColoredBox(
+      color: CluvoTheme.lilac,
+      child: Center(
+        child: Text(
+          community.name.isNotEmpty ? community.name[0].toUpperCase() : 'C',
+          style: CluvoTheme.heading(fontSize: 24, color: CluvoTheme.plum),
         ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
-          onPressed: _acknowledged ? () => Navigator.pop(context, true) : null,
-          child: const Text('Schedule deletion'),
+      ),
+    );
+  }
+}
+
+class _ShortcutCard extends StatelessWidget {
+  const _ShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: CluvoTheme.white,
+      borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 22, color: CluvoTheme.ink),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                style: CluvoTheme.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: CluvoTheme.ink,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: CluvoTheme.body(
+                  fontSize: 12.5,
+                  color: CluvoTheme.muted,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      children: const [
+        AppSkeleton(width: 140, height: 32, radius: 10),
+        SizedBox(height: 24),
+        Row(
+          children: [
+            AppSkeleton(width: 84, height: 84, radius: 42),
+            SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppSkeleton(width: 150, height: 20, radius: 6),
+                SizedBox(height: 8),
+                AppSkeleton(width: 190, height: 12, radius: 6),
+              ],
+            ),
+          ],
+        ),
+        SizedBox(height: 18),
+        AppSkeleton(width: double.infinity, height: 50, radius: 25),
+        SizedBox(height: 18),
+        AppSkeleton(width: double.infinity, height: 88, radius: 18),
+        SizedBox(height: 24),
+        AppSkeleton(width: 160, height: 20, radius: 6),
+        SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: AppSkeleton(height: 112, radius: 18)),
+            SizedBox(width: 10),
+            Expanded(child: AppSkeleton(height: 112, radius: 18)),
+            SizedBox(width: 10),
+            Expanded(child: AppSkeleton(height: 112, radius: 18)),
+          ],
         ),
       ],
+    );
+  }
+}
+
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 18),
+      child: Divider(height: 1, thickness: 1, color: Color(0xFFF1EDE6)),
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.title,
+    this.trailing,
+    this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = danger ? CluvoTheme.error : CluvoTheme.ink;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: danger ? CluvoTheme.error : CluvoTheme.plum,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: CluvoTheme.body(
+                    fontSize: 15,
+                    fontWeight: danger ? FontWeight.w700 : FontWeight.w500,
+                    color: fg,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: danger ? CluvoTheme.error : CluvoTheme.muted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Delete-account bottom sheet (p39): explains the grace period, requires an
+/// explicit tick, then confirms. Pops `true` when deletion should proceed.
+class _DeleteAccountSheet extends StatefulWidget {
+  const _DeleteAccountSheet();
+
+  @override
+  State<_DeleteAccountSheet> createState() => _DeleteAccountSheetState();
+}
+
+class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
+  bool _acknowledged = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            16 + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE6DED4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Delete account',
+                style: CluvoTheme.heading(
+                  fontSize: 28,
+                  height: 1.1,
+                  letterSpacing: -0.7,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                "Deleting your account starts a 30-day grace period. "
+                "You'll be signed out now.",
+                style: CluvoTheme.body(
+                  fontSize: 14.5,
+                  color: CluvoTheme.ink,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final bullet in const [
+                        'You can cancel the deletion by signing back in within 30 days.',
+                        'After 30 days, your personal data is permanently removed.',
+                        'Some records are kept where the law or financial rules require it, such as payment and booking records.',
+                        'Communities you own may need ownership handed over before deletion.',
+                        "Deleting your account doesn't cancel or refund upcoming bookings.",
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 8, right: 10),
+                                child: SizedBox(
+                                  width: 4,
+                                  height: 4,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: CluvoTheme.ink,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  bullet,
+                                  style: CluvoTheme.body(
+                                    fontSize: 14,
+                                    color: CluvoTheme.ink,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Deletion policy version v$deletionPolicyVersion',
+                        style: CluvoTheme.body(
+                          fontSize: 12.5,
+                          color: CluvoTheme.muted,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        deletionPolicyText,
+                        style: CluvoTheme.body(
+                          fontSize: 12.5,
+                          color: CluvoTheme.muted,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Questions? chigzo.app@gmail.com',
+                        style: CluvoTheme.body(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: CluvoTheme.accent,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        value: _acknowledged,
+                        onChanged: (v) =>
+                            setState(() => _acknowledged = v ?? false),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        activeColor: CluvoTheme.ink,
+                        checkColor: CluvoTheme.white,
+                        side: const BorderSide(
+                          color: Color(0xFFDDD5C8),
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        title: Text(
+                          'I understand the 30-day deletion terms.',
+                          style: CluvoTheme.body(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: CluvoTheme.ink,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            backgroundColor: CluvoTheme.error,
+                            foregroundColor: CluvoTheme.white,
+                            disabledBackgroundColor: const Color(0xFFE9E1D5),
+                            disabledForegroundColor: CluvoTheme.muted,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                CluvoTheme.radiusPill,
+                              ),
+                            ),
+                            textStyle: const TextStyle(
+                              fontFamily: CluvoTheme.bodyFamily,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: _acknowledged
+                              ? () => Navigator.pop(context, true)
+                              : null,
+                          child: const Text('Yes, delete my account'),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          style: TextButton.styleFrom(
+                            foregroundColor: CluvoTheme.ink,
+                            minimumSize: const Size(0, 44),
+                            textStyle: const TextStyle(
+                              fontFamily: CluvoTheme.bodyFamily,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          child: const Text('Keep account'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
