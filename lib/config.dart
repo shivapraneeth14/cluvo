@@ -36,9 +36,11 @@ class AppConfig {
   /// Razorpay publishable key (optional; payments degrade gracefully when
   /// absent). When APP_ENV is active and key is present, its mode is validated
   /// against the selected environment.
-  static const String razorpayKeyId = String.fromEnvironment(
-    'RAZORPAY_KEY_ID',
-  );
+  static const String razorpayKeyId = String.fromEnvironment('RAZORPAY_KEY_ID');
+
+  /// Public website origin used for shared links (e.g. https://chigzo.com)
+  /// and for matching incoming App Links.
+  static const String shareBaseUrl = String.fromEnvironment('SHARE_BASE_URL');
 
   /// Environment label, if explicitly provided.
   static String? get envLabel {
@@ -70,13 +72,14 @@ class AppConfig {
 
   @visibleForTesting
   static Map<String, String> currentValues() => <String, String>{
-        'APP_ENV': appEnv,
-        'SUPABASE_URL': supabaseUrl,
-        'SUPABASE_ANON_KEY': supabaseAnonKey,
-        'SUPABASE_PROJECT_REF_DEV': supabaseProjectRefDev,
-        'SUPABASE_PROJECT_REF_PROD': supabaseProjectRefProd,
-        'RAZORPAY_KEY_ID': razorpayKeyId,
-      };
+    'APP_ENV': appEnv,
+    'SUPABASE_URL': supabaseUrl,
+    'SUPABASE_ANON_KEY': supabaseAnonKey,
+    'SUPABASE_PROJECT_REF_DEV': supabaseProjectRefDev,
+    'SUPABASE_PROJECT_REF_PROD': supabaseProjectRefProd,
+    'RAZORPAY_KEY_ID': razorpayKeyId,
+    'SHARE_BASE_URL': shareBaseUrl,
+  };
 
   @visibleForTesting
   static String normalizeAppEnv(String? value) {
@@ -92,7 +95,8 @@ class AppConfig {
   static String parseSupabaseProjectRef(String url) {
     final uri = Uri.tryParse(url.trim());
     final host = uri?.host.toLowerCase() ?? '';
-    final isLocal = host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2';
+    final isLocal =
+        host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2';
     if (isLocal) {
       if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
         throw StateError('Local SUPABASE_URL must be a valid http(s) URL.');
@@ -158,10 +162,14 @@ class AppConfig {
     final keyMode = isLive ? 'live' : 'test';
     if (mode == 'legacy') return keyMode;
     if (mode == 'production' && !isLive) {
-      throw StateError('APP_ENV=production requires an rzp_live_ Razorpay key when RAZORPAY_KEY_ID is set.');
+      throw StateError(
+        'APP_ENV=production requires an rzp_live_ Razorpay key when RAZORPAY_KEY_ID is set.',
+      );
     }
     if (mode != 'production' && !isTest) {
-      throw StateError('APP_ENV=$mode requires an rzp_test_ Razorpay key when RAZORPAY_KEY_ID is set.');
+      throw StateError(
+        'APP_ENV=$mode requires an rzp_test_ Razorpay key when RAZORPAY_KEY_ID is set.',
+      );
     }
     return keyMode;
   }
@@ -174,9 +182,13 @@ class AppConfig {
     if (missing.isNotEmpty) {
       final msg = 'Missing required --dart-define: ${missing.join(', ')}.';
       if (kIsWeb) {
-        throw StateError('$msg Configure them in Vercel Environment Variables.');
+        throw StateError(
+          '$msg Configure them in Vercel Environment Variables.',
+        );
       } else {
-        throw StateError('$msg Run via scripts/run.sh (test/prod) or pass them on the CLI.');
+        throw StateError(
+          '$msg Run via scripts/run.sh (test/prod) or pass them on the CLI.',
+        );
       }
     }
 
@@ -210,7 +222,19 @@ class AppConfig {
 
 const String appDeepLinkBase = 'chigzo://';
 
-String buildShareUrl(String type, String id) {
+/// Builds the public share URL for an event or community.
+///
+/// Uses [baseUrl] (defaults to [AppConfig.shareBaseUrl]) so the link is a
+/// normal https website URL that opens the app when installed (App Links /
+/// Universal Links) and the website otherwise. Falls back to the web origin
+/// on Flutter web and to the `chigzo://` scheme on native when no base URL is
+/// configured (local tests / unset environments).
+String buildShareUrl(String type, String id, {String? baseUrl}) {
+  final raw = (baseUrl ?? AppConfig.shareBaseUrl).trim();
+  if (raw.isNotEmpty) {
+    final base = raw.replaceFirst(RegExp(r'/+$'), '');
+    return '$base/$type/$id';
+  }
   if (kIsWeb) return '${Uri.base.origin}/$type/$id';
   return '$appDeepLinkBase$type/$id';
 }

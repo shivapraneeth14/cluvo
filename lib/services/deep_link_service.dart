@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,45 @@ class DeepLinkService {
   final GlobalKey<NavigatorState> navigatorKey;
 
   DeepLinkService({required this.navigatorKey});
+
+  static const _shareHosts = {'chigzo.com', 'www.chigzo.com'};
+
+  /// Resolves an incoming link to an in-app route (`/events/<id>` or
+  /// `/communities/<id>`), or null when the link is not ours.
+  ///
+  /// Accepts:
+  /// - `https://chigzo.com/(events|communities)/<id>`
+  /// - `https://www.chigzo.com/(events|communities)/<id>`
+  /// - `chigzo://(events|communities)/<id>` (legacy custom scheme)
+  static String? routeFor(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    String? type;
+    String? id;
+
+    if (scheme == 'https' || scheme == 'http') {
+      if (!_shareHosts.contains(uri.host.toLowerCase())) return null;
+      final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+      if (segments.length >= 2 &&
+          (segments[0] == 'events' || segments[0] == 'communities')) {
+        type = segments[0];
+        id = segments[1];
+      }
+    } else if (scheme == 'chigzo') {
+      final host = uri.host.toLowerCase();
+      final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+      if ((host == 'events' || host == 'communities') && segments.isNotEmpty) {
+        type = host;
+        id = segments[0];
+      } else if (segments.length >= 2 &&
+          (segments[0] == 'events' || segments[0] == 'communities')) {
+        type = segments[0];
+        id = segments[1];
+      }
+    }
+
+    if (type == null || id == null || id.isEmpty) return null;
+    return '/$type/$id';
+  }
 
   void init() {
     _appLinks
@@ -28,31 +69,28 @@ class DeepLinkService {
 
   void _handleUri(Uri uri) {
     try {
-      String? type;
-      String? id;
+      final route = routeFor(uri);
+      if (route == null) return;
+      unawaited(_openRoute(route));
+    } catch (_) {
+      // Malformed URI — ignore
+    }
+  }
 
-      final segments = uri.pathSegments;
-      if (segments.length >= 2) {
-        type = segments[0];
-        id = segments[1];
-      } else if (segments.isNotEmpty &&
-          (uri.host == 'events' || uri.host == 'communities')) {
-        type = uri.host;
-        id = segments[0];
-      }
-
-      if (type == null || id == null) return;
-      if (type != 'communities' && type != 'events') return;
-
-      Future.delayed(const Duration(milliseconds: 300), () {
+  /// Waits for the router's navigator to mount before navigating so cold-start
+  /// links are not dropped by an arbitrary fixed delay.
+  Future<void> _openRoute(String route) async {
+    for (var attempt = 0; attempt < 50; attempt++) {
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
         try {
-          navigatorKey.currentContext?.go('/$type/$id');
+          ctx.go(route);
         } catch (_) {
           // Navigation failed — user stays on current screen
         }
-      });
-    } catch (_) {
-      // Malformed URI — ignore
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }
 }

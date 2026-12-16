@@ -1,31 +1,17 @@
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../theme.dart';
+import 'package:flutter/material.dart';
+
 import '../../models/models.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../services/location_matching.dart';
+import '../../theme.dart';
+import '../../utils.dart';
 import '../event_status_chip.dart';
-import '../wishlist_button.dart';
+import '../ui/heart_button.dart';
 
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// Image-led event card for the two-column grids: the image fills most of the
-/// card, the price and date badges float directly on the photo, and the title
-/// sits below in serif type. Set [showCommunity] to add the owning community
-/// name (used on catalogue grids that span many communities).
+/// White photo card used by every event grid (Events, community detail,
+/// search). Inset image, accent date line, title, venue and price — matching
+/// the redesigned discovery cards on Home.
 class EventGridCard extends StatelessWidget {
   final Event event;
   final VoidCallback onTap;
@@ -50,189 +36,170 @@ class EventGridCard extends StatelessWidget {
         lifecycle == EventLifecycle.closed ||
         lifecycle == EventLifecycle.cancelled;
     final imageUrl = event.imageUrl;
+    final venue = event.location?.trim().isNotEmpty == true
+        ? event.location!.trim()
+        : (showCommunity ? (event.communityName ?? '') : '');
 
     return Opacity(
       opacity: dormant ? 0.55 : 1.0,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    imageUrl != null && imageUrl.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, _, _) => _fallback(event.title),
-                          )
-                        : _fallback(event.title),
-                    // subtle bottom scrim so badges stay legible
-                    Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black45],
-                          stops: [0.6, 1.0],
+      child: Material(
+        color: CluvoTheme.white,
+        borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: imageUrl != null && imageUrl.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: imageUrl,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, _) =>
+                                      const ColoredBox(color: CluvoTheme.lilac),
+                                  errorWidget: (_, _, _) =>
+                                      _fallback(event.title),
+                                )
+                              : _fallback(event.title),
                         ),
                       ),
-                    ),
-                    // Date badge, top-left
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${event.startDate.day} ${_months[event.startDate.month - 1]}',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF171717),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Status chip above the price badge, bottom-right
-                    Positioned(
-                      bottom: 34,
-                      right: 8,
-                      child: EventStatusChip(lifecycle: lifecycle),
-                    ),
-                    // Price badge, bottom-right
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: event.price > 0
-                              ? CluvoTheme.primary
-                              : const Color(0xFF10B981),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          event.price > 0
-                              ? '₹${(event.price / 100).toStringAsFixed(0)}'
-                              : 'Free',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Wishlist save toggle, top-right
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: WishlistButton(type: wishlistEvent, id: event.id),
-                    ),
-                    // Distance pill, bottom-left (shown only under a distance sort)
-                    if (distanceKm != null)
                       Positioned(
-                        left: 8,
-                        bottom: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.near_me_outlined,
-                                size: 11,
-                                color: Color(0xFF171717),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                formatDistance(distanceKm!),
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF171717),
-                                ),
-                              ),
-                            ],
-                          ),
+                        top: 6,
+                        right: 6,
+                        child: AppHeartButton(
+                          type: wishlistEvent,
+                          id: event.id,
+                          size: 30,
                         ),
                       ),
-                  ],
+                      if (lifecycle != EventLifecycle.active)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: EventStatusChip(lifecycle: lifecycle),
+                        ),
+                      if (distanceKm != null)
+                        Positioned(
+                          left: 8,
+                          bottom: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: CluvoTheme.white,
+                              borderRadius: BorderRadius.circular(
+                                CluvoTheme.radiusPill,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.near_me_outlined,
+                                  size: 11,
+                                  color: CluvoTheme.ink,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  formatDistance(distanceKm!),
+                                  style: CluvoTheme.body(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: CluvoTheme.ink,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              event.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'PlayfairDisplay',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
-                color: context.cluvoTextPrimary,
-              ),
-            ),
-            if (showCommunity &&
-                event.communityName != null &&
-                event.communityName!.isNotEmpty) ...[
-              const SizedBox(height: 3),
-              Text(
-                event.communityName!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: context.cluvoTextSecondary,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatEventDateBanner(event.startDate),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: CluvoTheme.accent,
+                          letterSpacing: 0.4,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        event.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.28,
+                          color: CluvoTheme.ink,
+                        ),
+                      ),
+                      if (venue.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          venue,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 11.5,
+                            color: CluvoTheme.muted,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 5),
+                      Text(
+                        event.price > 0
+                            ? 'From ${formatRupees(event.price)}'
+                            : 'Free',
+                        style: CluvoTheme.body(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: CluvoTheme.ink,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _fallback(String title) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [CluvoTheme.primary, CluvoTheme.primaryLight],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+    return ColoredBox(
+      color: CluvoTheme.lilac,
       child: Center(
         child: Text(
           title.isNotEmpty ? title[0].toUpperCase() : 'E',
-          style: const TextStyle(
-            color: Colors.white,
+          style: CluvoTheme.heading(
             fontSize: 28,
-            fontWeight: FontWeight.bold,
+            color: CluvoTheme.plum,
           ),
         ),
       ),

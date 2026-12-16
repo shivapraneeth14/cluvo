@@ -1,17 +1,22 @@
 import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import '../theme.dart';
-import '../supabase_client.dart';
+
 import '../models/models.dart';
+import '../providers/community_provider.dart';
+import '../providers/home_provider.dart';
+import '../supabase_client.dart';
+import '../theme.dart';
 import '../utils.dart';
 import '../utils/category_icons.dart';
-import '../providers/home_provider.dart';
-import '../providers/community_provider.dart';
 import '../widgets/search/search_bar_pill.dart';
 import '../widgets/search/search_segmented_tabs.dart';
+import '../widgets/ui/app_chip.dart';
+import '../widgets/ui/app_empty_state.dart';
+import '../widgets/ui/app_skeleton.dart';
 
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
@@ -101,43 +106,51 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   @override
   Widget build(BuildContext context) {
     final query = ref.watch(searchQueryProvider);
+    final media = MediaQuery.sizeOf(context);
+    final maxWidth = media.width >= 1024 ? 900.0 : media.width;
 
     return Scaffold(
-      backgroundColor: context.cluvoBackground,
+      backgroundColor: CluvoTheme.paper,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            _header(),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: CluvoTheme.screenPadding,
-              ),
-              child: SearchSegmentedTabs(
-                controller: _tabController,
-                segments: const [
-                  SearchSegment(label: 'Events', icon: Icons.event_outlined),
-                  SearchSegment(
-                    label: 'Communities',
-                    icon: Icons.groups_outlined,
+        child: Center(
+          child: SizedBox(
+            width: maxWidth,
+            child: Column(
+              children: [
+                _header(),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: SearchSegmentedTabs(
+                    controller: _tabController,
+                    segments: const [
+                      SearchSegment(
+                        label: 'Events',
+                        icon: Icons.event_outlined,
+                      ),
+                      SearchSegment(
+                        label: 'Communities',
+                        icon: Icons.groups_outlined,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: query.isEmpty
+                      ? _emptyState(context)
+                      : TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _EventsResults(query: query),
+                            _CommunitiesResults(query: query),
+                          ],
+                        ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: query.isEmpty
-                  ? _emptyState(context)
-                  : TabBarView(
-                      controller: _tabController,
-                      children: [
-                        _EventsResults(query: query),
-                        _CommunitiesResults(query: query),
-                      ],
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -145,19 +158,33 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
 
   Widget _header() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 6, 16, 6),
+      padding: const EdgeInsets.fromLTRB(12, 8, 20, 4),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/home');
-              }
-            },
-            icon: Icon(Icons.arrow_back, color: context.cluvoTextPrimary),
+          Material(
+            color: CluvoTheme.white,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/home');
+                }
+              },
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 16,
+                  color: CluvoTheme.ink,
+                ),
+              ),
+            ),
           ),
+          const SizedBox(width: 10),
           Expanded(
             child: Hero(
               tag: kSearchHeroTag,
@@ -165,15 +192,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
               child: Material(
                 type: MaterialType.transparency,
                 child: SearchBarPill(
-                  height: 54,
+                  height: 48,
                   trailing: _controller.text.isEmpty
                       ? null
                       : Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: IconButton(
                             onPressed: _clear,
-                            icon: const Icon(Icons.close, size: 18),
-                            color: context.cluvoTextSecondary,
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            color: CluvoTheme.muted,
                             splashRadius: 20,
                             constraints: const BoxConstraints(
                               minWidth: 40,
@@ -186,9 +213,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                     autofocus: widget.initialQuery == null,
                     textInputAction: TextInputAction.search,
                     onChanged: _onChanged,
-                    style: TextStyle(
+                    style: CluvoTheme.body(
                       fontSize: 14,
-                      color: context.cluvoTextPrimary,
+                      color: CluvoTheme.ink,
                     ),
                     decoration: InputDecoration(
                       hintText: kSearchHint,
@@ -201,8 +228,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                       focusedErrorBorder: InputBorder.none,
                       isDense: true,
                       contentPadding: EdgeInsets.zero,
-                      hintStyle: TextStyle(
-                        color: context.cluvoTextSecondary,
+                      hintStyle: CluvoTheme.body(
+                        color: CluvoTheme.muted,
                         fontSize: 14,
                       ),
                     ),
@@ -219,77 +246,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   Widget _emptyState(BuildContext context) {
     final trending = ref.watch(trendingProvider).valueOrNull ?? const [];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        CluvoTheme.screenPadding,
-        28,
-        CluvoTheme.screenPadding,
-        24,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        Column(
-          children: [
-            Icon(
-              Icons.travel_explore,
-              size: 44,
-              color: context.cluvoTextSecondary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Search events, communities and more',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.cluvoTextSecondary, fontSize: 14),
-            ),
-          ],
+        const AppEmptyState(
+          icon: Icons.travel_explore_rounded,
+          title: 'Search the city',
+          body: 'Find events, communities and the people who run them.',
         ),
         if (trending.isNotEmpty) ...[
-          const SizedBox(height: 28),
-          Text(
-            'Popular right now',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: context.cluvoTextPrimary,
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 12),
+            child: Text(
+              'Popular right now',
+              style: CluvoTheme.heading(fontSize: 17, letterSpacing: -0.3),
             ),
           ),
-          const SizedBox(height: 12),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              for (final item in trending) _suggestionChip(context, item),
+              for (final item in trending)
+                AppChip(
+                  label: item,
+                  onTap: () => _applySuggestion(item),
+                ),
             ],
           ),
         ],
       ],
-    );
-  }
-
-  Widget _suggestionChip(BuildContext context, String label) {
-    return GestureDetector(
-      onTap: () => _applySuggestion(label),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-          border: Border.all(color: context.cluvoBorder),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.trending_up, size: 15, color: CluvoTheme.primary),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: context.cluvoTextPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -311,9 +296,9 @@ class _EventsResults extends ConsumerWidget {
       data: (events) {
         if (events.isEmpty) return const _NoResults();
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           itemCount: events.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => _EventRow(event: events[i]),
         );
       },
@@ -338,12 +323,32 @@ class _CommunitiesResults extends ConsumerWidget {
       data: (communities) {
         if (communities.isEmpty) return const _NoResults();
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           itemCount: communities.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => _CommunityRow(community: communities[i]),
         );
       },
+    );
+  }
+}
+
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: CluvoTheme.white,
+      borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.all(10), child: child),
+      ),
     );
   }
 }
@@ -355,99 +360,86 @@ class _EventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+    return _ResultCard(
       onTap: () => context.push('/events/${event.id}'),
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
-          border: Border.all(color: context.cluvoBorder),
-        ),
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            _Thumb(url: event.imageUrl, label: event.title),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: context.cluvoTextPrimary,
-                    ),
+      child: Row(
+        children: [
+          _Thumb(url: event.imageUrl, label: event.title),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  formatEventDateBanner(event.startDate),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: CluvoTheme.accent,
+                    letterSpacing: 0.4,
+                    height: 1.3,
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      if (event.category != null &&
-                          event.category!.isNotEmpty) ...[
-                        Icon(
-                          categoryIcon(event.category!),
-                          size: 12,
-                          color: context.cluvoTextSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      Expanded(
-                        child: Text(
-                          [
-                            if (event.category != null) event.category!,
-                            if (event.communityName != null)
-                              event.communityName!,
-                          ].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.cluvoTextSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  event.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: CluvoTheme.ink,
+                    height: 1.3,
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    if (event.category != null &&
+                        event.category!.isNotEmpty) ...[
                       Icon(
-                        Icons.calendar_today,
+                        categoryIcon(event.category!),
                         size: 12,
-                        color: context.cluvoTextSecondary,
+                        color: CluvoTheme.muted,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        formatDayDate(
-                          event.startDate.toIso8601String(),
-                        ).split(' · ').first,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.cluvoTextSecondary,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        event.price > 0 ? formatRupees(event.price) : 'Free',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: event.price > 0
-                              ? CluvoTheme.primary
-                              : CluvoTheme.successGreen,
-                        ),
-                      ),
                     ],
-                  ),
-                ],
-              ),
+                    Expanded(
+                      child: Text(
+                        [
+                          if (event.category != null &&
+                              event.category!.isNotEmpty)
+                            event.category!,
+                          if (event.communityName != null)
+                            event.communityName!,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 11.5,
+                          color: CluvoTheme.muted,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      event.price > 0 ? formatRupees(event.price) : 'Free',
+                      style: CluvoTheme.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: CluvoTheme.ink,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -460,86 +452,67 @@ class _CommunityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
+    return _ResultCard(
       onTap: () => context.push('/communities/${community.id}'),
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
-          border: Border.all(color: context.cluvoBorder),
-        ),
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            _Thumb(url: community.bannerUrl, label: community.name),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    community.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: context.cluvoTextPrimary,
+      child: Row(
+        children: [
+          _Thumb(url: community.bannerUrl, label: community.name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  community.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: CluvoTheme.ink,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  [
+                    if (community.category != null &&
+                        community.category!.isNotEmpty)
+                      community.category!,
+                    if (community.city != null && community.city!.isNotEmpty)
+                      community.city!,
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 11.5,
+                    color: CluvoTheme.muted,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.people_outline_rounded,
+                      size: 13,
+                      color: CluvoTheme.muted,
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      if (community.category != null &&
-                          community.category!.isNotEmpty) ...[
-                        Icon(
-                          categoryIcon(community.category!),
-                          size: 12,
-                          color: context.cluvoTextSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      Expanded(
-                        child: Text(
-                          [
-                            if (community.category != null)
-                              community.category!,
-                            if (community.city != null) community.city!,
-                          ].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.cluvoTextSecondary,
-                          ),
-                        ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${formatMemberCount(community.memberCount)} members',
+                      style: CluvoTheme.body(
+                        fontSize: 11.5,
+                        color: CluvoTheme.muted,
+                        height: 1.3,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.people,
-                        size: 13,
-                        color: context.cluvoTextSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${community.memberCount} members',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.cluvoTextSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -554,38 +527,29 @@ class _Thumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
       child: SizedBox(
-        width: 72,
-        height: 72,
+        width: 76,
+        height: 76,
         child: url != null && url!.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: url!,
                 fit: BoxFit.cover,
-                placeholder: (_, _) => Container(color: context.cluvoChipFill),
-                errorWidget: (_, _, _) => _fallback(context),
+                placeholder: (_, _) => const ColoredBox(color: CluvoTheme.lilac),
+                errorWidget: (_, _, _) => _fallback(),
               )
-            : _fallback(context),
+            : _fallback(),
       ),
     );
   }
 
-  Widget _fallback(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(
-          color: CluvoTheme.borderLavender,
-          width: CluvoTheme.hairline,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        label.isNotEmpty ? label[0].toUpperCase() : '?',
-        style: const TextStyle(
-          color: CluvoTheme.textPrimaryColor,
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
+  Widget _fallback() {
+    return ColoredBox(
+      color: CluvoTheme.lilac,
+      child: Center(
+        child: Text(
+          label.isNotEmpty ? label[0].toUpperCase() : '?',
+          style: CluvoTheme.heading(fontSize: 22, color: CluvoTheme.plum),
         ),
       ),
     );
@@ -597,17 +561,11 @@ class _NoResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.search_off, size: 40, color: context.cluvoTextSecondary),
-          const SizedBox(height: 12),
-          Text(
-            'No results found',
-            style: TextStyle(color: context.cluvoTextSecondary, fontSize: 14),
-          ),
-        ],
+    return const SingleChildScrollView(
+      child: AppEmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'No matches yet',
+        body: 'Try a different word, or browse by mood on Home.',
       ),
     );
   }
@@ -621,41 +579,13 @@ class _ResultsError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.cloud_off, size: 40, color: context.cluvoTextSecondary),
-            const SizedBox(height: 12),
-            Text(
-              'Could not load results.',
-              style: TextStyle(color: context.cluvoTextSecondary, fontSize: 14),
-            ),
-            if (message != null && message!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: context.cluvoTextSecondary,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Retry'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: CluvoTheme.primary,
-                side: const BorderSide(color: CluvoTheme.primary),
-              ),
-            ),
-          ],
-        ),
+    return SingleChildScrollView(
+      child: AppEmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Could not load results',
+        body: message?.isNotEmpty == true ? message : 'Check your connection.',
+        actionLabel: 'Retry',
+        onAction: onRetry,
       ),
     );
   }
@@ -667,16 +597,13 @@ class _ResultsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       itemCount: 6,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, _) => Container(
-        height: 92,
-        decoration: BoxDecoration(
-          color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
-          border: Border.all(color: context.cluvoBorder),
-        ),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, _) => const AppSkeleton(
+        height: 96,
+        radius: CluvoTheme.radiusCard,
+        width: double.infinity,
       ),
     );
   }

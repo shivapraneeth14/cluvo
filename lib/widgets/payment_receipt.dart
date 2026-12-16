@@ -62,12 +62,19 @@ class PaymentReceipt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _refundProcessed
-        ? const Color(0xFFF59E0B)
+        ? CluvoTheme.warning
         : _isSuccess
         ? CluvoTheme.success
         : status == 'failed' || _refundFailed
         ? CluvoTheme.error
-        : const Color(0xFFF59E0B);
+        : CluvoTheme.warning;
+    final tint = _refundProcessed
+        ? CluvoTheme.warningTint
+        : _isSuccess
+        ? CluvoTheme.successTint
+        : status == 'failed' || _refundFailed
+        ? CluvoTheme.dangerTint
+        : CluvoTheme.warningTint;
     final icon = _refundProcessed
         ? Icons.replay_circle_filled_outlined
         : _isSuccess
@@ -109,50 +116,53 @@ class PaymentReceipt extends StatelessWidget {
                 width: 58,
                 height: 58,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: tint,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: color, size: 32),
+                child: Icon(icon, color: color, size: 28),
               ),
               const SizedBox(height: 14),
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 16,
+                style: CluvoTheme.body(
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
+                  color: CluvoTheme.muted,
+                  height: 1.3,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 formatRupees(headlineAmount),
-                style: const TextStyle(
+                style: CluvoTheme.heading(
                   fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
+                  height: 1.1,
+                  letterSpacing: -0.8,
                 ),
               ),
               if (refundStatus != null) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   _refundProcessed
                       ? 'Refunded to you'
                       : (_refunding ? 'Refund in progress' : 'Refund failed'),
-                  style: TextStyle(
+                  style: CluvoTheme.body(
                     fontSize: 12.5,
-                    color: context.cluvoTextSecondary,
+                    color: CluvoTheme.muted,
+                    height: 1.35,
                   ),
                 ),
               ],
               const SizedBox(height: 18),
-              DottedDivider(color: context.cluvoBorder),
+              const DottedDivider(color: CluvoTheme.line),
               const SizedBox(height: 16),
               _eventRow(context),
               const SizedBox(height: 16),
-              DottedDivider(color: context.cluvoBorder),
+              const DottedDivider(color: CluvoTheme.line),
               const SizedBox(height: 16),
               _breakup(context),
               const SizedBox(height: 16),
-              DottedDivider(color: context.cluvoBorder),
+              const DottedDivider(color: CluvoTheme.line),
               const SizedBox(height: 16),
               _details(context),
             ],
@@ -166,9 +176,9 @@ class PaymentReceipt extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Activity',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  style: CluvoTheme.heading(fontSize: 17, letterSpacing: -0.3),
                 ),
                 const SizedBox(height: 14),
                 _activity(context),
@@ -182,9 +192,8 @@ class PaymentReceipt extends StatelessWidget {
 
   BoxDecoration _cardDecoration(BuildContext context) {
     return BoxDecoration(
-      color: context.cluvoSurface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: context.cluvoBorder),
+      color: CluvoTheme.white,
+      borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
     );
   }
 
@@ -202,7 +211,7 @@ class PaymentReceipt extends StatelessWidget {
                     fit: BoxFit.cover,
                     errorWidget: (_, _, _) => _eventThumbFallback(),
                     placeholder: (_, _) =>
-                        Container(color: context.cluvoChipFill),
+                        const ColoredBox(color: CluvoTheme.lilac),
                   )
                 : _eventThumbFallback(),
           ),
@@ -216,19 +225,21 @@ class PaymentReceipt extends StatelessWidget {
                 eventTitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: CluvoTheme.body(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  height: 1.25,
+                  color: CluvoTheme.ink,
+                  height: 1.3,
                 ),
               ),
               if (eventDateText != null && eventDateText!.isNotEmpty) ...[
                 const SizedBox(height: 3),
                 Text(
                   eventDateText!,
-                  style: TextStyle(
+                  style: CluvoTheme.body(
                     fontSize: 12.5,
-                    color: context.cluvoTextSecondary,
+                    color: CluvoTheme.muted,
+                    height: 1.35,
                   ),
                 ),
               ],
@@ -241,14 +252,11 @@ class PaymentReceipt extends StatelessWidget {
 
   Widget _eventThumbFallback() {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [CluvoTheme.primary, CluvoTheme.primaryLight],
-        ),
-      ),
+      color: CluvoTheme.lilac,
+      alignment: Alignment.center,
       child: const Icon(
-        Icons.local_activity_outlined,
-        color: Colors.white70,
+        Icons.local_activity_rounded,
+        color: CluvoTheme.plum,
         size: 22,
       ),
     );
@@ -284,7 +292,7 @@ class PaymentReceipt extends StatelessWidget {
       children: [
         ...rows,
         const SizedBox(height: 12),
-        Container(height: 1, color: context.cluvoBorder),
+        const Divider(height: 1, color: CluvoTheme.line),
         const SizedBox(height: 12),
         _amountRow(context, 'Total', formatRupees(amountPaise), bold: true),
         if (refundStatus != null && refundedAmountPaise != null)
@@ -313,19 +321,21 @@ class PaymentReceipt extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: bold ? 15 : 13.5,
+            style: CluvoTheme.body(
+              fontSize: bold ? 16 : 13.5,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-              color: muted ? context.cluvoTextSecondary : null,
+              color: muted ? CluvoTheme.muted : CluvoTheme.ink,
+              height: 1.3,
             ),
           ),
         ),
         Text(
           value,
-          style: TextStyle(
-            fontSize: bold ? 15 : 13.5,
+          style: CluvoTheme.body(
+            fontSize: bold ? 16 : 13.5,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-            color: muted ? context.cluvoTextSecondary : null,
+            color: muted ? CluvoTheme.muted : CluvoTheme.ink,
+            height: 1.3,
           ),
         ),
       ],
@@ -379,14 +389,23 @@ class PaymentReceipt extends StatelessWidget {
           width: 96,
           child: Text(
             label,
-            style: TextStyle(fontSize: 13, color: context.cluvoTextSecondary),
+            style: CluvoTheme.body(
+              fontSize: 13,
+              color: CluvoTheme.muted,
+              height: 1.35,
+            ),
           ),
         ),
         Expanded(
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            style: CluvoTheme.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: CluvoTheme.ink,
+              height: 1.35,
+            ),
           ),
         ),
       ],
@@ -395,19 +414,23 @@ class PaymentReceipt extends StatelessWidget {
 
   Widget _statusRow(BuildContext context, String label, String value) {
     final color = _refundProcessed
-        ? const Color(0xFFF59E0B)
+        ? CluvoTheme.warning
         : _isSuccess
         ? CluvoTheme.success
         : status == 'failed'
         ? CluvoTheme.error
-        : const Color(0xFFF59E0B);
+        : CluvoTheme.warning;
     return Row(
       children: [
         SizedBox(
           width: 96,
           child: Text(
             label,
-            style: TextStyle(fontSize: 13, color: context.cluvoTextSecondary),
+            style: CluvoTheme.body(
+              fontSize: 13,
+              color: CluvoTheme.muted,
+              height: 1.35,
+            ),
           ),
         ),
         Expanded(
@@ -429,10 +452,11 @@ class PaymentReceipt extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 value,
-                style: TextStyle(
+                style: CluvoTheme.body(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: color,
+                  height: 1.35,
                 ),
               ),
             ],
@@ -469,8 +493,8 @@ class PaymentReceipt extends StatelessWidget {
     final color = isCompleted
         ? CluvoTheme.success
         : isRefund
-        ? const Color(0xFFF59E0B)
-        : CluvoTheme.primary;
+        ? CluvoTheme.warning
+        : CluvoTheme.accent;
 
     return IntrinsicHeight(
       child: Row(
@@ -489,7 +513,7 @@ class PaymentReceipt extends StatelessWidget {
                   child: Container(
                     width: 2,
                     margin: const EdgeInsets.symmetric(vertical: 3),
-                    color: context.cluvoBorder,
+                    color: CluvoTheme.line,
                   ),
                 ),
             ],
@@ -503,18 +527,21 @@ class PaymentReceipt extends StatelessWidget {
                 children: [
                   Text(
                     body,
-                    style: const TextStyle(
+                    style: CluvoTheme.body(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
+                      color: CluvoTheme.ink,
+                      height: 1.4,
                     ),
                   ),
                   if (rawDate != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       formatDateTime(safeParseDate(rawDate)),
-                      style: TextStyle(
+                      style: CluvoTheme.body(
                         fontSize: 11.5,
-                        color: context.cluvoTextSecondary,
+                        color: CluvoTheme.muted,
+                        height: 1.3,
                       ),
                     ),
                   ],

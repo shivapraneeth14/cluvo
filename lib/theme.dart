@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Mode-dependent surface tokens. Both light and dark themes keep dark text on
-/// a pure-white surface; the only real difference is negligible (the palette is
-/// white in every mode).
+/// Mode-dependent surface tokens.
+///
+/// The redesign ("Chigzo mobile app", 2026) is a single light theme: cream
+/// paper, ink type and one orange accent. There is no dark mode in the source
+/// design, so both token sets carry the same values — this keeps the existing
+/// `ThemeMode` plumbing compiling without pretending to offer a dark palette.
 @immutable
 class CluvoTokens extends ThemeExtension<CluvoTokens> {
   final Color background;
@@ -23,21 +26,21 @@ class CluvoTokens extends ThemeExtension<CluvoTokens> {
   });
 
   static const CluvoTokens light = CluvoTokens(
-    background: CluvoTheme._backgroundLight,
-    surface: CluvoTheme._surfaceLight,
-    textPrimary: CluvoTheme.textPrimaryColor,
-    textSecondary: CluvoTheme.textSecondaryColor,
-    border: CluvoTheme.borderLavender,
-    chipFill: CluvoTheme._chipFillLight,
+    background: CluvoTheme.paper,
+    surface: CluvoTheme.white,
+    textPrimary: CluvoTheme.ink,
+    textSecondary: CluvoTheme.muted,
+    border: CluvoTheme.line,
+    chipFill: CluvoTheme.white,
   );
 
   static const CluvoTokens dark = CluvoTokens(
-    background: CluvoTheme._backgroundDark,
-    surface: CluvoTheme._surfaceDark,
-    textPrimary: CluvoTheme.textPrimaryColor,
-    textSecondary: CluvoTheme.textSecondaryColor,
-    border: CluvoTheme.borderLavender,
-    chipFill: CluvoTheme._chipFillDark,
+    background: CluvoTheme.paper,
+    surface: CluvoTheme.white,
+    textPrimary: CluvoTheme.ink,
+    textSecondary: CluvoTheme.muted,
+    border: CluvoTheme.line,
+    chipFill: CluvoTheme.white,
   );
 
   @override
@@ -75,205 +78,340 @@ class CluvoTokens extends ThemeExtension<CluvoTokens> {
 
 class CluvoTheme {
   // ---------------------------------------------------------------------------
-  // Brand palette
+  // Brand palette — transcribed from the design's "Foundations" page.
   // ---------------------------------------------------------------------------
-  // "Ink & Paper" palette. Pure white #FFFFFF is used everywhere — no gray
-  // backgrounds and no off-white boxes. Structure comes from crisp, paper-thin
-  // black outlines (#000000, 0.5px hairlines) rather than filled surfaces.
-  // Hierarchy is carried by typography: large, heavy, bold black headings with
-  // small, quiet labels. Token names are retained from earlier palettes to
-  // avoid a broad rename across the codebase.
-  static const Color primary = Color(0xFF000000); // Ink
-  static const Color primaryHover = Color(0xFF000000);
-  static const Color primaryLight = Color(0xFF333333);
-  static const Color electricViolet = Color(0xFF000000); // Ink
-  static const Color deepNavy = Color(0xFF000000); // Ink
-  static const Color nightPurple = Color(0xFF1A1A1A); // Ink depth
-  static const Color lavenderBackground = Color(0xFFFFFFFF); // Paper
-  static const Color milkyFill = Color(0xFFF5F5F7); // Cool milk surface
-  static const Color textPrimaryColor = Color(0xFF000000); // Ink
-  static const Color textSecondaryColor = Color(0x99000000); // Ink @60%
-  static const Color borderLavender = Color(0xFF000000); // Hairline ink
-  static const Color lavenderAccent = Color(0xFF000000); // Ink
-  static const Color successGreen = Color(0xFF16845B);
+  static const Color ink = Color(0xFF14121A);
+  static const Color paper = Color(0xFFF6F3EE);
+  static const Color white = Color(0xFFFFFFFF);
 
-  /// Paper-thin hairline used for outlines and dividers.
-  static const double hairline = 0.5;
+  static const Color accent = Color(0xFFFF5B2E);
+  static const Color accentTint = Color(0xFFFFE7DE);
+  static const Color lilac = Color(0xFFECE6FA);
+  static const Color mint = Color(0xFFE3F1E9);
+  static const Color plum = Color(0xFF3E2470);
 
-  // Media / gallery surfaces (Community Detail media section).
-  static const Color lavenderFill = Color(0xFFFFFFFF); // Paper
-  static const Color viewerBackground = Color(0xFF000000); // Ink
+  static const Color success = Color(0xFF1E8A5A);
+  static const Color successTint = Color(0xFFE7F5EE);
+  static const Color error = Color(0xFFD92D20);
+  static const Color dangerTint = Color(0xFFFDE8E8);
+  static const Color warning = Color(0xFFA35F00);
+  static const Color warningTint = Color(0xFFFDF0D5);
+
+  /// Secondary / muted type.
+  static const Color muted = Color(0xFF6E6A75);
+
+  /// Hairline used for dividers and card outlines.
+  static const Color line = Color(0xFFE7E2DB);
+
+  // Legacy names kept so the rest of the codebase keeps compiling. Each now
+  // points at the redesign's equivalent.
+  static const Color primary = ink;
+  static const Color primaryHover = ink;
+  static const Color primaryLight = Color(0xFF2A2733);
+  static const Color electricViolet = accent;
+  static const Color deepNavy = ink;
+  static const Color nightPurple = plum;
+  static const Color lavenderBackground = paper;
+  static const Color milkyFill = Color(0xFFEFEAE2);
+  static const Color textPrimaryColor = ink;
+  static const Color textSecondaryColor = muted;
+  static const Color borderLavender = line;
+  static const Color lavenderAccent = accent;
+  static const Color successGreen = success;
+
+  /// Paper-thin hairline used for dividers.
+  static const double hairline = 1;
+
+  // Media / gallery surfaces.
+  static const Color lavenderFill = lilac;
+  static const Color viewerBackground = ink;
   static const Color mediaScrim = Color(0x66000000);
 
-  static const Color error = Color(0xFFEF4444);
-  static const Color success = successGreen;
-
   // Event detail semantics.
-  static const Color live = Color(0xFFFF3347);
-  static const Color neutral = Color(0xFF6B7280);
+  static const Color live = error;
+  static const Color neutral = muted;
 
   // ---------------------------------------------------------------------------
-  // Gradients
+  // Typography
+  // ---------------------------------------------------------------------------
+  static const String bodyFamily = 'Inter';
+  static const String headingFamily = 'Montserrat';
+
+  /// Montserrat headings. Sizes are supplied per call site.
+  static TextStyle heading({
+    double fontSize = 28,
+    FontWeight fontWeight = FontWeight.w700,
+    Color color = ink,
+    double height = 1.16,
+    double letterSpacing = -0.6,
+  }) {
+    return TextStyle(
+      fontFamily: headingFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  /// Inter body copy — 14 on a 1.55 leading by default.
+  static TextStyle body({
+    double fontSize = 14,
+    FontWeight fontWeight = FontWeight.w400,
+    Color color = ink,
+    double height = 1.55,
+    double letterSpacing = 0,
+  }) {
+    return TextStyle(
+      fontFamily: bodyFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  /// 12px uppercase caption with wide tracking.
+  static TextStyle caption({Color color = muted}) {
+    return TextStyle(
+      fontFamily: bodyFamily,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      color: color,
+      letterSpacing: 1.1,
+      height: 1.3,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Gradients (kept for compatibility; the redesign avoids gradients except
+  // the hero scrim, so these resolve to the flat brand colours).
   // ---------------------------------------------------------------------------
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFF5F5F7), Color(0xFFECECF0), Color(0xFFE4E4EA)],
+    colors: [paper, paper],
   );
   static const LinearGradient headlineGradient = LinearGradient(
-    colors: [Color(0xFF000000), Color(0xFF9A9A9A)],
+    colors: [ink, ink],
   );
   static const LinearGradient primaryCtaGradient = LinearGradient(
-    colors: [Color(0xFF000000), Color(0xFF222222)],
+    colors: [ink, ink],
   );
   static const LinearGradient freeBannerGradient = LinearGradient(
-    colors: [Color(0xFF000000), Color(0xFF1A1A1A)],
+    colors: [ink, ink],
   );
 
-  // Body backgrounds: pure white in both modes.
-  static const Color _backgroundLight = Color(0xFFFFFFFF);
-  static const Color _backgroundDark = Color(0xFFFFFFFF);
-  static const Color _surfaceLight = Color(0xFFFFFFFF);
-  static const Color _surfaceDark = Color(0xFFFFFFFF);
-  static const Color _chipFillLight = Color(0xFFFFFFFF);
-  static const Color _chipFillDark = Color(0xFFFFFFFF);
+  // Body surfaces: cream in both modes.
+  static Color backgroundFor(Brightness brightness) => paper;
+  static Color surfaceFor(Brightness brightness) => white;
+  static Color textPrimaryFor(Brightness brightness) => ink;
+  static Color textSecondaryFor(Brightness brightness) => muted;
+  static Color borderFor(Brightness brightness) => line;
+  static Color chipFillFor(Brightness brightness) => white;
+  static Color primaryTextFor(Brightness brightness) => ink;
 
-  static Color backgroundFor(Brightness brightness) =>
-      brightness == Brightness.dark ? _backgroundDark : _backgroundLight;
-  static Color surfaceFor(Brightness brightness) =>
-      brightness == Brightness.dark ? _surfaceDark : _surfaceLight;
-  static Color textPrimaryFor(Brightness brightness) => textPrimaryColor;
-  static Color textSecondaryFor(Brightness brightness) => textSecondaryColor;
-  static Color borderFor(Brightness brightness) => borderLavender;
-  static Color chipFillFor(Brightness brightness) =>
-      brightness == Brightness.dark ? _chipFillDark : _chipFillLight;
-  static Color primaryTextFor(Brightness brightness) => primary;
+  // Spacing / radius tokens — 4 / 8 / 12 / 16 / 24, radius 12 / 18 / 24.
+  static const double screenPadding = 20;
+  static const double sectionSpacing = 24;
+  static const double radiusSm = 8;
+  static const double radiusMd = 12;
+  static const double radiusLg = 14;
+  static const double radiusXl = 18;
+  static const double radiusCard = 18;
+  static const double radiusSheet = 24;
+  static const double radiusPill = 999;
+  static const double radiusSearch = 999;
+  static const double radiusButton = 999;
 
-  // Spacing / radius tokens
-  static const double screenPadding = 22;
-  static const double sectionSpacing = 32;
-  static const double radiusSm = 4;
-  static const double radiusMd = 8;
-  static const double radiusLg = 12;
-  static const double radiusXl = 16;
-  static const double radiusCard = 24;
-  static const double radiusPill = 28;
-  static const double radiusSearch = 34;
-  static const double radiusButton = 18;
+  static const double buttonHeight = 52;
+  static const double appBarHeight = 56;
 
   static ThemeData get lightTheme => _buildTheme(CluvoTokens.light);
   static ThemeData get darkTheme => _buildTheme(CluvoTokens.dark);
 
   static ThemeData _buildTheme(CluvoTokens tokens) {
-    // A light ColorScheme + Brightness.light keeps all framework defaults on
-    // dark text, which is required because both modes are light surfaces.
     const scheme = ColorScheme.light(
-      primary: primary,
-      secondary: electricViolet,
+      primary: ink,
+      onPrimary: white,
+      secondary: accent,
       error: error,
-      surface: _surfaceLight,
+      surface: white,
+      onSurface: ink,
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Inter',
+      fontFamily: bodyFamily,
       scaffoldBackgroundColor: tokens.background,
       colorScheme: scheme,
       extensions: [tokens],
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: textPrimaryColor,
+      splashFactory: InkSparkle.splashFactory,
+      appBarTheme: AppBarTheme(
+        backgroundColor: tokens.background,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
+        centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
-        iconTheme: IconThemeData(color: textPrimaryColor),
-        titleTextStyle: TextStyle(
-          color: textPrimaryColor,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+        iconTheme: const IconThemeData(color: ink, size: 22),
+        titleTextStyle: body(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: ink,
         ),
-        shape: Border(
-          bottom: BorderSide(color: textPrimaryColor, width: hairline),
-        ),
+        shape: const Border(),
       ),
       cardTheme: CardThemeData(
         color: tokens.surface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusLg),
-          side: const BorderSide(color: borderLavender, width: hairline),
+          borderRadius: BorderRadius.circular(radiusCard),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: primary.withValues(alpha: 0.08),
+        backgroundColor: white,
+        indicatorColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? textPrimaryColor : textSecondaryColor,
-          );
-        }),
+        height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 11.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? textPrimaryColor : textSecondaryColor,
+          return body(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? accent : muted,
+            height: 1.2,
           );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(color: selected ? accent : muted, size: 22);
         }),
       ),
       dividerTheme: const DividerThemeData(
-        color: borderLavender,
-        thickness: hairline,
-        space: hairline,
+        color: line,
+        thickness: 1,
+        space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.surface,
+        fillColor: white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          borderSide: const BorderSide(color: borderLavender, width: hairline),
+          borderSide: const BorderSide(color: line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          borderSide: const BorderSide(color: borderLavender, width: hairline),
+          borderSide: const BorderSide(color: line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          borderSide: const BorderSide(color: primary, width: 1.5),
+          borderSide: const BorderSide(color: ink, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
           borderSide: const BorderSide(color: error),
         ),
-        labelStyle: TextStyle(color: tokens.textSecondary, fontSize: 14),
-        hintStyle: TextStyle(
-          color: tokens.textSecondary.withValues(alpha: 0.6),
-          fontSize: 14,
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMd),
+          borderSide: const BorderSide(color: error, width: 1.5),
         ),
+        labelStyle: body(fontSize: 13, color: muted),
+        hintStyle: body(fontSize: 14, color: muted),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: Colors.white,
-          minimumSize: const Size(0, 48),
+          backgroundColor: ink,
+          foregroundColor: white,
+          minimumSize: const Size(0, buttonHeight),
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusButton),
+            borderRadius: BorderRadius.circular(radiusPill),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: body(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: white,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: ink,
+          foregroundColor: white,
+          minimumSize: const Size(0, buttonHeight),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusPill),
+          ),
+          textStyle: body(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: white,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: white,
+          foregroundColor: ink,
+          minimumSize: const Size(0, buttonHeight),
+          side: const BorderSide(color: ink),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusPill),
+          ),
+          textStyle: body(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: ink,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primary,
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          foregroundColor: accent,
+          textStyle: body(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: accent,
+          ),
         ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: ink,
+        contentTextStyle: body(fontSize: 13, color: white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMd),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusSheet)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusSheet),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: muted,
+        textColor: ink,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
     );
   }
@@ -289,19 +427,28 @@ extension CluvoThemeX on BuildContext {
   Color get cluvoTextSecondary => _tokens.textSecondary;
   Color get cluvoBorder => _tokens.border;
   Color get cluvoChipFill => _tokens.chipFill;
-  Color get cluvoPrimaryText => CluvoTheme.primary;
+  Color get cluvoPrimaryText => CluvoTheme.ink;
 
-  /// Light lavender used for inactive chips / icon backgrounds in the media
-  /// gallery. Constant in both modes so the gallery keeps a single look.
-  Color get cluvoLavenderFill => CluvoTheme.lavenderFill;
+  /// The single brand accent used for links, dates and active states.
+  Color get cluvoAccent => CluvoTheme.accent;
+  Color get cluvoAccentTint => CluvoTheme.accentTint;
+  Color get cluvoLilac => CluvoTheme.lilac;
+  Color get cluvoPlum => CluvoTheme.plum;
+  Color get cluvoSuccess => CluvoTheme.success;
+  Color get cluvoWarning => CluvoTheme.warning;
+
+  /// Lilac fill used for icon tiles and media placeholders.
+  Color get cluvoLavenderFill => CluvoTheme.lilac;
 
   /// Dark surface behind full-screen photo / video viewers.
   Color get cluvoViewerBackground => CluvoTheme.viewerBackground;
 
-  Color get cluvoErrorFill => const Color(0xFFFEF2F2);
-  Color get cluvoErrorBorder => const Color(0xFFFECACA);
-  Color get cluvoErrorText => const Color(0xFFDC2626);
-  Color get cluvoSuccessFill => const Color(0xFFF0FDF4);
-  Color get cluvoSuccessBorder => const Color(0xFFBBF7D0);
-  Color get cluvoSuccessText => CluvoTheme.successGreen;
+  Color get cluvoErrorFill => CluvoTheme.dangerTint;
+  Color get cluvoErrorBorder => const Color(0xFFF7C9C5);
+  Color get cluvoErrorText => CluvoTheme.error;
+  Color get cluvoSuccessFill => CluvoTheme.successTint;
+  Color get cluvoSuccessBorder => const Color(0xFFBFE6D2);
+  Color get cluvoSuccessText => CluvoTheme.success;
+  Color get cluvoWarningFill => CluvoTheme.warningTint;
+  Color get cluvoWarningText => CluvoTheme.warning;
 }

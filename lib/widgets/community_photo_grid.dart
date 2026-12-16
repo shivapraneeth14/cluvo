@@ -1,15 +1,16 @@
 // ============================================================================
 // CommunityPhotoGrid
-// A two-column photo/video grid used ONLY on the redesigned community detail
-// page's "Photos" tab. Tapping any tile opens the unified, view-only
-// MediaGalleryScreen (which also handles videos), so photos and videos share a
-// single full-screen experience.
+// A three-column photo/video grid used on the detail page's "Photos" tab.
+// Tapping any tile opens the unified, view-only MediaGalleryScreen (which also
+// handles videos), so photos and videos share a single full-screen experience.
 // ============================================================================
 
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+
 import '../theme.dart';
 import 'media/media_gallery_screen.dart';
+import 'ui/app_empty_state.dart';
 
 class CommunityPhotoGrid extends StatelessWidget {
   final List<Map<String, dynamic>> media;
@@ -18,51 +19,36 @@ class CommunityPhotoGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.photo_library_outlined,
-                size: 36,
-                color: context.cluvoTextSecondary,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'No photos yet.',
-                style: TextStyle(
-                  color: context.cluvoTextSecondary,
-                  fontSize: 13.5,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return const AppEmptyState(
+        icon: Icons.photo_library_outlined,
+        iconColor: CluvoTheme.accent,
+        title: 'No photos yet',
+        body: 'Photos shared with this event or community will appear here.',
       );
     }
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
       itemCount: media.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
         childAspectRatio: 1.0,
       ),
       itemBuilder: (context, index) {
         final item = media[index];
-        final url = item['url'] as String;
+        final url = item['url'] as String?;
         final isVideo = item['type'] == 'video';
         final thumb = isVideo ? (item['thumbnail_url'] as String?) : url;
 
         return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => _openMedia(context, index),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -70,19 +56,19 @@ class CommunityPhotoGrid extends StatelessWidget {
                   CachedNetworkImage(
                     imageUrl: thumb,
                     fit: BoxFit.cover,
-                    placeholder: (_, _) => _placeholder(context, isVideo),
-                    errorWidget: (_, _, _) => _placeholder(context, isVideo),
+                    placeholder: (_, _) => _placeholder(isVideo),
+                    errorWidget: (_, _, _) => _placeholder(isVideo),
                   )
                 else
-                  _placeholder(context, isVideo),
+                  _placeholder(isVideo),
                 if (isVideo)
                   Container(
                     color: Colors.black26,
                     child: const Center(
                       child: Icon(
-                        Icons.play_circle_fill,
+                        Icons.play_circle_fill_rounded,
                         color: Colors.white,
-                        size: 32,
+                        size: 34,
                       ),
                     ),
                   ),
@@ -94,14 +80,13 @@ class CommunityPhotoGrid extends StatelessWidget {
     );
   }
 
-  Widget _placeholder(BuildContext context, bool isVideo) {
+  Widget _placeholder(bool isVideo) {
     return Container(
-      color: isVideo
-          ? Colors.black87
-          : CluvoTheme.primary.withValues(alpha: 0.1),
+      color: isVideo ? CluvoTheme.ink : CluvoTheme.lilac,
+      alignment: Alignment.center,
       child: Icon(
-        isVideo ? Icons.play_circle_fill : Icons.broken_image,
-        color: isVideo ? Colors.white : CluvoTheme.primary,
+        isVideo ? Icons.play_circle_fill_rounded : Icons.image_outlined,
+        color: isVideo ? CluvoTheme.white : CluvoTheme.plum,
         size: 24,
       ),
     );

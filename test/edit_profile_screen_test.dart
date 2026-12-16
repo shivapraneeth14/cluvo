@@ -148,12 +148,12 @@ void main() {
     await tester.pumpWidget(createWidgetUnderTest());
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Edit profile'), findsOneWidget);
     expect(find.text('Praneeth'), findsOneWidget);
     expect(find.text('Ch'), findsOneWidget);
     expect(find.text('praneeth'), findsOneWidget);
-    expect(find.text('Save Changes'), findsOneWidget);
-    expect(find.text('Tap to change photo'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.text('Change photo'), findsOneWidget);
   });
 
   testWidgets('Validation errors appear when required fields are empty', (
@@ -167,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap Save Changes
-    await tester.tap(find.text('Save Changes'));
+    await tester.tap(find.text('Save changes'));
     await tester.pumpAndSettle();
 
     expect(find.text('First name is required.'), findsOneWidget);
@@ -208,6 +208,6 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('Edit profile'), findsOneWidget);
   });
 }

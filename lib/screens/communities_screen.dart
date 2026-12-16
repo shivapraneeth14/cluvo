@@ -1,25 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../theme.dart';
-import '../widgets/chigzo_logo.dart';
-import '../supabase_client.dart';
+
+import '../models/models.dart';
 import '../providers/community_provider.dart';
 import '../providers/location_provider.dart';
 import '../providers/paginated_provider.dart';
-import '../services/location_matching.dart';
-import '../widgets/notification_bell.dart';
-import '../widgets/home/section_header.dart';
-import '../widgets/list_page_scaffold.dart' show ActivityCard;
-import '../widgets/communities/community_location_button.dart';
+import '../theme.dart';
 import '../widgets/communities/community_category_chips.dart';
-import '../widgets/communities/community_discovery_card.dart';
-import '../widgets/communities/community_image.dart';
-import '../models/models.dart';
+import '../widgets/communities/community_list_card.dart';
+import '../widgets/ui/app_card.dart';
+import '../widgets/ui/app_empty_state.dart';
+import '../widgets/ui/app_skeleton.dart';
 
-/// Communities discovery page:
-/// compact header → title → category chips → Popular carousel →
-/// Your communities. The full catalogue lives at "/communities/all".
 class CommunitiesScreen extends ConsumerStatefulWidget {
   const CommunitiesScreen({super.key});
 
@@ -28,7 +23,31 @@ class CommunitiesScreen extends ConsumerStatefulWidget {
 }
 
 class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
+  static const double _desktopBreakpoint = 1024;
+  static const double _maxContentWidth = 1200;
+
   String? _selectedCategory;
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 240) {
+      ref.read(communitiesProvider.notifier).fetchNextPage();
+    }
+  }
 
   void _selectCategory(String? category) {
     if (_selectedCategory == category) return;
@@ -45,353 +64,168 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final signedIn = supabase.auth.currentSession != null;
+    final media = MediaQuery.sizeOf(context);
+    final isDesktop = media.width >= _desktopBreakpoint;
+    final contentWidth = math.min(media.width, _maxContentWidth) - 40;
+    final cardWidth = isDesktop ? (contentWidth - 12) / 2 : contentWidth;
+
+    final state = ref.watch(communitiesProvider);
+    final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
 
     return Scaffold(
-      backgroundColor: context.cluvoBackground,
+      backgroundColor: CluvoTheme.paper,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          color: CluvoTheme.primary,
+          color: CluvoTheme.accent,
           onRefresh: _refresh,
-          child: CustomScrollView(
+          child: ListView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: _header(context)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    CluvoTheme.screenPadding,
-                    16,
-                    CluvoTheme.screenPadding,
-                    0,
-                  ),
-                  child: Text(
-                    'Explore your connections',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: context.cluvoTextPrimary,
-                    ),
-                  ),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              isDesktop ? 24 : 12,
+              20,
+              40,
+            ),
+            children: [
+              Text(
+                'Communities',
+                style: CluvoTheme.heading(
+                  fontSize: isDesktop ? 36 : 30,
+                  height: 1.1,
+                  letterSpacing: -0.9,
                 ),
               ),
-              ..._categoriesSliver(),
-              ..._popularSlivers(context),
-              ..._yourCommunitiesSlivers(context, signedIn),
-              const SliverToBoxAdapter(child: SizedBox(height: 40)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Header ─────────────────────────────────────────────────────────────
-
-  Widget _header(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(CluvoTheme.screenPadding, 10, 8, 0),
-      child: Row(
-        children: [
-          Row(
-            children: [
-              const ChigzoLogo(height: 22),
-              const SizedBox(width: 3),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: CluvoTheme.electricViolet,
-                  shape: BoxShape.circle,
-                ),
+              const SizedBox(height: 14),
+              const _SearchPill(),
+              const SizedBox(height: 24),
+              AppSectionHeader(
+                title: 'Find your circle',
+                fontSize: isDesktop ? 22 : 20,
               ),
-            ],
-          ),
-          const Spacer(),
-          const CommunityLocationButton(),
-          const NotificationBell(),
-        ],
-      ),
-    );
-  }
-
-  // ── Categories ─────────────────────────────────────────────────────────
-
-  List<Widget> _categoriesSliver() {
-    final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
-    if (categories.isEmpty) return const [];
-    return [
-      const SliverToBoxAdapter(child: SizedBox(height: 20)),
-      SliverToBoxAdapter(
-        child: CommunityCategoryChips(
-          categories: categories,
-          selected: _selectedCategory,
-          onSelected: _selectCategory,
-        ),
-      ),
-    ];
-  }
-
-  // ── Popular ────────────────────────────────────────────────────────────
-
-  List<Widget> _popularSlivers(BuildContext context) {
-    final state = ref.watch(communitiesProvider);
-    return [
-      const SliverToBoxAdapter(
-        child: SizedBox(height: CluvoTheme.sectionSpacing),
-      ),
-      SliverToBoxAdapter(
-        child: SectionHeader(
-          icon: Icons.local_fire_department_outlined,
-          title: 'Popular communities',
-          actionLabel: 'See all',
-          onAction: () => context.push('/communities/all'),
-        ),
-      ),
-      const SliverToBoxAdapter(child: SizedBox(height: 12)),
-      SliverToBoxAdapter(child: _popular(context, state)),
-    ];
-  }
-
-  Widget _popular(BuildContext context, PaginatedList<Community> state) {
-    if (state.loading && state.items.isEmpty) {
-      return const _CarouselSkeleton();
-    }
-    if (state.error != null && state.items.isEmpty) {
-      return _InlineCard(
-        message: 'Could not load communities.',
-        onRetry: () => ref.read(communitiesProvider.notifier).refresh(),
-        retryLabel: 'Tap to retry',
-      );
-    }
-    if (state.items.isEmpty) {
-      return _InlineCard(
-        icon: Icons.groups_outlined,
-        message: _selectedCategory == null
-            ? 'No communities to show yet.'
-            : 'No communities in $_selectedCategory yet.',
-      );
-    }
-    final city = ref.watch(locationControllerProvider.select((s) => s.city));
-    final items = partitionLocalFirst(
-      state.items,
-      (c) => isCommunityLocal(c, city),
-    ).take(12).toList();
-    return SizedBox(
-      height: kCommunityCardHeight,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: CluvoTheme.screenPadding,
-        ),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
-        itemBuilder: (context, i) =>
-            CommunityDiscoveryCard(community: items[i]),
-      ),
-    );
-  }
-
-  // ── Your communities ───────────────────────────────────────────────────
-
-  List<Widget> _yourCommunitiesSlivers(BuildContext context, bool signedIn) {
-    return [
-      const SliverToBoxAdapter(
-        child: SizedBox(height: CluvoTheme.sectionSpacing),
-      ),
-      SliverToBoxAdapter(
-        child: SectionHeader(
-          icon: Icons.groups_2_outlined,
-          title: 'Your communities',
-          actionLabel: signedIn ? 'See all' : null,
-          onAction: signedIn ? () => context.go('/profile/communities') : null,
-        ),
-      ),
-      const SliverToBoxAdapter(child: SizedBox(height: 12)),
-      SliverToBoxAdapter(child: _yourCommunities(context, signedIn)),
-    ];
-  }
-
-  Widget _yourCommunities(BuildContext context, bool signedIn) {
-    if (!signedIn) {
-      return const _InlineCard(
-        message: 'Sign in to see and join communities.',
-        icon: Icons.lock_outline,
-      );
-    }
-    final async = ref.watch(myMembershipsProvider);
-    return async.when(
-      loading: () => const _RowSkeleton(),
-      error: (_, _) => _InlineCard(
-        message: 'Could not load your communities.',
-        onRetry: () => ref.invalidate(myMembershipsProvider),
-        retryLabel: 'Retry',
-      ),
-      data: (memberships) {
-        if (memberships.isEmpty) {
-          return const _InlineCard(
-            icon: Icons.groups_outlined,
-            message:
-                'You have not joined any communities yet. Explore Popular '
-                'and join one to get started.',
-          );
-        }
-        return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CluvoTheme.screenPadding,
-          ),
-          child: Column(
-            children: [
-              for (final membership in memberships)
-                _membershipRow(context, membership),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _membershipRow(BuildContext context, JoinedCommunity membership) {
-    final community = membership.community;
-    final role = membership.role.toUpperCase() == 'OWNER' ? 'Owner' : 'Member';
-    final subtitle = [
-      role,
-      if (community.city != null && community.city!.isNotEmpty) community.city!,
-    ].join(' · ');
-
-    return ActivityCard(
-      leading: SizedBox(
-        width: 44,
-        height: 44,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: CommunityImage(community: community, width: 44, height: 44),
-        ),
-      ),
-      title: community.name,
-      subtitle: subtitle,
-      trailing: Text(
-        '${community.memberCount} members',
-        style: TextStyle(fontSize: 11, color: context.cluvoTextSecondary),
-      ),
-      onTap: () => context.push('/communities/${community.id}'),
-    );
-  }
-}
-
-/// A centred, bordered message card that keeps one section's failure from
-/// breaking the rest of the page. Optionally shows a retry action.
-class _InlineCard extends StatelessWidget {
-  final String message;
-  final IconData? icon;
-  final VoidCallback? onRetry;
-  final String retryLabel;
-
-  const _InlineCard({
-    required this.message,
-    this.icon,
-    this.onRetry,
-    this.retryLabel = 'Retry',
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: CluvoTheme.screenPadding),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
-          border: Border.all(color: context.cluvoBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18, color: context.cluvoTextSecondary),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Text(
-                    message,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.cluvoTextSecondary,
-                    ),
-                  ),
+              if (categories.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                CommunityCategoryChips(
+                  categories: categories,
+                  selected: _selectedCategory,
+                  onSelected: _selectCategory,
+                  padding: EdgeInsets.zero,
                 ),
               ],
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: onRetry,
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 32),
-                  foregroundColor: CluvoTheme.primary,
-                ),
-                child: Text(retryLabel),
-              ),
+              const SizedBox(height: 14),
+              ..._content(state, cardWidth, isDesktop),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Skeleton for the Popular carousel.
-class _CarouselSkeleton extends StatelessWidget {
-  const _CarouselSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: kCommunityCardHeight,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: CluvoTheme.screenPadding,
-        ),
-        itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
-        itemBuilder: (context, _) => Container(
-          width: kCommunityCardWidth,
-          decoration: BoxDecoration(
-            color: context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(20),
           ),
         ),
       ),
     );
   }
+
+  List<Widget> _content(
+    PaginatedList<Community> state,
+    double cardWidth,
+    bool isDesktop,
+  ) {
+    if (state.loading && state.items.isEmpty) {
+      return [
+        for (var i = 0; i < 3; i++) ...[
+          const AppSkeleton(
+            height: 124,
+            radius: CluvoTheme.radiusCard,
+            width: double.infinity,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ];
+    }
+
+    if (state.error != null && state.items.isEmpty) {
+      return [
+        AppEmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: 'Could not load communities',
+          body: 'Check your connection and try again.',
+          actionLabel: 'Retry',
+          onAction: () => ref.read(communitiesProvider.notifier).refresh(),
+        ),
+      ];
+    }
+
+    if (state.items.isEmpty) {
+      return [
+        AppEmptyState(
+          icon: Icons.groups_2_outlined,
+          title: _selectedCategory == null
+              ? 'No communities yet'
+              : 'No $_selectedCategory communities yet',
+          body: 'New circles are added all the time. Check back soon.',
+        ),
+      ];
+    }
+
+    return [
+      Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        children: [
+          for (final community in state.items)
+            SizedBox(
+              width: cardWidth,
+              child: CommunityListCard(community: community),
+            ),
+        ],
+      ),
+      if (state.loadingMore)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 20),
+          child: Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+    ];
+  }
 }
 
-/// Skeleton for the "Your communities" rows.
-class _RowSkeleton extends StatelessWidget {
-  const _RowSkeleton();
+class _SearchPill extends StatelessWidget {
+  const _SearchPill();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: CluvoTheme.screenPadding),
-      child: Column(
-        children: List.generate(
-          3,
-          (_) => Container(
-            height: 72,
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(16),
-            ),
+    return Material(
+      color: CluvoTheme.white,
+      borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/search'),
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                size: 21,
+                color: CluvoTheme.muted,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Search by community, city or interest',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.body(
+                    fontSize: 14,
+                    color: CluvoTheme.muted,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

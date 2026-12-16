@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../theme.dart';
-import '../widgets/chigzo_logo.dart';
 import '../models/models.dart';
 import '../providers/event_provider.dart';
 import '../providers/home_provider.dart';
@@ -16,6 +15,8 @@ import '../widgets/events/category_chips.dart';
 import '../widgets/events/event_grid_card.dart';
 import '../widgets/events/events_skeleton.dart';
 import '../widgets/list_page_scaffold.dart';
+import '../widgets/ui/app_button.dart';
+import '../widgets/ui/app_chip.dart';
 
 const _months = [
   'Jan',
@@ -47,7 +48,11 @@ String? _segmentForDate(DateTime d) {
 /// page. Filters and pagination are driven by the shared [eventsProvider]; the
 /// grid mirrors the two-column layout used on community detail pages.
 class EventsBrowseScreen extends ConsumerStatefulWidget {
-  const EventsBrowseScreen({super.key});
+  const EventsBrowseScreen({super.key, this.embedded = false});
+
+  /// `true` when rendered as the Events tab (no back button / app bar).
+  /// `/events/all` passes `false` so the same list keeps its back affordance.
+  final bool embedded;
 
   @override
   ConsumerState<EventsBrowseScreen> createState() => _EventsBrowseScreenState();
@@ -123,8 +128,9 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   Future<void> _openFiltersSheet() async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: context.cluvoBackground,
+      backgroundColor: CluvoTheme.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -135,39 +141,186 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(eventsProvider);
+    final isDesktop = MediaQuery.sizeOf(context).width >= 1024;
 
     return Scaffold(
-      backgroundColor: context.cluvoBackground,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/events');
-            }
-          },
+      backgroundColor: CluvoTheme.paper,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            if (!widget.embedded) _buildTopBar(context),
+            _buildHeading(isDesktop),
+            _buildSearchRow(),
+            const SizedBox(height: 14),
+            _buildCategoryChips(),
+            _buildCountLine(state),
+            Expanded(
+              child: state.loading && state.items.isEmpty
+                  ? _buildSkeleton()
+                  : state.error != null && state.items.isEmpty
+                  ? _buildError(state.error!)
+                  : _buildContent(state, isDesktop),
+            ),
+          ],
         ),
-        title: const ChigzoLogoTitle('All events'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: 'Search events',
-            onPressed: () => context.push('/search'),
-          ),
-        ],
       ),
-      body: state.loading && state.items.isEmpty
-          ? _buildSkeleton()
-          : state.error != null && state.items.isEmpty
-          ? _buildError(state.error!)
-          : _buildContent(state),
     );
   }
 
-  Widget _buildContent(PaginatedList<Event> state) {
+  // ── Chrome ────────────────────────────────────────────────────────────
+
+  Widget _buildTopBar(BuildContext context) {
+    return SizedBox(
+      height: CluvoTheme.appBarHeight,
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          Material(
+            color: CluvoTheme.white,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/events');
+                }
+              },
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 16,
+                  color: CluvoTheme.ink,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                'Events',
+                style: CluvoTheme.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: CluvoTheme.ink,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 52),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeading(bool isDesktop) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'Events',
+          style: CluvoTheme.heading(
+            fontSize: isDesktop ? 36 : 30,
+            height: 1.1,
+            letterSpacing: -0.9,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchRow() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Material(
+              color: CluvoTheme.white,
+              borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => context.push('/search'),
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.search_rounded,
+                        size: 20,
+                        color: CluvoTheme.muted,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Search events',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 14,
+                            color: CluvoTheme.muted,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          _FilterButton(
+            count: _advancedCount(ref.read(eventsProvider.notifier)),
+            onTap: _openFiltersSheet,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryChips() {
+    final categoriesAsync = ref.watch(categoryCountsProvider);
+    return categoriesAsync.when(
+      data: (categories) => EventCategoryChips(
+        categories: categories,
+        selected: ref.watch(eventsProvider.notifier).category,
+        onSelected: _selectCategory,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+      ),
+      loading: () => const SizedBox(height: 34, child: CategoryChipsSkeleton()),
+      error: (_, _) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildCountLine(PaginatedList<Event> state) {
+    final city = ref.watch(locationControllerProvider.select((s) => s.city));
+    final count = state.items.length;
+    final suffix = state.hasMore ? '+' : '';
+    final where = (city == null || city.isEmpty) ? 'your area' : city;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          '$count$suffix events in $where',
+          style: CluvoTheme.body(
+            fontSize: 12,
+            color: CluvoTheme.muted,
+            height: 1.3,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(PaginatedList<Event> state, bool isDesktop) {
     final locState = ref.watch(locationControllerProvider);
     final notifier = ref.read(eventsProvider.notifier);
     final distanceActive = notifier.distanceSort != null;
@@ -179,12 +332,9 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
             state.items,
             (e) => isEventLocal(e, locState.city),
           );
-    final categoriesAsync = ref.watch(categoryCountsProvider);
-    final activeCount = _advancedCount(notifier);
 
     return Column(
       children: [
-        _buildFiltersBar(categoriesAsync, notifier, activeCount),
         Expanded(
           child: RefreshIndicator(
             onRefresh: notifier.refresh,
@@ -202,15 +352,14 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                     sliver: SliverGrid(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 16,
-                            crossAxisSpacing: 14,
-                            childAspectRatio: 0.68,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: isDesktop ? 3 : 2,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 14,
+                        childAspectRatio: 0.66,
+                      ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final event = items[index];
                         return EventGridCard(
@@ -248,56 +397,6 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
             ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildFiltersBar(
-    AsyncValue<List<CategoryCount>> categoriesAsync,
-    EventsNotifier notifier,
-    int activeCount,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 12, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: categoriesAsync.when(
-                  data: (categories) => EventCategoryChips(
-                    categories: categories,
-                    selected: notifier.category,
-                    onSelected: _selectCategory,
-                    padding: const EdgeInsets.symmetric(horizontal: 0),
-                  ),
-                  loading: () => const CategoryChipsSkeleton(),
-                  error: (_, _) => const SizedBox.shrink(),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Badge.count(
-                count: activeCount,
-                isLabelVisible: activeCount > 0,
-                child: IconButton(
-                  onPressed: _openFiltersSheet,
-                  icon: const Icon(Icons.tune),
-                  tooltip: 'Filters',
-                  style: IconButton.styleFrom(
-                    backgroundColor: activeCount > 0
-                        ? CluvoTheme.primary.withValues(alpha: 0.12)
-                        : context.cluvoChipFill,
-                    foregroundColor: activeCount > 0
-                        ? CluvoTheme.primary
-                        : context.cluvoTextSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
       ],
     );
   }
@@ -367,6 +466,48 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   }
 }
 
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: CluvoTheme.white,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Icon(Icons.tune_rounded, size: 20, color: CluvoTheme.ink),
+              if (count > 0)
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: CluvoTheme.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Bottom-sheet panel holding the long-tail filters: price, sort and an exact
 /// date. Reads and writes [eventsProvider] directly, so it stays in sync with
 /// the quick chips above the grid.
@@ -415,10 +556,24 @@ class _FilterSheet extends ConsumerWidget {
     }
   }
 
+  void _setCategory(WidgetRef ref, String? category) {
+    final n = ref.read(eventsProvider.notifier);
+    n.setFilters(
+      freeOnly: n.freeOnly,
+      paidOnly: n.paidOnly,
+      priceSort: n.priceSort,
+      date: n.date,
+      dateFrom: n.dateFrom,
+      category: category,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Subscribe so the sheet reflects filter changes as they happen.
-    ref.watch(eventsProvider);
+    final resultCount = ref.watch(eventsProvider).items.length;
+    final categories =
+        ref.watch(categoryCountsProvider).valueOrNull ?? const [];
     final n = ref.read(eventsProvider.notifier);
 
     final priceValue = n.freeOnly
@@ -460,194 +615,229 @@ class _FilterSheet extends ConsumerWidget {
       }
     }
 
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.60;
+
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          20 + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: context.cluvoTextSecondary.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            10,
+            20,
+            16 + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: CluvoTheme.line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const Text(
-                  'Filters',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => n.clearFilters(),
-                  child: const Text('Reset'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _sectionLabel(context, 'Price'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _sheetChip(
-                  'Any',
-                  priceValue == 'any',
-                  () => _apply(ref, freeOnly: false, paidOnly: false),
-                ),
-                _sheetChip(
-                  'Free',
-                  priceValue == 'free',
-                  () => _apply(ref, freeOnly: true, paidOnly: false),
-                ),
-                _sheetChip(
-                  'Paid',
-                  priceValue == 'paid',
-                  () => _apply(ref, freeOnly: false, paidOnly: true),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _sectionLabel(context, 'Sort'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _sheetChip(
-                  'None',
-                  sortValue == 'none',
-                  () => _apply(
-                    ref,
-                    clearPriceSort: true,
-                    clearDistanceSort: true,
-                  ),
-                ),
-                _sheetChip(
-                  'Soonest',
-                  sortValue == 'soonest',
-                  () => _apply(
-                    ref,
-                    priceSort: 'soonest',
-                    clearDistanceSort: true,
-                  ),
-                ),
-                _sheetChip(
-                  'Price: Low to High',
-                  sortValue == 'low',
-                  () => _apply(ref, priceSort: 'low', clearDistanceSort: true),
-                ),
-                _sheetChip(
-                  'Price: High to Low',
-                  sortValue == 'high',
-                  () => _apply(ref, priceSort: 'high', clearDistanceSort: true),
-                ),
-                _sheetChip(
-                  'Distance: Near to Far',
-                  sortValue == 'nearToFar',
-                  () => _apply(
-                    ref,
-                    distanceSort: 'nearToFar',
-                    clearPriceSort: true,
-                  ),
-                ),
-                _sheetChip(
-                  'Distance: Far to Near',
-                  sortValue == 'farToNear',
-                  () => _apply(
-                    ref,
-                    distanceSort: 'farToNear',
-                    clearPriceSort: true,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _sectionLabel(context, 'Date'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _sheetChip(
-                  'All',
-                  dateChoice == 'all',
-                  () => _apply(ref, clearDate: true),
-                ),
-                _sheetChip('Today', dateChoice == 'today', () {
-                  final now = DateTime.now();
-                  _apply(ref, date: now);
-                }),
-                _sheetChip('Tomorrow', dateChoice == 'tomorrow', () {
-                  final now = DateTime.now().add(const Duration(days: 1));
-                  _apply(ref, date: now);
-                }),
-                _sheetChip('Upcoming', dateChoice == 'upcoming', () {
-                  final tomorrow = DateTime.now().add(const Duration(days: 1));
-                  _apply(ref, dateFrom: tomorrow);
-                }),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickDate(context, ref),
-                    icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                    label: Text(
-                      explicitDate != null
-                          ? _formatShortDate(explicitDate)
-                          : 'Pick a specific date',
-                      overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _SheetCloseButton(onTap: () => Navigator.of(context).pop()),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Filters',
+                    style: CluvoTheme.heading(
+                      fontSize: 20,
+                      letterSpacing: -0.4,
                     ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      foregroundColor: context.cluvoTextPrimary,
-                      side: BorderSide(color: context.cluvoBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => n.clearFilters(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: CluvoTheme.accent,
+                      textStyle: const TextStyle(
+                        fontFamily: CluvoTheme.bodyFamily,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
+                    child: const Text('Reset'),
                   ),
-                ),
-                if (explicitDate != null)
-                  IconButton(
-                    onPressed: () => _apply(ref, clearDate: true),
-                    icon: const Icon(Icons.close),
-                    tooltip: 'Clear date',
-                  ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: CluvoTheme.primary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 50),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text('Show events'),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _sectionLabel(context, 'Price'),
+                      _chipRow([
+                        _sheetChip(
+                          'Any',
+                          priceValue == 'any',
+                          () => _apply(ref, freeOnly: false, paidOnly: false),
+                        ),
+                        _sheetChip(
+                          'Free',
+                          priceValue == 'free',
+                          () => _apply(ref, freeOnly: true, paidOnly: false),
+                        ),
+                        _sheetChip(
+                          'Paid',
+                          priceValue == 'paid',
+                          () => _apply(ref, freeOnly: false, paidOnly: true),
+                        ),
+                      ]),
+                      const SizedBox(height: 16),
+                      _sectionLabel(context, 'Sort by'),
+                      _chipRow([
+                        _sheetChip(
+                          'Recommended',
+                          sortValue == 'none',
+                          () => _apply(
+                            ref,
+                            clearPriceSort: true,
+                            clearDistanceSort: true,
+                          ),
+                        ),
+                        _sheetChip(
+                          'Soonest',
+                          sortValue == 'soonest',
+                          () => _apply(
+                            ref,
+                            priceSort: 'soonest',
+                            clearDistanceSort: true,
+                          ),
+                        ),
+                        _sheetChip(
+                          'Lowest price',
+                          sortValue == 'low',
+                          () => _apply(
+                            ref,
+                            priceSort: 'low',
+                            clearDistanceSort: true,
+                          ),
+                        ),
+                        _sheetChip(
+                          'Highest price',
+                          sortValue == 'high',
+                          () => _apply(
+                            ref,
+                            priceSort: 'high',
+                            clearDistanceSort: true,
+                          ),
+                        ),
+                        _sheetChip(
+                          'Nearest',
+                          sortValue == 'nearToFar',
+                          () => _apply(
+                            ref,
+                            distanceSort: 'nearToFar',
+                            clearPriceSort: true,
+                          ),
+                        ),
+                        _sheetChip(
+                          'Farthest',
+                          sortValue == 'farToNear',
+                          () => _apply(
+                            ref,
+                            distanceSort: 'farToNear',
+                            clearPriceSort: true,
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 16),
+                      _sectionLabel(context, 'Date'),
+                      _chipRow([
+                        _sheetChip(
+                          'All',
+                          dateChoice == 'all',
+                          () => _apply(ref, clearDate: true),
+                        ),
+                        _sheetChip('Today', dateChoice == 'today', () {
+                          final now = DateTime.now();
+                          _apply(ref, date: now);
+                        }),
+                        _sheetChip('Tomorrow', dateChoice == 'tomorrow', () {
+                          final now = DateTime.now().add(
+                            const Duration(days: 1),
+                          );
+                          _apply(ref, date: now);
+                        }),
+                        _sheetChip('Upcoming', dateChoice == 'upcoming', () {
+                          final tomorrow = DateTime.now().add(
+                            const Duration(days: 1),
+                          );
+                          _apply(ref, dateFrom: tomorrow);
+                        }),
+                        AppChip(
+                          label: explicitDate != null
+                              ? _formatShortDate(explicitDate)
+                              : 'Pick date',
+                          icon: Icons.calendar_today_outlined,
+                          selected: explicitDate != null,
+                          onTap: () => _pickDate(context, ref),
+                        ),
+                        if (explicitDate != null)
+                          _sheetChip(
+                            'Clear date',
+                            false,
+                            () => _apply(ref, clearDate: true),
+                          ),
+                      ]),
+                      const SizedBox(height: 16),
+                      _sectionLabel(context, 'Category'),
+                      _chipRow([
+                        _sheetChip(
+                          'All',
+                          n.category == null,
+                          () => _setCategory(ref, null),
+                        ),
+                        for (final category in categories)
+                          _sheetChip(
+                            category.category,
+                            n.category == category.category,
+                            () => _setCategory(
+                              ref,
+                              n.category == category.category
+                                  ? null
+                                  : category.category,
+                            ),
+                          ),
+                      ]),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppButton(
+                label: 'Show $resultCount events',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _chipRow(List<Widget> chips) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.zero,
+      child: Row(
+        children: [
+          for (var i = 0; i < chips.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            chips[i],
+          ],
+        ],
       ),
     );
   }
@@ -656,43 +846,53 @@ class _FilterSheet extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11,
+        text,
+        style: CluvoTheme.body(
+          fontSize: 13,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
-          color: context.cluvoTextSecondary,
+          color: CluvoTheme.muted,
+          height: 1.3,
         ),
       ),
     );
   }
 
   Widget _sheetChip(String label, bool selected, VoidCallback onTap) {
-    return Builder(
-      builder: (context) => GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? CluvoTheme.primary : context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : context.cluvoTextPrimary,
+    return AppChip(label: label, selected: selected, onTap: onTap);
+  }
+
+  String _formatShortDate(DateTime d) {
+    return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+}
+
+/// Circular close control shown at the top of the filter sheet.
+class _SheetCloseButton extends StatelessWidget {
+  const _SheetCloseButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Close filters',
+      child: Tooltip(
+        message: 'Close filters',
+        child: Material(
+          color: CluvoTheme.paper,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: const SizedBox(
+              width: 36,
+              height: 36,
+              child: Icon(Icons.close_rounded, size: 18, color: CluvoTheme.ink),
             ),
           ),
         ),
       ),
     );
-  }
-
-  String _formatShortDate(DateTime d) {
-    return '${d.day} ${_months[d.month - 1]} ${d.year}';
   }
 }
