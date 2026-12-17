@@ -259,7 +259,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
             padding: const EdgeInsets.only(left: 4, bottom: 12),
             child: Text(
               'Popular right now',
-              style: CluvoTheme.heading(fontSize: 17, letterSpacing: -0.3),
+              style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
             ),
           ),
           Wrap(
@@ -536,20 +536,24 @@ class _Thumb extends StatelessWidget {
                 imageUrl: url!,
                 fit: BoxFit.cover,
                 placeholder: (_, _) => const ColoredBox(color: CluvoTheme.lilac),
-                errorWidget: (_, _, _) => _fallback(),
+                errorWidget: (_, _, _) => _fallback(context),
               )
-            : _fallback(),
+            : _fallback(context),
       ),
     );
   }
 
-  Widget _fallback() {
+  Widget _fallback(BuildContext context) {
     return ColoredBox(
       color: CluvoTheme.lilac,
       child: Center(
         child: Text(
           label.isNotEmpty ? label[0].toUpperCase() : '?',
-          style: CluvoTheme.heading(fontSize: 22, color: CluvoTheme.plum),
+          style: CluvoTheme.heading(
+            context: context,
+            fontSize: 22,
+            color: CluvoTheme.plum,
+          ),
         ),
       ),
     );

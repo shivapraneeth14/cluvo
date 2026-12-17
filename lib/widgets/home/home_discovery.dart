@@ -208,7 +208,7 @@ class HomeMoodGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (columns <= 1) {
       return SizedBox(
-        height: _height,
+        height: CluvoTheme.scaledMinHeight(context, _height),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -276,15 +276,15 @@ class _MoodTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: photo != null && photo.isNotEmpty
-            ? _photoTile(photo)
-            : _flatTile(),
+            ? _photoTile(context, photo)
+            : _flatTile(context),
       ),
     );
   }
 
-  Widget _flatTile() {
+  Widget _flatTile(BuildContext context) {
     return Container(
-      height: 104,
+      height: CluvoTheme.scaledMinHeight(context, 104),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,9 +313,9 @@ class _MoodTile extends StatelessWidget {
     );
   }
 
-  Widget _photoTile(String url) {
+  Widget _photoTile(BuildContext context, String url) {
     return SizedBox(
-      height: 104,
+      height: CluvoTheme.scaledMinHeight(context, 104),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -396,6 +396,13 @@ class HomeEventCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasImage = event.imageUrl?.isNotEmpty == true;
     final date = formatEventDateBanner(event.startDate);
+    // Explicit image height (same 1.32 ratio as before) so every card in a
+    // horizontal strip has an identical image box and total height.
+    final imageHeight = (width - 16) / 1.32;
+    final rawLocation = event.location?.trim().isNotEmpty == true
+        ? event.location!.trim()
+        : (event.communityName?.trim() ?? '');
+    final location = rawLocation.isNotEmpty ? rawLocation : ' ';
 
     return SizedBox(
       width: width,
@@ -410,30 +417,38 @@ class HomeEventCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Stack(
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1.32,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: hasImage
-                            ? CachedNetworkImage(
-                                imageUrl: event.imageUrl!,
-                                fit: BoxFit.cover,
-                                placeholder: (_, _) =>
-                                    const ColoredBox(color: CluvoTheme.lilac),
-                                errorWidget: (_, _, _) =>
-                                    const ColoredBox(color: CluvoTheme.lilac),
-                              )
-                            : const ColoredBox(color: CluvoTheme.lilac),
+                SizedBox(
+                  width: double.infinity,
+                  height: imageHeight,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: hasImage
+                              ? CachedNetworkImage(
+                                  imageUrl: event.imageUrl!,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, _) => const ColoredBox(
+                                    color: CluvoTheme.lilac,
+                                  ),
+                                  errorWidget: (_, _, _) => const ColoredBox(
+                                    color: CluvoTheme.lilac,
+                                  ),
+                                )
+                              : const ColoredBox(color: CluvoTheme.lilac),
+                        ),
                       ),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: AppHeartButton(type: wishlistEvent, id: event.id),
-                    ),
-                  ],
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: AppHeartButton(
+                          type: wishlistEvent,
+                          id: event.id,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
@@ -453,35 +468,47 @@ class HomeEventCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        event.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CluvoTheme.body(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: CluvoTheme.ink,
-                          height: 1.28,
+                      // Reserved two lines + location line keep the card's
+                      // height identical whether the title is 1 or 2 lines.
+                      SizedBox(
+                        height: CluvoTheme.lineBoxHeight(
+                          context,
+                          15,
+                          1.28,
+                          lines: 2,
+                        ),
+                        child: Text(
+                          event.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: CluvoTheme.ink,
+                            height: 1.28,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        event.location?.trim().isNotEmpty == true
-                            ? event.location!.trim()
-                            : (event.communityName ?? ''),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: CluvoTheme.body(
-                          fontSize: 12,
-                          color: CluvoTheme.muted,
-                          height: 1.3,
+                      SizedBox(
+                        height: CluvoTheme.lineBoxHeight(context, 12, 1.3),
+                        child: Text(
+                          location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 12,
+                            color: CluvoTheme.muted,
+                            height: 1.3,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         event.price > 0
-                            ? 'From ${formatRupees(event.price)}'
+                            ? formatRupees(event.price)
                             : 'Free',
+                        maxLines: 1,
                         style: CluvoTheme.body(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -499,6 +526,13 @@ class HomeEventCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _communityBlurb(Community c) {
+  final desc = c.description?.trim() ?? '';
+  final fallback = c.city?.trim() ?? '';
+  final text = desc.isNotEmpty ? desc : fallback;
+  return text.isNotEmpty ? text : ' ';
 }
 
 /// White community row used by "Find your circle".
@@ -553,65 +587,80 @@ class HomeCommunityCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              community.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: CluvoTheme.body(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600,
-                                color: CluvoTheme.ink,
-                                height: 1.3,
+                      // Fixed 32 px title row (heart is 32) so every card's
+                      // text column starts from the same baseline.
+                      SizedBox(
+                        height: 32,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                community.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: CluvoTheme.body(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: CluvoTheme.ink,
+                                  height: 1.3,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          AppHeartButton(
-                            type: wishlistCommunity,
-                            id: community.id,
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            AppHeartButton(
+                              type: wishlistCommunity,
+                              id: community.id,
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        community.description?.trim().isNotEmpty == true
-                            ? community.description!.trim()
-                            : (community.city ?? ''),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CluvoTheme.body(
-                          fontSize: 12,
-                          color: CluvoTheme.muted,
-                          height: 1.4,
+                      // Reserve two lines whether the description is short,
+                      // missing or long so card heights stay consistent.
+                      SizedBox(
+                        height: CluvoTheme.lineBoxHeight(
+                          context,
+                          12,
+                          1.4,
+                          lines: 2,
+                        ),
+                        child: Text(
+                          _communityBlurb(community),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 12,
+                            color: CluvoTheme.muted,
+                            height: 1.4,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Row(
+                      // Same Wrap pattern as CommunityListCard so the tag is
+                      // never squeezed to zero width and Join wraps cleanly on
+                      // narrow cards / large fonts.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (community.category?.trim().isNotEmpty ==
-                              true) ...[
-                            Flexible(
-                              child: AppTag(label: community.category!.trim()),
+                          if (community.category?.trim().isNotEmpty == true)
+                            AppTag(
+                              label: community.category!.trim(),
+                              maxWidth: 140,
                             ),
-                            const SizedBox(width: 8),
-                          ],
                           Text(
                             '${formatMemberCount(community.memberCount)} members',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: CluvoTheme.body(
                               fontSize: 11.5,
                               color: CluvoTheme.muted,
                               height: 1.3,
                             ),
                           ),
-                          const Spacer(),
-                          SizedBox(
-                            height: 34,
-                            child: CommunityJoinButton(community: community),
-                          ),
+                          CommunityJoinButton(community: community),
                         ],
                       ),
                     ],

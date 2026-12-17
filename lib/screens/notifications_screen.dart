@@ -8,6 +8,7 @@ import '../supabase_client.dart';
 import '../theme.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/page_header.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -17,8 +18,21 @@ class NotificationsScreen extends ConsumerStatefulWidget {
       _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  bool _unreadOnly = false;
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     ref.invalidate(notificationsProvider);
@@ -72,9 +86,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Widget _buildList(List<AppNotification> data) {
     final unreadCount = data.where((n) => !n.read).length;
-    final visible = _unreadOnly
-        ? data.where((n) => !n.read).toList()
-        : data;
+    final unread = data.where((n) => !n.read).toList();
     final summary = data.isEmpty
         ? '0 notifications'
         : unreadCount == 0
@@ -104,88 +116,130 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        // Two swipeable pages: All (index 0) and Unread (index 1).
         Expanded(
-          child: RefreshIndicator(
-            color: CluvoTheme.accent,
-            onRefresh: _refresh,
-            child: visible.isEmpty
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                    children: [
-                      AppEmptyState(
-                        icon: _unreadOnly
-                            ? Icons.mark_email_read_outlined
-                            : Icons.notifications_none_rounded,
-                        iconColor: CluvoTheme.accent,
-                        title: _unreadOnly
-                            ? 'You’re all caught up'
-                            : 'No notifications yet',
-                        body: _unreadOnly
-                            ? 'Nothing unread right now.'
-                            : 'Booking updates, event reminders and community '
-                                  'news will appear here.',
-                      ),
-                    ],
-                  )
-                : ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    children: [
-                      for (final n in visible)
-                        _NotificationCard(
-                          notification: n,
-                          timeLabel: _timeLabel(n),
-                          icon: _iconForType(n.type),
-                          onTap: () => _openNotification(n),
-                        ),
-                    ],
-                  ),
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildPage(data, unreadOnly: false),
+              _buildPage(unread, unreadOnly: true),
+            ],
           ),
         ),
       ],
     );
   }
 
+  Widget _buildPage(
+    List<AppNotification> visible, {
+    required bool unreadOnly,
+  }) {
+    return RefreshIndicator(
+      color: CluvoTheme.accent,
+      onRefresh: _refresh,
+      child: visible.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              children: [
+                AppEmptyState(
+                  icon: unreadOnly
+                      ? Icons.mark_email_read_outlined
+                      : Icons.notifications_none_rounded,
+                  iconColor: CluvoTheme.accent,
+                  title: unreadOnly
+                      ? 'You’re all caught up'
+                      : 'No notifications yet',
+                  body: unreadOnly
+                      ? 'Nothing unread right now.'
+                      : 'Booking updates, event reminders and community '
+                            'news will appear here.',
+                ),
+              ],
+            )
+          : ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              children: [
+                for (final n in visible)
+                  _NotificationCard(
+                    notification: n,
+                    timeLabel: _timeLabel(n),
+                    icon: _iconForType(n.type),
+                    onTap: () => _markRead(n),
+                  ),
+              ],
+            ),
+    );
+  }
+
   Widget _filterTrack() {
+    const labels = ['All', 'Unread'];
     return Container(
-      height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0xFFEFEAE2),
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
-      child: Row(
-        children: [
-          _filterSegment('All', false),
-          _filterSegment('Unread', true),
-        ],
-      ),
-    );
-  }
-
-  Widget _filterSegment(String label, bool unread) {
-    final selected = _unreadOnly == unread;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _unreadOnly = unread),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? CluvoTheme.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-          ),
-          child: Text(
-            label,
-            style: CluvoTheme.body(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: selected ? CluvoTheme.ink : CluvoTheme.muted,
-              height: 1.2,
-            ),
-          ),
+      // Explicit inner height so the active white pill fills the segment.
+      child: SizedBox(
+        height: CluvoTheme.scaledMinHeight(context, 40),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final segWidth = constraints.maxWidth / labels.length;
+            return AnimatedBuilder(
+              animation: _tabController.animation ?? _tabController,
+              builder: (context, _) {
+                final value =
+                    _tabController.animation?.value ??
+                    _tabController.index.toDouble();
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // White pill slides with taps and with the swipe gesture.
+                    Positioned(
+                      left: value * segWidth,
+                      top: 0,
+                      bottom: 0,
+                      width: segWidth,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: CluvoTheme.white,
+                          borderRadius: BorderRadius.circular(
+                            CluvoTheme.radiusPill,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < labels.length; i++)
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _tabController.animateTo(i),
+                              child: Center(
+                                child: Text(
+                                  labels[i],
+                                  style: CluvoTheme.body(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: (value - i).abs() < 0.5
+                                        ? CluvoTheme.ink
+                                        : CluvoTheme.muted,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
@@ -213,27 +267,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  Future<void> _openNotification(AppNotification n) async {
-    if (!n.read) {
-      try {
-        await supabase
-            .from('notifications')
-            .update({'read': true})
-            .eq('id', n.id);
-        if (!mounted) return;
-        ref.invalidate(unreadCountProvider);
-        ref.invalidate(notificationsProvider);
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    final payload = n.payload;
-    final paymentId = payload?['payment_id'] as String?;
-    final eventId = payload?['event_id'] as String?;
-    if (paymentId != null && paymentId.isNotEmpty) {
-      context.push('/payments/$paymentId');
-    } else if (eventId != null && eventId.isNotEmpty) {
-      context.push('/events/$eventId');
-    }
+  // Tapping a notification only marks it read — it never navigates to the
+  // related event or payment.
+  Future<void> _markRead(AppNotification n) async {
+    if (n.read) return;
+    try {
+      await supabase
+          .from('notifications')
+          .update({'read': true})
+          .eq('id', n.id);
+      if (!mounted) return;
+      ref.invalidate(unreadCountProvider);
+      ref.invalidate(notificationsProvider);
+    } catch (_) {}
   }
 
   String _timeLabel(AppNotification notification) {
@@ -276,50 +322,15 @@ class _NotificationsTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: CluvoTheme.appBarHeight,
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          Material(
-            color: CluvoTheme.white,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/profile');
-                }
-              },
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 16,
-                  color: CluvoTheme.ink,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Center(
-              child: Text(
-                'Notifications',
-                style: CluvoTheme.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: CluvoTheme.ink,
-                  height: 1.2,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 52),
-        ],
-      ),
+    return PageHeader(
+      title: 'Notifications',
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
     );
   }
 }

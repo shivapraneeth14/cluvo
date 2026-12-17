@@ -110,7 +110,7 @@ class _CommunityMediaSectionState extends State<CommunityMediaSection> {
       children: [
         Text(
           'Photos',
-          style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
+          style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
         ),
         const SizedBox(width: 8),
         Flexible(

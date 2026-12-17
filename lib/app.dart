@@ -400,7 +400,21 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
             ),
           ),
         );
-        return child!;
+
+        // Resolve the app-wide text scale:
+        // * A non-default OS font setting (Large text, smaller text) is the
+        //   user's choice and is respected, only capped at maxTextScale.
+        // * At normal OS size, narrow screens shrink every text slightly so
+        //   it does not dominate the viewport.
+        final media = MediaQuery.of(context);
+        final resolvedScaler = CluvoTheme.resolveTextScaler(
+          media.textScaler,
+          media.size.width,
+        );
+        return MediaQuery(
+          data: media.copyWith(textScaler: resolvedScaler),
+          child: child ?? const SizedBox.shrink(),
+        );
       },
       routerConfig: _router,
     );

@@ -137,8 +137,36 @@ class CluvoTheme {
   static const String bodyFamily = 'Inter';
   static const String headingFamily = 'Montserrat';
 
+  /// Text factor applied on narrow screens **only when the OS font scale is
+  /// at its normal (1.0) setting**. A user who turned on Large text keeps it.
+  static double widthTextFactor(double width) {
+    if (width <= 320) return 0.94;
+    if (width < 360) return 0.97;
+    return 1.0;
+  }
+
+  /// Resolves the final [TextScaler] for the whole app.
+  ///
+  /// * OS scale != 1.0 -> the user's explicit size wins, capped at
+  ///   [maxTextScale] (never shrunk by narrow width).
+  /// * OS scale == 1.0 -> narrow screens shrink all text by [widthTextFactor].
+  static TextScaler resolveTextScaler(TextScaler osScaler, double width) {
+    final os = osScaler.scale(1.0);
+    if ((os - 1.0).abs() > 0.001) {
+      return TextScaler.linear(os.clamp(0.8, maxTextScale));
+    }
+    return TextScaler.linear(widthTextFactor(width));
+  }
+
+  /// Display headings are scaled globally by [resolveTextScaler], so no
+  /// separate width factor is applied here (that would double-shrink them).
+  static double responsiveHeadingSize(BuildContext context, double base) {
+    return base;
+  }
+
   /// Montserrat headings. Sizes are supplied per call site.
   static TextStyle heading({
+    BuildContext? context,
     double fontSize = 28,
     FontWeight fontWeight = FontWeight.w700,
     Color color = ink,
@@ -212,6 +240,65 @@ class CluvoTheme {
   static Color borderFor(Brightness brightness) => line;
   static Color chipFillFor(Brightness brightness) => white;
   static Color primaryTextFor(Brightness brightness) => ink;
+
+  // Spacing scale — 4 / 8 / 12 / 16 / 24.
+  static const double spaceXs = 4;
+  static const double spaceSm = 8;
+  static const double spaceMd = 12;
+  static const double spaceLg = 16;
+  static const double spaceXl = 24;
+
+  /// Upper bound applied to the OS font scale by [CluvoApp]'s builder.
+  /// Layouts are tested up to this value (and a little beyond).
+  static const double maxTextScale = 1.4;
+
+  /// Smallest comfortable hit target, per platform accessibility guidance.
+  static const double minTouchTarget = 48;
+
+  /// Effective text scale for the current subtree, clamped to [maxTextScale].
+  static double textScale(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, maxTextScale);
+
+  /// Actual text scale in effect, which may be below 1.0 on narrow screens at
+  /// normal OS font size. Use this to size content boxes (cards, line boxes)
+  /// so they shrink along with the text.
+  static double effectiveTextScale(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1.0);
+
+  /// Exact rendered height of [lines] lines of text with [fontSize] and line
+  /// [height] under the current text scaler. Wrap a [Text] in a `SizedBox` of
+  /// this height to reserve its lines so cards keep identical heights whether
+  /// the content is short, long or missing.
+  static double lineBoxHeight(
+    BuildContext context,
+    double fontSize,
+    double height, {
+    int lines = 1,
+  }) {
+    final scaledFont = MediaQuery.textScalerOf(context).scale(fontSize);
+    return scaledFont * height * lines;
+  }
+
+  /// Grows a fixed design height just enough for scaled text, so boxes that
+  /// use it as a *minimum* (never a hard cap) stay comfortable at large fonts.
+  static double scaledMinHeight(BuildContext context, double base) {
+    final s = textScale(context);
+    return base + 10.0 * ((s - 1.0) / (maxTextScale - 1.0)).clamp(0.0, 1.0);
+  }
+
+  // Width breakpoints: phone < tablet (600) < wide (900) < desktop (1024).
+  static const double tabletBreakpoint = 600;
+  static const double wideBreakpoint = 900;
+  static const double desktopBreakpoint = 1024;
+
+  /// Number of columns for card grids given the usable content width (the
+  /// width inside page padding). Phones get 2; small tablets / landscape
+  /// phones 3; wide screens 4. Thresholds keep cells roughly 150–300 dp wide.
+  static int gridColumns(double availableWidth) {
+    if (availableWidth >= 860) return 4;
+    if (availableWidth >= 540) return 3;
+    return 2;
+  }
 
   // Spacing / radius tokens — 4 / 8 / 12 / 16 / 24, radius 12 / 18 / 24.
   static const double screenPadding = 20;

@@ -654,11 +654,13 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   color: context.cluvoTextSecondary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Discussion has not been enabled for this event.',
-                  style: TextStyle(
-                    color: context.cluvoTextSecondary,
-                    fontSize: 13,
+                Expanded(
+                  child: Text(
+                    'Discussion has not been enabled for this event.',
+                    style: TextStyle(
+                      color: context.cluvoTextSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -707,11 +709,13 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   color: context.cluvoTextSecondary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'You are no longer a member of this community.',
-                  style: TextStyle(
-                    color: context.cluvoTextSecondary,
-                    fontSize: 13,
+                Expanded(
+                  child: Text(
+                    'You are no longer a member of this community.',
+                    style: TextStyle(
+                      color: context.cluvoTextSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -732,11 +736,13 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   color: context.cluvoTextSecondary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Only admins can post in this discussion.',
-                  style: TextStyle(
-                    color: context.cluvoTextSecondary,
-                    fontSize: 13,
+                Expanded(
+                  child: Text(
+                    'Only admins can post in this discussion.',
+                    style: TextStyle(
+                      color: context.cluvoTextSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],

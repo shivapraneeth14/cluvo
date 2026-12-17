@@ -38,7 +38,9 @@ class AppChip extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.08)
             : Colors.black.withValues(alpha: 0.04),
         child: Container(
-          height: 34,
+          // Fixed scaled height: an alignment-only Container under a bounded
+          // parent would otherwise stretch to fill it.
+          height: CluvoTheme.scaledMinHeight(context, 34),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
@@ -102,15 +104,18 @@ class AppSegmented extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(CluvoTheme.radiusPill);
     return Container(
-      height: 40,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0xFFEFEAE2),
         borderRadius: radius,
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
+      // Inner height must be explicit: the active pill uses alignment to fill
+      // its segment, which only works when the Row hands it a bounded height.
+      child: SizedBox(
+        height: CluvoTheme.scaledMinHeight(context, 32),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
                 onTap: () => onChanged(i),
@@ -145,33 +150,45 @@ class AppSegmented extends StatelessWidget {
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 /// Read-only label pill ("Running", "Music").
+///
+/// Always a single ellipsized line: inside a tight row the tag must shrink to
+/// "Photogra…" rather than wrap one character per line (which collapsed it to
+/// zero width and clipped it out of community cards).
 class AppTag extends StatelessWidget {
-  const AppTag({super.key, required this.label});
+  const AppTag({super.key, required this.label, this.maxWidth = 160});
 
   final String label;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1EDE6),
-        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-      ),
-      child: Text(
-        label,
-        style: CluvoTheme.body(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: CluvoTheme.ink,
-          height: 1.3,
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1EDE6),
+          borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          softWrap: false,
+          style: CluvoTheme.body(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: CluvoTheme.ink,
+            height: 1.3,
+          ),
         ),
       ),
     );

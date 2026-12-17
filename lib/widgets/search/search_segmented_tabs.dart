@@ -29,7 +29,7 @@ class SearchSegmentedTabs extends StatelessWidget {
         final segWidth = inner / segments.length;
 
         return Container(
-          height: 48,
+          height: CluvoTheme.scaledMinHeight(context, 48),
           padding: const EdgeInsets.all(pad),
           decoration: BoxDecoration(
             color: CluvoTheme.white,

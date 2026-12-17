@@ -64,6 +64,7 @@ class DineScreen extends StatelessWidget {
                 Text(
                   'Good food. Better company.',
                   style: CluvoTheme.heading(
+                    context: context,
                     fontSize: isDesktop ? 40 : 30,
                     height: 1.12,
                     letterSpacing: -0.9,

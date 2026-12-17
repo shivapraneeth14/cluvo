@@ -48,7 +48,7 @@ class AppEmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: CluvoTheme.heading(fontSize: 17, letterSpacing: -0.3),
+            style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
           ),
           if (body != null) ...[
             const SizedBox(height: 6),
