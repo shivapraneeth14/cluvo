@@ -17,6 +17,7 @@ import '../widgets/events/events_skeleton.dart';
 import '../widgets/list_page_scaffold.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/app_chip.dart';
+import '../widgets/ui/page_header.dart';
 
 const _months = [
   'Jan',
@@ -171,49 +172,15 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   // ── Chrome ────────────────────────────────────────────────────────────
 
   Widget _buildTopBar(BuildContext context) {
-    return SizedBox(
-      height: CluvoTheme.appBarHeight,
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          Material(
-            color: CluvoTheme.white,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/events');
-                }
-              },
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 16,
-                  color: CluvoTheme.ink,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Center(
-              child: Text(
-                'Events',
-                style: CluvoTheme.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: CluvoTheme.ink,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 52),
-        ],
-      ),
+    return PageHeader(
+      title: 'Events',
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/events');
+        }
+      },
     );
   }
 
@@ -225,6 +192,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
         child: Text(
           'Events',
           style: CluvoTheme.heading(
+            context: context,
             fontSize: isDesktop ? 36 : 30,
             height: 1.1,
             letterSpacing: -0.9,
@@ -294,7 +262,10 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
         onSelected: _selectCategory,
         padding: const EdgeInsets.symmetric(horizontal: 20),
       ),
-      loading: () => const SizedBox(height: 34, child: CategoryChipsSkeleton()),
+      loading: () => SizedBox(
+        height: CluvoTheme.scaledMinHeight(context, 34),
+        child: const CategoryChipsSkeleton(),
+      ),
       error: (_, _) => const SizedBox.shrink(),
     );
   }
@@ -353,31 +324,52 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
                 else
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                    sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: isDesktop ? 3 : 2,
-                        mainAxisSpacing: 16,
-                        crossAxisSpacing: 14,
-                        childAspectRatio: 0.66,
-                      ),
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final event = items[index];
-                        return EventGridCard(
-                          event: event,
-                          showCommunity: true,
-                          // Distance is shown only while a distance sort is
-                          // active, so the badge never appears for other
-                          // filters or on other screens.
-                          distanceKm: distanceActive
-                              ? eventDistanceKm(
-                                  event,
-                                  locState.gpsLat,
-                                  locState.gpsLng,
-                                )
-                              : null,
-                          onTap: () => context.push('/events/${event.id}'),
+                    sliver: SliverLayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = CluvoTheme.gridColumns(
+                          constraints.crossAxisExtent,
                         );
-                      }, childCount: items.length),
+                        const crossGap = 14.0;
+                        final cellWidth =
+                            (constraints.crossAxisExtent -
+                                crossGap * (columns - 1)) /
+                            columns;
+                        return SliverGrid(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 16,
+                                crossAxisSpacing: crossGap,
+                                // Grows with text scale so the card's text
+                                // block never overflows the cell.
+                                mainAxisExtent: EventGridCard.gridExtent(
+                                  context,
+                                  cellWidth,
+                                ),
+                              ),
+                          delegate: SliverChildBuilderDelegate((
+                            context,
+                            index,
+                          ) {
+                            final event = items[index];
+                            return EventGridCard(
+                              event: event,
+                              showCommunity: true,
+                              // Distance is shown only while a distance sort is
+                              // active, so the badge never appears for other
+                              // filters or on other screens.
+                              distanceKm: distanceActive
+                                  ? eventDistanceKm(
+                                      event,
+                                      locState.gpsLat,
+                                      locState.gpsLng,
+                                    )
+                                  : null,
+                              onTap: () => context.push('/events/${event.id}'),
+                            );
+                          }, childCount: items.length),
+                        );
+                      },
                     ),
                   ),
                 if (state.hasMore)
@@ -650,6 +642,7 @@ class _FilterSheet extends ConsumerWidget {
                   Text(
                     'Filters',
                     style: CluvoTheme.heading(
+                      context: context,
                       fontSize: 20,
                       letterSpacing: -0.4,
                     ),

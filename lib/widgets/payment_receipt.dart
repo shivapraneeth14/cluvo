@@ -135,6 +135,7 @@ class PaymentReceipt extends StatelessWidget {
               Text(
                 formatRupees(headlineAmount),
                 style: CluvoTheme.heading(
+                  context: context,
                   fontSize: 34,
                   height: 1.1,
                   letterSpacing: -0.8,
@@ -178,7 +179,7 @@ class PaymentReceipt extends StatelessWidget {
               children: [
                 Text(
                   'Activity',
-                  style: CluvoTheme.heading(fontSize: 17, letterSpacing: -0.3),
+                  style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
                 ),
                 const SizedBox(height: 14),
                 _activity(context),

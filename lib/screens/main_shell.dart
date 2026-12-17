@@ -155,7 +155,7 @@ class _BottomNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
+          height: CluvoTheme.scaledMinHeight(context, 62),
           child: Row(
             children: [
               for (var i = 0; i < _navItems.length; i++)
@@ -210,15 +210,22 @@ class _BottomNavItem extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: CluvoTheme.body(
-              fontSize: 10.5,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: color,
-              height: 1.2,
+          // Shrink-to-fit instead of truncating: on narrow phones (or large
+          // text) "Communities" would otherwise become "Commu...".
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.label,
+                maxLines: 1,
+                style: CluvoTheme.body(
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: color,
+                  height: 1.2,
+                ),
+              ),
             ),
           ),
         ],
@@ -366,6 +373,7 @@ class _DeletionGraceDialog extends StatelessWidget {
                     'Your account is scheduled for deletion',
                     textAlign: TextAlign.center,
                     style: CluvoTheme.heading(
+                      context: context,
                       fontSize: 24,
                       height: 1.2,
                       letterSpacing: -0.6,

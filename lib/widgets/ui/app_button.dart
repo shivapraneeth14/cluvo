@@ -180,7 +180,7 @@ class AppMiniButton extends StatelessWidget {
         onTap: onPressed,
         borderRadius: radius,
         child: Container(
-          height: 34,
+          height: CluvoTheme.scaledMinHeight(context, 34),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(

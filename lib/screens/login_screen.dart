@@ -175,6 +175,7 @@ class _LoginHero extends StatelessWidget {
                     Text(
                       'Good plans\nstart here.',
                       style: CluvoTheme.heading(
+                        context: context,
                         fontSize: 44,
                         color: CluvoTheme.white,
                         height: 1.12,
@@ -225,6 +226,7 @@ class _LoginForm extends StatelessWidget {
         Text(
           'Welcome back',
           style: CluvoTheme.heading(
+            context: context,
             fontSize: 36,
             height: 1.15,
             letterSpacing: -1,

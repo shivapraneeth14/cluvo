@@ -124,9 +124,12 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
                         event.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 22,
+                          fontSize: CluvoTheme.responsiveHeadingSize(
+                            context,
+                            22,
+                          ),
                           height: 1.15,
                           fontWeight: FontWeight.w800,
                           shadows: [

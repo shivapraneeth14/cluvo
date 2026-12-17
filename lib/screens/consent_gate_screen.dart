@@ -7,6 +7,7 @@ import '../providers/consent_provider.dart';
 import '../theme.dart';
 import '../widgets/legal_dialog.dart';
 import '../widgets/ui/app_button.dart';
+import '../widgets/ui/page_header.dart';
 
 class ConsentGateScreen extends ConsumerStatefulWidget {
   const ConsentGateScreen({super.key});
@@ -64,6 +65,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                         Text(
                           'Before you start',
                           style: CluvoTheme.heading(
+                            context: context,
                             fontSize: 24,
                             height: 1.2,
                             letterSpacing: -0.6,
@@ -192,52 +194,7 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: CluvoTheme.appBarHeight,
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          _CircleIcon(icon: Icons.arrow_back_ios_new_rounded, onTap: onBack),
-          Expanded(
-            child: Center(
-              child: Text(
-                'Terms & privacy',
-                style: CluvoTheme.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: CluvoTheme.ink,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 52),
-        ],
-      ),
-    );
-  }
-}
-
-class _CircleIcon extends StatelessWidget {
-  const _CircleIcon({required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: CluvoTheme.white,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, size: 16, color: CluvoTheme.ink),
-        ),
-      ),
-    );
+    return PageHeader(title: 'Terms & privacy', onBack: onBack);
   }
 }
 

@@ -29,6 +29,7 @@ import '../utils/external_links.dart';
 import '../theme.dart';
 import '../providers/wishlist_provider.dart';
 import '../widgets/ui/heart_button.dart';
+import '../widgets/ui/page_header.dart';
 import '../widgets/chigzo_logo.dart';
 import '../config.dart';
 import '../supabase_client.dart';
@@ -596,6 +597,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.heading(
+                    context: context,
                     fontSize: 26,
                     height: 1.12,
                     letterSpacing: -0.6,
@@ -678,6 +680,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       child: Text(
         initials.isEmpty ? 'C' : initials,
         style: CluvoTheme.heading(
+          context: context,
           fontSize: 24,
           color: CluvoTheme.white,
           letterSpacing: 0.4,
@@ -693,6 +696,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       child: Text(
         name.isNotEmpty ? name[0].toUpperCase() : 'C',
         style: CluvoTheme.heading(
+          context: context,
           fontSize: 96,
           color: CluvoTheme.white.withValues(alpha: 0.85),
         ),
@@ -791,7 +795,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         children: [
           Text(
             'About',
-            style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
+            style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
           ),
           const SizedBox(height: 10),
           Text(
@@ -882,7 +886,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       children: [
         Text(
           'Tags',
-          style: CluvoTheme.heading(fontSize: 18, letterSpacing: -0.3),
+          style: CluvoTheme.heading(context: context, fontSize: 18, letterSpacing: -0.3),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -923,7 +927,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       children: [
         Text(
           'Community guidelines',
-          style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
+          style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
         ),
         const SizedBox(height: 10),
         for (final line in lines)
@@ -1215,20 +1219,28 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       return _EmptyState(icon: Icons.event_busy_outlined, message: message);
     }
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: filtered.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 14,
-        childAspectRatio: 0.72,
-      ),
-      itemBuilder: (_, i) => EventGridCard(
-        event: filtered[i],
-        onTap: () => context.push('/events/${filtered[i].id}'),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const crossGap = 14.0;
+        final columns = CluvoTheme.gridColumns(constraints.maxWidth);
+        final cellWidth =
+            (constraints.maxWidth - crossGap * (columns - 1)) / columns;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: filtered.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: crossGap,
+            mainAxisExtent: EventGridCard.gridExtent(context, cellWidth),
+          ),
+          itemBuilder: (_, i) => EventGridCard(
+            event: filtered[i],
+            onTap: () => context.push('/events/${filtered[i].id}'),
+          ),
+        );
+      },
     );
   }
 
@@ -1236,18 +1248,17 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
   Widget _buildErrorState() {
     return Scaffold(
-      appBar: AppBar(
-        title: const ChigzoLogo(height: 18),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/communities');
-            }
-          },
-        ),
+      appBar: PageHeader.appBar(
+        context: context,
+        titleWidget: const ChigzoLogo(height: 18),
+        backIcon: Icons.arrow_back,
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/communities');
+          }
+        },
       ),
       body: Center(
         child: Padding(
@@ -1512,8 +1523,11 @@ class _JoinPillButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: busy ? null : onTap,
+          // Fixed (scaled) height, never a min-height: the bottom bar offers
+          // up to the full screen height, and the Center inside would expand
+          // the pill to fill it (the "giant Join community pill" bug).
           child: SizedBox(
-            height: 48,
+            height: CluvoTheme.scaledMinHeight(context, 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Center(

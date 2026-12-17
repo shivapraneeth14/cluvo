@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../legal_content.dart';
 import '../theme.dart';
+import '../widgets/ui/page_header.dart';
 
 /// Legal hub (p40): segmented switch between the Terms & Conditions and the
 /// Privacy Policy, rendered in full from the bundled legal content.
@@ -31,50 +32,15 @@ class _LegalPageScreenState extends State<LegalPageScreen> {
         bottom: false,
         child: Column(
           children: [
-            SizedBox(
-              height: CluvoTheme.appBarHeight,
-              child: Row(
-                children: [
-                  const SizedBox(width: 12),
-                  Material(
-                    color: CluvoTheme.white,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/profile');
-                        }
-                      },
-                      child: const SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: 16,
-                          color: CluvoTheme.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        'Legal',
-                        style: CluvoTheme.body(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: CluvoTheme.ink,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 52),
-                ],
-              ),
+            PageHeader(
+              title: 'Legal',
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/profile');
+                }
+              },
             ),
             Expanded(
               child: Center(
@@ -92,6 +58,7 @@ class _LegalPageScreenState extends State<LegalPageScreen> {
                       Text(
                         doc.title,
                         style: CluvoTheme.heading(
+                          context: context,
                           fontSize: 28,
                           height: 1.12,
                           letterSpacing: -0.7,
@@ -169,15 +136,17 @@ class _LegalSegmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0xFFEFEAE2),
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
+      // Explicit inner height so the active white pill fills the segment.
+      child: SizedBox(
+        height: CluvoTheme.scaledMinHeight(context, 40),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -207,7 +176,8 @@ class _LegalSegmented extends StatelessWidget {
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

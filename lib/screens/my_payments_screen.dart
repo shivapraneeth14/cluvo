@@ -268,6 +268,7 @@ class _SummaryCard extends StatelessWidget {
             '${payments.length} '
             '${payments.length == 1 ? 'payment' : 'payments'}',
             style: CluvoTheme.heading(
+              context: context,
               fontSize: 24,
               color: CluvoTheme.white,
               height: 1.1,

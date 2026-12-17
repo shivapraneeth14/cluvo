@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'ui/page_header.dart';
 
 /// Common layout for full-bleed list pages (My Communities / Registrations /
 /// Payments / Wishlist): a cream page with a circular back control, a centred
@@ -48,46 +49,10 @@ class ListPageScaffold extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: Column(
               children: [
-                SizedBox(
-                  height: CluvoTheme.appBarHeight,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 12),
-                      Material(
-                        color: CluvoTheme.white,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: const SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Icon(
-                              Icons.arrow_back,
-                              size: 18,
-                              color: CluvoTheme.ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: CluvoTheme.body(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: CluvoTheme.ink,
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 52),
-                    ],
-                  ),
+                PageHeader(
+                  title: title,
+                  backIcon: Icons.arrow_back,
+                  onBack: () => Navigator.of(context).maybePop(),
                 ),
                 Expanded(
                   child: onRefresh != null

@@ -77,6 +77,10 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
     final async = ref.watch(myRegistrationsProvider);
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 760;
+    final titleSize = CluvoTheme.responsiveHeadingSize(
+      context,
+      wide ? 46 : 36,
+    );
 
     return Scaffold(
       backgroundColor: _page,
@@ -134,14 +138,14 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                             text: '.',
                             style: TextStyle(
                               color: _pink,
-                              fontSize: wide ? 46 : 36,
+                              fontSize: titleSize,
                             ),
                           ),
                         ],
                       ),
                       style: TextStyle(
                         fontFamily: CluvoTheme.bodyFamily,
-                        fontSize: wide ? 46 : 36,
+                        fontSize: titleSize,
                         fontWeight: FontWeight.w700,
                         height: 1.12,
                         letterSpacing: -2.0,
@@ -426,8 +430,10 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _tab = tab),
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        constraints: BoxConstraints(
+          minHeight: CluvoTheme.scaledMinHeight(context, 34),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: active ? _ink : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
@@ -704,27 +710,30 @@ class _TicketRow extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    // Badge + price live under the title instead of in a
+                    // fixed right-hand column, which used to leave ~33 px for
+                    // the event title at 320 dp once the badge was wide.
+                    Row(
+                      children: [
+                        Flexible(child: _ListBadge(badge)),
+                        const SizedBox(width: 8),
+                        Text(
+                          priceText,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontFamily: CluvoTheme.bodyFamily,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _ListBadge(badge),
-                  const SizedBox(height: 6),
-                  Text(
-                    priceText,
-                    style: const TextStyle(
-                      fontFamily: CluvoTheme.bodyFamily,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               const Icon(
                 Icons.chevron_right,
                 size: 19,
@@ -758,9 +767,11 @@ class _ListBadge extends StatelessWidget {
       ),
       child: Text(
         badge.label.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: CluvoTheme.bodyFamily,
-          fontSize: 9,
+          fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.45,
           height: 1.3,
