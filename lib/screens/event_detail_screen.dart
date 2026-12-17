@@ -26,6 +26,7 @@ import '../legal_content.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_chip.dart';
 import '../widgets/ui/heart_button.dart';
+import '../widgets/ui/page_header.dart';
 import '../widgets/ui/status_pill.dart';
 
 class EventDetailScreen extends StatefulWidget {
@@ -1042,12 +1043,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (_error != null || _event == null) {
       return Scaffold(
         backgroundColor: context.cluvoBackground,
-        appBar: AppBar(
-          title: const ChigzoLogo(height: 18),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: _goBack,
-          ),
+        appBar: PageHeader.appBar(
+          context: context,
+          titleWidget: const ChigzoLogo(height: 18),
+          backIcon: Icons.arrow_back_rounded,
+          onBack: _goBack,
         ),
         body: Center(
           child: Padding(
@@ -1511,6 +1511,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             Text(
               e['title'] as String? ?? '',
               style: CluvoTheme.heading(
+                context: context,
                 fontSize: 28,
                 height: 1.12,
                 letterSpacing: -0.7,
@@ -1923,6 +1924,71 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     return platformFeeTotal(ticketPaise, commissionPercent);
   }
 
+  static const _refundPolicyText =
+      'Cancel more than 24 hours before the event starts for a refund. '
+      'Ticket refunds exclude the non-refundable platform fee. If the '
+      'organizer cancels, you receive the ticket price only.';
+
+  void _showRefundPolicy() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: CluvoTheme.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Refund policy',
+                style: CluvoTheme.heading(
+                  context: ctx,
+                  fontSize: 18,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _refundPolicyText,
+                style: CluvoTheme.body(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: CluvoTheme.ink,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: TextButton.styleFrom(
+                    backgroundColor: CluvoTheme.ink,
+                    foregroundColor: CluvoTheme.white,
+                    minimumSize: const Size.fromHeight(46),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(
+                      fontFamily: CluvoTheme.bodyFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('Got it'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Compact one/two-line notice; the full policy opens in a bottom sheet so
+  // the sticky bottom bar does not eat half the screen on small phones.
   Widget _buildRefundDisclosure() {
     return Container(
       width: double.infinity,
@@ -1945,13 +2011,34 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Cancel more than 24 hours before the event starts for a refund. '
-              'Ticket refunds exclude the non-refundable platform fee. If the '
-              'organizer cancels, you receive the ticket price only.',
+              'Refunds exclude the non-refundable platform fee.',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
                 fontSize: 12,
                 height: 1.45,
                 color: CluvoTheme.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _showRefundPolicy,
+            behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label: 'Refund policy details',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: Text(
+                  'Details',
+                  style: CluvoTheme.body(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: CluvoTheme.accent,
+                    height: 1.45,
+                  ),
+                ),
               ),
             ),
           ),
@@ -2185,17 +2272,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          price > 0 ? 'From' : 'Entry',
-          style: CluvoTheme.body(
-            fontSize: 11.5,
-            color: CluvoTheme.muted,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
           price > 0 ? formatRupees(price) : 'Free',
-          style: CluvoTheme.heading(fontSize: 24, height: 1.1),
+          style: CluvoTheme.heading(context: context, fontSize: 24, height: 1.1),
         ),
       ],
     );
@@ -2393,6 +2471,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       child: Text(
         title.isNotEmpty ? title[0].toUpperCase() : 'E',
         style: CluvoTheme.heading(
+          context: context,
           color: CluvoTheme.white.withValues(alpha: 0.85),
           fontSize: 72,
         ),
@@ -2430,21 +2509,23 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Share the available width instead of three fixed 90 px chips
+              // (3 × 98 px overflowed a 320 dp screen by 6 px).
               Row(
-                children: List.generate(
-                  3,
-                  (i) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Container(
-                      height: 36,
-                      width: 90,
-                      decoration: BoxDecoration(
-                        color: context.cluvoChipFill,
-                        borderRadius: BorderRadius.circular(22),
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        height: CluvoTheme.scaledMinHeight(context, 36),
+                        decoration: BoxDecoration(
+                          color: context.cluvoChipFill,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  ],
+                ],
               ),
               const SizedBox(height: 20),
               Container(
@@ -2456,12 +2537,18 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              Container(
-                height: 14,
-                width: 240,
-                decoration: BoxDecoration(
-                  color: context.cluvoChipFill,
-                  borderRadius: BorderRadius.circular(4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: Container(
+                    height: 14,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: context.cluvoChipFill,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -2510,8 +2597,14 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         ),
       );
     }
-    return SizedBox(
-      height: 400,
+    // Give the composer room on tall screens without letting a fixed 400 px
+    // box run off the bottom on short / large-font devices.
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: 320,
+        maxHeight: maxHeight < 320 ? 320 : maxHeight,
+      ),
       child: EventDiscussion(
         eventId: widget.id,
         communityId: _event?['community_id'] as String?,
@@ -2773,6 +2866,7 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
             Text(
               'Book your ticket',
               style: CluvoTheme.heading(
+                context: context,
                 fontSize: 26,
                 letterSpacing: -0.6,
                 height: 1.1,
@@ -3174,8 +3268,11 @@ class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
                       const SizedBox(height: 2),
                       Text(
                         formatRupees(expectedRefund),
-                        style: const TextStyle(
-                          fontSize: 20,
+                        style: TextStyle(
+                          fontSize: CluvoTheme.responsiveHeadingSize(
+                            context,
+                            20,
+                          ),
                           fontWeight: FontWeight.w800,
                           color: CluvoTheme.primary,
                         ),

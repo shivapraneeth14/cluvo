@@ -48,23 +48,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _openLocation() => context.push('/location');
 
+  /// Sideways-scrolling strip used by "Popular nearby" and "Find your circle".
+  Widget _horizontalStrip({
+    required double gap,
+    required List<Widget> children,
+  }) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      // IntrinsicHeight + stretch makes every card in the strip the same
+      // height (the tallest card), even when one has a 1-line title or no
+      // description and another has a wrapped one.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) SizedBox(width: gap),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.sizeOf(context);
     final isDesktop = media.width >= _desktopBreakpoint;
+    // Tablets / landscape phones (600–1023 dp) get a centered column instead
+    // of full-bleed stretched carousels; desktop keeps its wider layout.
+    final isTablet =
+        !isDesktop && media.width >= CluvoTheme.tabletBreakpoint;
+    final maxContentWidth = isDesktop
+        ? _maxContentWidth
+        : (isTablet ? 900.0 : double.infinity);
 
-    final pagePadding = isDesktop ? 32.0 : CluvoTheme.screenPadding;
-    final contentWidth = math.min(media.width, _maxContentWidth);
+    final pagePadding = isDesktop
+        ? 32.0
+        : (isTablet ? 24.0 : CluvoTheme.screenPadding);
+    final contentWidth = math.min(media.width, maxContentWidth);
     final innerWidth = contentWidth - pagePadding * 2;
 
     const gap = 12.0;
-    final eventColumns = isDesktop ? 4 : 2;
-    final eventCardWidth =
-        (innerWidth - gap * (eventColumns - 1)) / eventColumns;
-
-    final communityColumns = isDesktop ? 2 : 1;
-    final communityCardWidth =
-        (innerWidth - gap * (communityColumns - 1)) / communityColumns;
+    // Horizontal carousels: cards are narrower than the viewport so the next
+    // card peeks in and hints that the strip scrolls sideways.
+    final eventCardWidth = math.min(innerWidth * 0.72, 240.0).clamp(
+      180.0,
+      240.0,
+    );
+    final communityCardWidth = math.min(innerWidth * 0.88, 340.0).clamp(
+      220.0,
+      340.0,
+    );
 
     final events = ref.watch(eventsProvider);
     final communities = ref.watch(communitiesProvider);
@@ -76,8 +113,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ? 'Locating…'
         : (locState.city ?? 'Near you');
 
-    final featuredEvents = events.items.take(4).toList();
-    final circle = communities.items.take(communityColumns).toList();
+    // The first page already holds 20 items; show up to 10 in each strip and
+    // let "See all" / "All communities" cover the rest.
+    final featuredEvents = events.items.take(10).toList();
+    final circle = communities.items.take(10).toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -90,7 +129,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onRefresh: _refresh,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                constraints: BoxConstraints(maxWidth: maxContentWidth),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(
@@ -105,6 +144,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     Text(
                       'Good plans start here.',
                       style: CluvoTheme.heading(
+                        context: context,
                         fontSize: isDesktop ? 40 : 30,
                         height: 1.1,
                         letterSpacing: isDesktop ? -1.2 : -0.9,
@@ -137,14 +177,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     if (events.loading && events.items.isEmpty)
-                      Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
+                      _horizontalStrip(
+                        gap: gap,
                         children: [
-                          for (var i = 0; i < eventColumns; i++)
+                          for (var i = 0; i < 3; i++)
                             SizedBox(
                               width: eventCardWidth,
-                              child: _CardSkeleton(),
+                              child: const _CardSkeleton(height: 272),
                             ),
                         ],
                       )
@@ -160,9 +199,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       )
                     else
-                      Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
+                      _horizontalStrip(
+                        gap: gap,
                         children: [
                           for (final event in featuredEvents)
                             HomeEventCard(event: event, width: eventCardWidth),
@@ -177,9 +215,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     if (communities.loading && communities.items.isEmpty)
-                      SizedBox(
-                        width: communityCardWidth,
-                        child: _CardSkeleton(height: 112),
+                      _horizontalStrip(
+                        gap: gap,
+                        children: [
+                          SizedBox(
+                            width: communityCardWidth,
+                            child: const _CardSkeleton(height: 128),
+                          ),
+                        ],
                       )
                     else if (circle.isEmpty)
                       Padding(
@@ -193,9 +236,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       )
                     else
-                      Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
+                      _horizontalStrip(
+                        gap: gap,
                         children: [
                           for (final community in circle)
                             HomeCommunityCard(

@@ -290,6 +290,10 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   Widget _intro() {
+    final titleSize = CluvoTheme.responsiveHeadingSize(
+      context,
+      MediaQuery.sizeOf(context).width >= 1024 ? 46 : 36,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -301,14 +305,14 @@ class _TicketScreenState extends State<TicketScreen> {
                 text: '.',
                 style: TextStyle(
                   color: _pink,
-                  fontSize: MediaQuery.sizeOf(context).width >= 1024 ? 46 : 36,
+                  fontSize: titleSize,
                 ),
               ),
             ],
           ),
           style: TextStyle(
             fontFamily: CluvoTheme.bodyFamily,
-            fontSize: MediaQuery.sizeOf(context).width >= 1024 ? 46 : 36,
+            fontSize: titleSize,
             fontWeight: FontWeight.w700,
             height: 1.12,
             letterSpacing: -2.0,
@@ -792,7 +796,7 @@ class _TicketBadge extends StatelessWidget {
         badge.label.toUpperCase(),
         style: TextStyle(
           fontFamily: CluvoTheme.bodyFamily,
-          fontSize: 9,
+          fontSize: 10,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.45,
           height: 1.3,

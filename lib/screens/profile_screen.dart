@@ -115,6 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Text(
                         'Account & settings',
                         style: CluvoTheme.heading(
+                          context: context,
                           fontSize: 20,
                           letterSpacing: -0.4,
                         ),
@@ -160,6 +161,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         Text(
           'Profile',
           style: CluvoTheme.heading(
+            context: context,
             fontSize: isDesktop ? 36 : 30,
             height: 1.1,
             letterSpacing: -0.9,
@@ -214,6 +216,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   errorWidget: (_, _, _) => Text(
                     initials,
                     style: CluvoTheme.heading(
+                      context: context,
                       fontSize: 26,
                       color: CluvoTheme.plum,
                       letterSpacing: 0.4,
@@ -223,6 +226,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               : Text(
                   initials,
                   style: CluvoTheme.heading(
+                    context: context,
                     fontSize: 26,
                     color: CluvoTheme.plum,
                     letterSpacing: 0.4,
@@ -239,6 +243,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: CluvoTheme.heading(
+                  context: context,
                   fontSize: 22,
                   height: 1.15,
                   letterSpacing: -0.4,
@@ -292,9 +297,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/edit-profile'),
-        child: const SizedBox(
-          height: 50,
-          child: Center(
+        child: SizedBox(
+          height: CluvoTheme.scaledMinHeight(context, 50),
+          child: const Center(
             child: Text(
               'Edit profile',
               style: TextStyle(
@@ -342,7 +347,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       children: [
         Text(
           count,
-          style: CluvoTheme.heading(fontSize: 24, letterSpacing: -0.5),
+          style: CluvoTheme.heading(context: context, fontSize: 24, letterSpacing: -0.5),
         ),
         const SizedBox(height: 2),
         Text(
@@ -367,7 +372,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       const SizedBox(height: 26),
       Text(
         'Your communities',
-        style: CluvoTheme.heading(fontSize: 20, letterSpacing: -0.4),
+        style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
       ),
       const SizedBox(height: 12),
       SizedBox(
@@ -556,7 +561,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Account not deleted',
-          style: CluvoTheme.heading(fontSize: 18),
+          style: CluvoTheme.heading(context: context, fontSize: 18),
         ),
         content: Text(
           message,
@@ -605,9 +610,9 @@ class _CommunityTile extends StatelessWidget {
                         fit: BoxFit.cover,
                         placeholder: (_, _) =>
                             const ColoredBox(color: CluvoTheme.lilac),
-                        errorWidget: (_, _, _) => _fallback(),
+                        errorWidget: (_, _, _) => _fallback(context),
                       )
-                    : _fallback(),
+                    : _fallback(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -628,13 +633,17 @@ class _CommunityTile extends StatelessWidget {
     );
   }
 
-  Widget _fallback() {
+  Widget _fallback(BuildContext context) {
     return ColoredBox(
       color: CluvoTheme.lilac,
       child: Center(
         child: Text(
           community.name.isNotEmpty ? community.name[0].toUpperCase() : 'C',
-          style: CluvoTheme.heading(fontSize: 24, color: CluvoTheme.plum),
+          style: CluvoTheme.heading(
+            context: context,
+            fontSize: 24,
+            color: CluvoTheme.plum,
+          ),
         ),
       ),
     );
@@ -855,6 +864,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
               Text(
                 'Delete account',
                 style: CluvoTheme.heading(
+                  context: context,
                   fontSize: 28,
                   height: 1.1,
                   letterSpacing: -0.7,

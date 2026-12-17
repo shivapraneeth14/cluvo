@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme.dart';
 import 'event_card.dart';
+import 'event_grid_card.dart';
 
 /// Placeholder shapes that mirror the real card layout. Deliberately contain
 /// no text or imagery so no fabricated content is ever shown while loading.
@@ -199,49 +200,66 @@ class EventGridSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: count,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 14,
-        childAspectRatio: 0.72,
-      ),
-      itemBuilder: (_, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: context.cluvoChipFill,
-                borderRadius: BorderRadius.circular(16),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const crossGap = 14.0;
+        const horizontalPadding = 16.0;
+        final usableWidth = constraints.maxWidth - horizontalPadding * 2;
+        final columns = CluvoTheme.gridColumns(usableWidth);
+        final cellWidth =
+            (usableWidth - crossGap * (columns - 1)) / columns;
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(
+            horizontalPadding,
+            16,
+            horizontalPadding,
+            24,
+          ),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: count,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: crossGap,
+            // Mirrors EventGridCard so the placeholder → content swap does
+            // not change row heights.
+            mainAxisExtent: EventGridCard.gridExtent(context, cellWidth),
+          ),
+          itemBuilder: (_, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: context.cluvoChipFill,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              Container(
+                height: 12,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: context.cluvoChipFill,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                height: 12,
+                width: 90,
+                decoration: BoxDecoration(
+                  color: context.cluvoChipFill,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Container(
-            height: 12,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            height: 12,
-            width: 90,
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

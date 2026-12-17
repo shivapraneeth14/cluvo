@@ -10,6 +10,7 @@ import '../providers/profile_provider.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
 import '../services/cloudinary.dart';
+import '../widgets/ui/page_header.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -446,59 +447,23 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Widget _topBar() {
-    return SizedBox(
-      height: CluvoTheme.appBarHeight,
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          Material(
-            color: CluvoTheme.white,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _handleBack,
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back,
-                  size: 18,
-                  color: CluvoTheme.ink,
-                ),
-              ),
-            ),
+    return PageHeader(
+      title: 'Edit profile',
+      backIcon: Icons.arrow_back,
+      onBack: _handleBack,
+      trailing: TextButton(
+        onPressed: _saving ? null : _save,
+        style: TextButton.styleFrom(
+          foregroundColor: CluvoTheme.accent,
+          disabledForegroundColor: CluvoTheme.muted,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          textStyle: const TextStyle(
+            fontFamily: CluvoTheme.bodyFamily,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
           ),
-          Expanded(
-            child: Center(
-              child: Text(
-                'Edit profile',
-                style: CluvoTheme.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: CluvoTheme.ink,
-                  height: 1.2,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 52,
-            child: TextButton(
-              onPressed: _saving ? null : _save,
-              style: TextButton.styleFrom(
-                foregroundColor: CluvoTheme.accent,
-                disabledForegroundColor: CluvoTheme.muted,
-                padding: EdgeInsets.zero,
-                textStyle: const TextStyle(
-                  fontFamily: CluvoTheme.bodyFamily,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: const Text('Save'),
-            ),
-          ),
-        ],
+        ),
+        child: const Text('Save'),
       ),
     );
   }
@@ -534,6 +499,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 : Text(
                     initial,
                     style: CluvoTheme.heading(
+                      context: context,
                       fontSize: 38,
                       color: CluvoTheme.plum,
                       letterSpacing: 0.5,

@@ -67,7 +67,11 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     final media = MediaQuery.sizeOf(context);
     final isDesktop = media.width >= _desktopBreakpoint;
     final contentWidth = math.min(media.width, _maxContentWidth) - 40;
-    final cardWidth = isDesktop ? (contentWidth - 12) / 2 : contentWidth;
+    // Phones: 1 column; tablets / landscape (>= 600): 2; wide (>= 900): 3.
+    final columns = media.width >= CluvoTheme.wideBreakpoint
+        ? 3
+        : (media.width >= CluvoTheme.tabletBreakpoint ? 2 : 1);
+    final cardWidth = (contentWidth - 12 * (columns - 1)) / columns;
 
     final state = ref.watch(communitiesProvider);
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
@@ -92,6 +96,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
               Text(
                 'Communities',
                 style: CluvoTheme.heading(
+                  context: context,
                   fontSize: isDesktop ? 36 : 30,
                   height: 1.1,
                   letterSpacing: -0.9,

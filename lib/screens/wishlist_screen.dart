@@ -110,6 +110,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                           Text(
                             'Wishlist',
                             style: CluvoTheme.heading(
+                              context: context,
                               fontSize: MediaQuery.sizeOf(context).width >= 1024
                                   ? 36
                                   : 30,
@@ -156,17 +157,20 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
 
   Widget _segmented(int eventCount, int communityCount) {
     return Container(
-      height: 48,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0xFFEFEAE2),
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
-      child: Row(
-        children: [
-          _segment('Events · $eventCount', wishlistEvent),
-          _segment('Communities · $communityCount', wishlistCommunity),
-        ],
+      // Explicit inner height so the active white pill fills the segment.
+      child: SizedBox(
+        height: CluvoTheme.scaledMinHeight(context, 40),
+        child: Row(
+          children: [
+            _segment('Events · $eventCount', wishlistEvent),
+            _segment('Communities · $communityCount', wishlistCommunity),
+          ],
+        ),
       ),
     );
   }
@@ -352,9 +356,9 @@ class _WishEventCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             placeholder: (_, _) =>
                                 const ColoredBox(color: CluvoTheme.lilac),
-                            errorWidget: (_, _, _) => _fallback(event.title),
+                            errorWidget: (_, _, _) => _fallback(context, event.title),
                           )
-                        : _fallback(event.title),
+                        : _fallback(context, event.title),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -402,7 +406,7 @@ class _WishEventCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         event.price > 0
-                            ? 'From ${formatRupees(event.price)}'
+                            ? formatRupees(event.price)
                             : 'Free',
                         style: CluvoTheme.body(
                           fontSize: 12.5,
@@ -432,13 +436,17 @@ class _WishEventCard extends StatelessWidget {
     );
   }
 
-  Widget _fallback(String title) {
+  Widget _fallback(BuildContext context, String title) {
     return ColoredBox(
       color: CluvoTheme.lilac,
       child: Center(
         child: Text(
           title.isNotEmpty ? title[0].toUpperCase() : 'E',
-          style: CluvoTheme.heading(fontSize: 26, color: CluvoTheme.plum),
+          style: CluvoTheme.heading(
+            context: context,
+            fontSize: 26,
+            color: CluvoTheme.plum,
+          ),
         ),
       ),
     );

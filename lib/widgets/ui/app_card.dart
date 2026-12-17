@@ -71,31 +71,55 @@ class AppSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: CluvoTheme.heading(fontSize: fontSize, letterSpacing: -0.3),
-            ),
-          ),
-          if (actionLabel != null)
-            GestureDetector(
-              onTap: onAction,
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The action may use up to 40% of the row (ellipsized past that),
+          // so it can never steal the title's whole line and overflow the
+          // right edge at large font scales.
+          final actionMax = constraints.maxWidth * 0.4;
+          return Row(
+            children: [
+              Expanded(
                 child: Text(
-                  actionLabel!,
-                  style: CluvoTheme.body(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: CluvoTheme.accent,
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: CluvoTheme.heading(
+                    context: context,
+                    fontSize: fontSize,
+                    letterSpacing: -0.3,
                   ),
                 ),
               ),
-            ),
-        ],
+              if (actionLabel != null) ...[
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: actionMax),
+                  child: GestureDetector(
+                    onTap: onAction,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        actionLabel!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

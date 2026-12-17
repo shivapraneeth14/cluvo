@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,6 +23,12 @@ class CommunityListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final description = community.description?.trim() ?? '';
     final category = community.category?.trim() ?? '';
+    final city = community.city?.trim() ?? '';
+    // Always two reserved lines (space placeholder when empty) so cards
+    // without a description do not collapse shorter than their neighbours.
+    final blurb = description.isNotEmpty
+        ? description
+        : (city.isNotEmpty ? city : ' ');
 
     return Material(
       color: CluvoTheme.white,
@@ -44,33 +52,53 @@ class CommunityListCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            community.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: CluvoTheme.body(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w600,
-                              color: CluvoTheme.ink,
-                              height: 1.3,
+                    // Reserve two title lines (and at least the 32 px heart
+                    // height) so every card starts from the same baseline and
+                    // long names stay readable on narrow screens / large text.
+                    SizedBox(
+                      height: math.max(
+                        32.0,
+                        CluvoTheme.lineBoxHeight(
+                          context,
+                          16.5,
+                          1.3,
+                          lines: 2,
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              community.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: CluvoTheme.body(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w600,
+                                color: CluvoTheme.ink,
+                                height: 1.3,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        AppHeartButton(
-                          type: wishlistCommunity,
-                          id: community.id,
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          AppHeartButton(
+                            type: wishlistCommunity,
+                            id: community.id,
+                          ),
+                        ],
+                      ),
                     ),
-                    if (description.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: CluvoTheme.lineBoxHeight(
+                        context,
+                        12.5,
+                        1.45,
+                        lines: 2,
+                      ),
+                      child: Text(
+                        blurb,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
@@ -79,25 +107,56 @@ class CommunityListCard extends StatelessWidget {
                           height: 1.45,
                         ),
                       ),
-                    ],
+                    ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (category.isNotEmpty) ...[
-                          Flexible(child: AppTag(label: category)),
-                          const SizedBox(width: 8),
-                        ],
-                        Text(
-                          '${formatMemberCount(community.memberCount)} members',
-                          style: CluvoTheme.body(
-                            fontSize: 11.5,
-                            color: CluvoTheme.muted,
-                            height: 1.3,
+                    // Fixed two-row footer: category + member count on row 1
+                    // (both ellipsize instead of wrapping), Join on row 2.
+                    // That keeps every card the same height regardless of a
+                    // long category name.
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        // At large text give the member count a bit more of
+                        // the row so "1 member" stays whole.
+                        final tagFraction =
+                            CluvoTheme.effectiveTextScale(context) > 1.15
+                            ? 0.42
+                            : 0.55;
+                        final tagMax = (constraints.maxWidth * tagFraction)
+                            .clamp(0.0, 120.0);
+                        // Fixed row height (tag line + its 6 px vertical
+                        // padding) so a card without a category keeps the
+                        // same footer height as one that has a tag.
+                        return SizedBox(
+                          height:
+                              CluvoTheme.lineBoxHeight(context, 10.5, 1.3) + 6,
+                          child: Row(
+                            children: [
+                              if (category.isNotEmpty) ...[
+                                AppTag(label: category, maxWidth: tagMax),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  '${formatMemberCount(community.memberCount)} '
+                                  '${community.memberCount == 1 ? 'member' : 'members'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CluvoTheme.body(
+                                    fontSize: 11.5,
+                                    color: CluvoTheme.muted,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        const Spacer(),
-                        CommunityJoinButton(community: community),
-                      ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: CommunityJoinButton(community: community),
                     ),
                   ],
                 ),

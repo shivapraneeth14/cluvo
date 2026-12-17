@@ -26,7 +26,7 @@ class CommunityCategoryChips extends StatelessWidget {
     if (categories.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 34,
+      height: CluvoTheme.scaledMinHeight(context, 34),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: padding,

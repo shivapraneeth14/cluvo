@@ -114,7 +114,7 @@ class _CommunityJoinButtonState extends ConsumerState<CommunityJoinButton> {
 
     return SizedBox(
       width: widget.expanded ? double.infinity : null,
-      height: onImage ? 32 : 34,
+      height: CluvoTheme.scaledMinHeight(context, onImage ? 32 : 34),
       child: Material(
         color: bg,
         borderRadius: radius,
@@ -123,10 +123,15 @@ class _CommunityJoinButtonState extends ConsumerState<CommunityJoinButton> {
           onTap: _busy ? null : () => _toggle(isMember),
           borderRadius: radius,
           hoverColor: Colors.black.withValues(alpha: 0.06),
-          child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: child,
+          // widthFactor keeps the pill compact even when its parent offers a
+          // bounded width (Wrap gives children maxWidth, where an aligned
+          // Container would stretch edge-to-edge).
+          child: Center(
+            widthFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: child,
+            ),
           ),
         ),
       ),

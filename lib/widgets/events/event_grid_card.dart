@@ -29,6 +29,22 @@ class EventGridCard extends StatelessWidget {
     this.distanceKm,
   });
 
+  /// Height for one grid cell of [cellWidth].
+  ///
+  /// Grids use this as `mainAxisExtent` instead of a fixed `childAspectRatio`:
+  /// the image takes the remaining space, while the text block below keeps a
+  /// guaranteed height that scales with the user's font size. A ratio made the
+  /// cell height depend on width only, so the card overflowed at large fonts
+  /// on narrow screens (e.g. 320 dp @ 1.6×).
+  static double gridExtent(BuildContext context, double cellWidth) {
+    // Use the real effective scale (can be < 1.0 on narrow screens at normal
+    // OS font size) so cells shrink along with the smaller text.
+    final s = CluvoTheme.effectiveTextScale(context);
+    // Outer padding 16 + text block padding 16 + gaps 13 + two-line title,
+    // date, venue and price lines (82 * scale) + 2 safety.
+    return cellWidth * 0.72 + 47.0 + 82.0 * s;
+  }
+
   @override
   Widget build(BuildContext context) {
     final lifecycle = event.lifecycle();
@@ -36,9 +52,13 @@ class EventGridCard extends StatelessWidget {
         lifecycle == EventLifecycle.closed ||
         lifecycle == EventLifecycle.cancelled;
     final imageUrl = event.imageUrl;
-    final venue = event.location?.trim().isNotEmpty == true
+    final rawVenue = event.location?.trim().isNotEmpty == true
         ? event.location!.trim()
         : (showCommunity ? (event.communityName ?? '') : '');
+    // Always reserve the venue line so a card without a venue keeps the same
+    // text-block height (and therefore the same image height) as its
+    // neighbours in the same row.
+    final venue = rawVenue.isNotEmpty ? rawVenue : ' ';
 
     return Opacity(
       opacity: dormant ? 0.55 : 1.0,
@@ -66,9 +86,9 @@ class EventGridCard extends StatelessWidget {
                                   placeholder: (_, _) =>
                                       const ColoredBox(color: CluvoTheme.lilac),
                                   errorWidget: (_, _, _) =>
-                                      _fallback(event.title),
+                                      _fallback(context, event.title),
                                 )
-                              : _fallback(event.title),
+                              : _fallback(context, event.title),
                         ),
                       ),
                       Positioned(
@@ -144,20 +164,32 @@ class EventGridCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        event.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CluvoTheme.body(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.28,
-                          color: CluvoTheme.ink,
+                      // Reserve both lines even for a short title, and always
+                      // reserve the venue line, so the image above keeps the
+                      // same height on every card in the row.
+                      SizedBox(
+                        height: CluvoTheme.lineBoxHeight(
+                          context,
+                          14.5,
+                          1.28,
+                          lines: 2,
+                        ),
+                        child: Text(
+                          event.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.28,
+                            color: CluvoTheme.ink,
+                          ),
                         ),
                       ),
-                      if (venue.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: CluvoTheme.lineBoxHeight(context, 11.5, 1.3),
+                        child: Text(
                           venue,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -167,11 +199,11 @@ class EventGridCard extends StatelessWidget {
                             height: 1.3,
                           ),
                         ),
-                      ],
+                      ),
                       const SizedBox(height: 5),
                       Text(
                         event.price > 0
-                            ? 'From ${formatRupees(event.price)}'
+                            ? formatRupees(event.price)
                             : 'Free',
                         style: CluvoTheme.body(
                           fontSize: 12.5,
@@ -191,13 +223,14 @@ class EventGridCard extends StatelessWidget {
     );
   }
 
-  Widget _fallback(String title) {
+  Widget _fallback(BuildContext context, String title) {
     return ColoredBox(
       color: CluvoTheme.lilac,
       child: Center(
         child: Text(
           title.isNotEmpty ? title[0].toUpperCase() : 'E',
           style: CluvoTheme.heading(
+            context: context,
             fontSize: 28,
             color: CluvoTheme.plum,
           ),
