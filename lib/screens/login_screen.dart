@@ -47,9 +47,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (e) {
       setState(() => _googleLoading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Google sign-in failed: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Google sign-in failed: $e')));
     }
   }
 
@@ -68,8 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(authProvider);
-    final isDesktop =
-        MediaQuery.sizeOf(context).width >= _desktopBreakpoint;
+    final isDesktop = MediaQuery.sizeOf(context).width >= _desktopBreakpoint;
 
     final form = _LoginForm(
       error: state.error,
@@ -106,6 +105,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     final height = MediaQuery.sizeOf(context).height;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    const bottomGap = 36.0;
+    const topGap = 28.0;
     return Scaffold(
       backgroundColor: CluvoTheme.paper,
       body: Column(
@@ -115,9 +117,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: const _LoginHero(),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-              child: form,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final available =
+                    constraints.maxHeight - topGap - bottomGap - bottomInset;
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    topGap,
+                    24,
+                    bottomGap + bottomInset,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: available > 0 ? available : 0,
+                    ),
+                    child: IntrinsicHeight(
+                      child: _LoginForm(
+                        error: state.error,
+                        loading: _googleLoading,
+                        onGoogle: _signInWithGoogle,
+                        onTerms: _openTerms,
+                        onPrivacy: _openPrivacy,
+                        fillHeight: true,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -166,10 +193,7 @@ class _LoginHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ChigzoWordmark(
-                    fontSize: 26,
-                    color: CluvoTheme.white,
-                  ),
+                  const ChigzoWordmark(fontSize: 26, color: CluvoTheme.white),
                   const Spacer(),
                   if (desktop) ...[
                     Text(
@@ -210,6 +234,7 @@ class _LoginForm extends StatelessWidget {
     required this.onGoogle,
     required this.onTerms,
     required this.onPrivacy,
+    this.fillHeight = false,
   });
 
   final String? error;
@@ -218,9 +243,14 @@ class _LoginForm extends StatelessWidget {
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
 
+  /// On phones the header stays at the top while the Google button and legal
+  /// line sit near the bottom of the available area (with breathing room,
+  /// not flush to the edge). Desktop keeps the compact centered form.
+  final bool fillHeight;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -246,10 +276,31 @@ class _LoginForm extends StatelessWidget {
           const SizedBox(height: 20),
           _LoginError(message: error!),
         ],
-        const SizedBox(height: 28),
+      ],
+    );
+
+    final actions = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         _GoogleButton(loading: loading, onPressed: onGoogle),
         const SizedBox(height: 20),
         BrandLegalLine(onTerms: onTerms, onPrivacy: onPrivacy),
+      ],
+    );
+
+    if (!fillHeight) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [header, const SizedBox(height: 28), actions],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        header,
+        Padding(padding: const EdgeInsets.only(top: 28), child: actions),
       ],
     );
   }
@@ -296,13 +347,18 @@ class _GoogleButton extends StatelessWidget {
                 else
                   const GoogleLogo(size: 21),
                 const SizedBox(width: 12),
-                Text(
-                  loading ? 'Connecting…' : 'Continue with Google',
-                  style: CluvoTheme.body(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: CluvoTheme.ink,
-                    height: 1.2,
+                Flexible(
+                  child: Text(
+                    loading ? 'Connecting…' : 'Continue with Google',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: CluvoTheme.body(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: CluvoTheme.ink,
+                      height: 1.2,
+                    ),
                   ),
                 ),
               ],

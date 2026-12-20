@@ -7,6 +7,7 @@ import 'package:mobile/providers/auth_provider.dart';
 import 'package:mobile/screens/consent_gate_screen.dart';
 import 'package:mobile/screens/login_screen.dart';
 import 'package:mobile/theme.dart';
+import 'package:mobile/widgets/brand.dart';
 import 'package:mobile/widgets/ui/app_button.dart';
 
 class _FakeAuthNotifier extends AuthNotifier {
@@ -92,6 +93,26 @@ void main() {
 
     await _toggleCard(tester, 'I accept the Terms and Privacy Policy');
     expect(_continueButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('Continue with Google sits near the bottom with breathing room', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app());
+    await tester.pump();
+
+    final buttonRect = tester.getRect(find.text('Continue with Google'));
+    final legalRect = tester.getRect(find.byType(BrandLegalLine));
+    final bottomGap = 844 - legalRect.bottom;
+
+    expect(buttonRect.bottom, lessThan(legalRect.top));
+    expect(buttonRect.center.dy, greaterThan(844 * 0.6));
+    expect(bottomGap, inInclusiveRange(30, 45));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Privacy Policy link opens the policy dialog', (tester) async {
