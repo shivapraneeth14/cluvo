@@ -6,47 +6,110 @@
 //   • section heading + real record count
 //   • All / Photos / Videos filter chips
 //   • Grid / List segmented toggle (both change the actual layout)
-//   • lazy two-column grid and lightweight list rows
-//   • loading-failure fallbacks, empty states and a pagination-free compact
-//     layout that stays reachable above the bottom navigation
+//   • compact two-column grid and lightweight list rows
+//   • optional preview cap + "See all" button that opens the lazy full-screen
+//     MediaCollectionScreen
+//   • loading-failure fallbacks and empty states
 //
 // Both photos and videos open the unified, view-only MediaGalleryScreen, which
-// swipes through the current (filtered) list. No download / save / delete /
+// swipes through the complete filtered list. No download / save / delete /
 // edit / overflow actions.
 // ============================================================================
 
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+
 import '../../theme.dart';
 import '../../utils.dart';
+import '../ui/see_all_button.dart';
 import 'media_gallery_screen.dart';
+
+/// Number of media tiles shown in the Community Detail preview before the
+/// "See all" button appears.
+const int kMediaPreviewLimit = 6;
 
 enum MediaFilter { all, photos, videos }
 
 enum MediaLayout { grid, list }
 
-bool _isVideo(Map<String, dynamic> media) => media['type'] == 'video';
+bool isVideoMedia(Map<String, dynamic> media) => media['type'] == 'video';
 
-String? _thumbnailOf(Map<String, dynamic> media) {
+String? mediaThumbnailUrl(Map<String, dynamic> media) {
   final thumb = (media['thumbnail_url'] as String?)?.trim();
   if (thumb != null && thumb.isNotEmpty) return thumb;
   // A video has no poster when the backend stored none — never fall back to
   // the video file itself as an image.
-  if (_isVideo(media)) return null;
+  if (isVideoMedia(media)) return null;
   final url = (media['url'] as String?)?.trim();
   return (url == null || url.isEmpty) ? null : url;
 }
 
-String? _captionOf(Map<String, dynamic> media) {
+String? mediaCaptionOf(Map<String, dynamic> media) {
   final caption = (media['caption'] as String?)?.trim();
   return (caption == null || caption.isEmpty) ? null : caption;
+}
+
+List<Map<String, dynamic>> filterMediaBy(
+  List<Map<String, dynamic>> media,
+  MediaFilter filter,
+) {
+  switch (filter) {
+    case MediaFilter.all:
+      return media;
+    case MediaFilter.photos:
+      return media.where((m) => !isVideoMedia(m)).toList();
+    case MediaFilter.videos:
+      return media.where(isVideoMedia).toList();
+  }
+}
+
+String mediaCountLabel(MediaFilter filter, int count) {
+  switch (filter) {
+    case MediaFilter.all:
+      return count == 1 ? '1 item' : '$count items';
+    case MediaFilter.photos:
+      return count == 1 ? '1 photo' : '$count photos';
+    case MediaFilter.videos:
+      return count == 1 ? '1 video' : '$count videos';
+  }
+}
+
+void openMediaItem(
+  BuildContext context,
+  List<Map<String, dynamic>> items,
+  int index,
+) {
+  if (index < 0 || index >= items.length) return;
+  final url = (items[index]['url'] as String?)?.trim();
+  if (url == null || url.isEmpty) return;
+
+  // Pushed on the root navigator so the full-screen view covers the app
+  // shell — the bottom navigation must never sit on top of media.
+  Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute(
+      builder: (_) => MediaGalleryScreen(items: items, initialIndex: index),
+    ),
+  );
 }
 
 class CommunityMediaSection extends StatefulWidget {
   /// The community's real media records, already permission-filtered by RLS.
   final List<Map<String, dynamic>> media;
 
-  const CommunityMediaSection({super.key, required this.media});
+  /// When set (and [onSeeAll] is provided), only the first [previewLimit]
+  /// filtered items are rendered and a "See all" button opens the full list.
+  final int? previewLimit;
+
+  /// Opens the dedicated full-screen gallery, carrying the active filter and
+  /// layout so the full screen starts in the same state as the preview.
+  final void Function(MediaFilter filter, MediaLayout layout)? onSeeAll;
+
+  const CommunityMediaSection({
+    super.key,
+    required this.media,
+    this.previewLimit,
+    this.onSeeAll,
+  });
 
   @override
   State<CommunityMediaSection> createState() => _CommunityMediaSectionState();
@@ -56,66 +119,155 @@ class _CommunityMediaSectionState extends State<CommunityMediaSection> {
   MediaFilter _filter = MediaFilter.all;
   MediaLayout _layout = MediaLayout.grid;
 
-  List<Map<String, dynamic>> get _filtered {
+  List<Map<String, dynamic>> get _filtered =>
+      filterMediaBy(widget.media, _filter);
+
+  String _seeAllLabel(int total) {
     switch (_filter) {
       case MediaFilter.all:
-        return widget.media;
+        return 'See all $total photos & videos';
       case MediaFilter.photos:
-        return widget.media.where((m) => !_isVideo(m)).toList();
+        return 'See all $total photos';
       case MediaFilter.videos:
-        return widget.media.where(_isVideo).toList();
+        return 'See all $total videos';
     }
-  }
-
-  void _openItem(List<Map<String, dynamic>> items, int index) {
-    if (index < 0 || index >= items.length) return;
-    final url = (items[index]['url'] as String?)?.trim();
-    if (url == null || url.isEmpty) return;
-
-    // Pushed on the root navigator so the full-screen view covers the app
-    // shell — the bottom navigation must never sit on top of media.
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(
-        builder: (_) => MediaGalleryScreen(items: items, initialIndex: index),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final items = _filtered;
+    final allItems = _filtered;
+    final limit = widget.onSeeAll == null ? null : widget.previewLimit;
+    final preview = limit != null && allItems.length > limit && limit > 0
+        ? allItems.sublist(0, limit)
+        : allItems;
+    final hasMore = preview.length < allItems.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(items.length),
+        MediaHeaderRow(
+          filter: _filter,
+          count: allItems.length,
+          layout: _layout,
+          onLayoutChanged: (layout) => setState(() => _layout = layout),
+        ),
         const SizedBox(height: 14),
-        _buildFilters(),
+        MediaFilterBar(
+          selected: _filter,
+          onChanged: (filter) => setState(() => _filter = filter),
+        ),
         const SizedBox(height: 16),
-        if (items.isEmpty)
-          _buildEmptyState()
+        if (allItems.isEmpty)
+          MediaEmptyState(filter: _filter)
         else if (_layout == MediaLayout.grid)
-          _buildGrid(items)
+          _buildGrid(preview, allItems)
         else
-          _buildList(items),
+          _buildList(preview, allItems),
+        if (hasMore && widget.onSeeAll != null) ...[
+          const SizedBox(height: 16),
+          SeeAllButton(
+            label: _seeAllLabel(allItems.length),
+            onTap: () => widget.onSeeAll!(_filter, _layout),
+          ),
+        ],
       ],
     );
   }
 
-  // ── Header: title + real count + Grid/List toggle ───────────────────────
+  // ── Grid ────────────────────────────────────────────────────────────────
 
-  Widget _buildHeader(int count) {
+  Widget _buildGrid(
+    List<Map<String, dynamic>> preview,
+    List<Map<String, dynamic>> allItems,
+  ) {
+    const gap = 12.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = (constraints.maxWidth - gap) / 2;
+        final cacheWidth = (tileWidth * MediaQuery.devicePixelRatioOf(context))
+            .round()
+            .clamp(1, 4096)
+            .toInt();
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: preview.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: gap,
+            crossAxisSpacing: gap,
+            childAspectRatio: 4 / 3,
+          ),
+          itemBuilder: (_, i) => MediaTile(
+            media: preview[i],
+            cacheWidth: cacheWidth,
+            // Tapping opens the complete filtered list, not just the preview.
+            onTap: () => openMediaItem(context, allItems, i),
+          ),
+        );
+      },
+    );
+  }
+
+  // ── List ────────────────────────────────────────────────────────────────
+
+  Widget _buildList(
+    List<Map<String, dynamic>> preview,
+    List<Map<String, dynamic>> allItems,
+  ) {
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      itemCount: preview.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, i) => MediaListRow(
+        media: preview[i],
+        onTap: () => openMediaItem(context, allItems, i),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// Shared controls (also used by the full-screen MediaCollectionScreen)
+// ============================================================================
+
+/// Heading row: section title, real count label and the Grid/List toggle.
+class MediaHeaderRow extends StatelessWidget {
+  const MediaHeaderRow({
+    super.key,
+    required this.filter,
+    required this.count,
+    required this.layout,
+    required this.onLayoutChanged,
+    this.heading = 'Photos',
+  });
+
+  final MediaFilter filter;
+  final int count;
+  final MediaLayout layout;
+  final ValueChanged<MediaLayout> onLayoutChanged;
+  final String heading;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          'Photos',
-          style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
+          heading,
+          style: CluvoTheme.heading(
+            context: context,
+            fontSize: 20,
+            letterSpacing: -0.4,
+          ),
         ),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
-            _countLabel(count),
+            mediaCountLabel(filter, count),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -126,23 +278,111 @@ class _CommunityMediaSectionState extends State<CommunityMediaSection> {
           ),
         ),
         const Spacer(),
-        _buildLayoutToggle(),
+        MediaLayoutToggle(layout: layout, onChanged: onLayoutChanged),
       ],
     );
   }
+}
 
-  String _countLabel(int count) {
-    switch (_filter) {
-      case MediaFilter.all:
-        return count == 1 ? '1 item' : '$count items';
-      case MediaFilter.photos:
-        return count == 1 ? '1 photo' : '$count photos';
-      case MediaFilter.videos:
-        return count == 1 ? '1 video' : '$count videos';
-    }
+/// All / Photos / Videos filter chips.
+class MediaFilterBar extends StatelessWidget {
+  const MediaFilterBar({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final MediaFilter selected;
+  final ValueChanged<MediaFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _MediaFilterChip(
+            label: 'All',
+            filter: MediaFilter.all,
+            selected: selected == MediaFilter.all,
+            onChanged: onChanged,
+          ),
+          const SizedBox(width: 8),
+          _MediaFilterChip(
+            label: 'Photos',
+            filter: MediaFilter.photos,
+            selected: selected == MediaFilter.photos,
+            onChanged: onChanged,
+          ),
+          const SizedBox(width: 8),
+          _MediaFilterChip(
+            label: 'Videos',
+            filter: MediaFilter.videos,
+            selected: selected == MediaFilter.videos,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
   }
+}
 
-  Widget _buildLayoutToggle() {
+class _MediaFilterChip extends StatelessWidget {
+  const _MediaFilterChip({
+    required this.label,
+    required this.filter,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String label;
+  final MediaFilter filter;
+  final bool selected;
+  final ValueChanged<MediaFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: () => onChanged(filter),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 38,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: selected ? CluvoTheme.primary : context.cluvoLavenderFill,
+            borderRadius: BorderRadius.circular(19),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : context.cluvoTextPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Grid/List segmented toggle.
+class MediaLayoutToggle extends StatelessWidget {
+  const MediaLayoutToggle({
+    super.key,
+    required this.layout,
+    required this.onChanged,
+  });
+
+  final MediaLayout layout;
+  final ValueChanged<MediaLayout> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       height: 44,
       padding: const EdgeInsets.all(3),
@@ -160,14 +400,14 @@ class _CommunityMediaSectionState extends State<CommunityMediaSection> {
     );
   }
 
-  Widget _layoutSegment(MediaLayout layout, IconData icon, String label) {
-    final selected = _layout == layout;
+  Widget _layoutSegment(MediaLayout value, IconData icon, String label) {
+    final selected = layout == value;
     return Semantics(
       button: true,
       selected: selected,
       label: '$label view',
       child: GestureDetector(
-        onTap: () => setState(() => _layout = layout),
+        onTap: () => onChanged(value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
@@ -186,97 +426,17 @@ class _CommunityMediaSectionState extends State<CommunityMediaSection> {
       ),
     );
   }
+}
 
-  // ── Filters ─────────────────────────────────────────────────────────────
+/// Empty state for the selected media filter.
+class MediaEmptyState extends StatelessWidget {
+  const MediaEmptyState({super.key, required this.filter});
 
-  Widget _buildFilters() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _filterChip('All', MediaFilter.all),
-          const SizedBox(width: 8),
-          _filterChip('Photos', MediaFilter.photos),
-          const SizedBox(width: 8),
-          _filterChip('Videos', MediaFilter.videos),
-        ],
-      ),
-    );
-  }
+  final MediaFilter filter;
 
-  Widget _filterChip(String label, MediaFilter filter) {
-    final selected = _filter == filter;
-    return GestureDetector(
-      onTap: () => setState(() => _filter = filter),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        height: 38,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: selected ? CluvoTheme.primary : context.cluvoLavenderFill,
-          borderRadius: BorderRadius.circular(19),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : context.cluvoTextPrimary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Grid ────────────────────────────────────────────────────────────────
-
-  Widget _buildGrid(List<Map<String, dynamic>> items) {
-    const gap = 12.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final tileWidth = (constraints.maxWidth - gap) / 2;
-        final cacheWidth = (tileWidth * MediaQuery.devicePixelRatioOf(context))
-            .round();
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: items.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: gap,
-            crossAxisSpacing: gap,
-            childAspectRatio: 4 / 3,
-          ),
-          itemBuilder: (_, i) => _MediaTile(
-            media: items[i],
-            cacheWidth: cacheWidth,
-            onTap: () => _openItem(items, i),
-          ),
-        );
-      },
-    );
-  }
-
-  // ── List ────────────────────────────────────────────────────────────────
-
-  Widget _buildList(List<Map<String, dynamic>> items) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, i) =>
-          _MediaRow(media: items[i], onTap: () => _openItem(items, i)),
-    );
-  }
-
-  // ── Empty ───────────────────────────────────────────────────────────────
-
-  Widget _buildEmptyState() {
-    final (icon, title, subtitle) = switch (_filter) {
+  @override
+  Widget build(BuildContext context) {
+    final (icon, title, subtitle) = switch (filter) {
       MediaFilter.photos => (
         Icons.photo_library_outlined,
         'No photos yet.',
@@ -339,14 +499,18 @@ class _CommunityMediaSectionState extends State<CommunityMediaSection> {
 }
 
 // ============================================================================
-// Tiles
+// Tiles (shared by preview and full-screen gallery)
 // ============================================================================
 
 /// Neutral, dimension-preserving placeholder for loading / failures.
-class _MediaPlaceholder extends StatelessWidget {
+class MediaPlaceholder extends StatelessWidget {
   final bool isVideo;
   final bool failed;
-  const _MediaPlaceholder({required this.isVideo, this.failed = false});
+  const MediaPlaceholder({
+    super.key,
+    required this.isVideo,
+    this.failed = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -388,12 +552,13 @@ class _PlayBadge extends StatelessWidget {
   }
 }
 
-class _MediaTile extends StatelessWidget {
+class MediaTile extends StatelessWidget {
   final Map<String, dynamic> media;
   final int cacheWidth;
   final VoidCallback onTap;
 
-  const _MediaTile({
+  const MediaTile({
+    super.key,
     required this.media,
     required this.cacheWidth,
     required this.onTap,
@@ -401,10 +566,11 @@ class _MediaTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final video = _isVideo(media);
-    final thumb = _thumbnailOf(media);
+    final video = isVideoMedia(media);
+    final thumb = mediaThumbnailUrl(media);
 
     return GestureDetector(
+      key: ValueKey('media-tile-${media['id']}'),
       onTap: onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
@@ -416,12 +582,12 @@ class _MediaTile extends StatelessWidget {
                 imageUrl: thumb,
                 fit: BoxFit.cover,
                 memCacheWidth: cacheWidth,
-                placeholder: (_, _) => _MediaPlaceholder(isVideo: video),
+                placeholder: (_, _) => MediaPlaceholder(isVideo: video),
                 errorWidget: (_, _, _) =>
-                    _MediaPlaceholder(isVideo: video, failed: true),
+                    MediaPlaceholder(isVideo: video, failed: true),
               )
             else
-              _MediaPlaceholder(isVideo: video),
+              MediaPlaceholder(isVideo: video),
             if (video) const _PlayBadge(),
           ],
         ),
@@ -430,21 +596,22 @@ class _MediaTile extends StatelessWidget {
   }
 }
 
-class _MediaRow extends StatelessWidget {
+class MediaListRow extends StatelessWidget {
   final Map<String, dynamic> media;
   final VoidCallback onTap;
 
-  const _MediaRow({required this.media, required this.onTap});
+  const MediaListRow({super.key, required this.media, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final video = _isVideo(media);
-    final thumb = _thumbnailOf(media);
-    final caption = _captionOf(media);
+    final video = isVideoMedia(media);
+    final thumb = mediaThumbnailUrl(media);
+    final caption = mediaCaptionOf(media);
     final title = caption ?? (video ? 'Video' : 'Photo');
     final date = formatDate(media['created_at'] as String?);
 
     return GestureDetector(
+      key: ValueKey('media-row-${media['id']}'),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -468,13 +635,12 @@ class _MediaRow extends StatelessWidget {
                         imageUrl: thumb,
                         fit: BoxFit.cover,
                         memCacheWidth: 228,
-                        placeholder: (_, _) =>
-                            _MediaPlaceholder(isVideo: video),
+                        placeholder: (_, _) => MediaPlaceholder(isVideo: video),
                         errorWidget: (_, _, _) =>
-                            _MediaPlaceholder(isVideo: video, failed: true),
+                            MediaPlaceholder(isVideo: video, failed: true),
                       )
                     else
-                      _MediaPlaceholder(isVideo: video),
+                      MediaPlaceholder(isVideo: video),
                     if (video)
                       const Center(
                         child: Icon(

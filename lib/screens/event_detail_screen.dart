@@ -17,6 +17,7 @@ import '../widgets/dotted_divider.dart';
 import '../widgets/event_discussion.dart';
 import '../widgets/lifecycle_ticker.dart';
 import '../widgets/media/hero_video.dart';
+import '../widgets/media/media_collection_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/wishlist_provider.dart';
 import '../providers/activity_provider.dart';
@@ -1168,7 +1169,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                     sliver: _selectedSection == 'photos'
                         ? SliverToBoxAdapter(
-                            child: CommunityPhotoGrid(media: _media),
+                            child: CommunityPhotoGrid(
+                              media: _media,
+                              previewLimit: kEventMediaPreviewLimit,
+                              onSeeAll: _openEventMediaScreen,
+                            ),
                           )
                         : SliverToBoxAdapter(child: _buildDiscussionSection()),
                   ),
@@ -1231,6 +1236,23 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Opens this event's complete media list in the lazy full-screen grid.
+  /// Only `_media` (loaded with mediable_type = event and this event's id) is
+  /// passed, so community or other-event media can never appear here.
+  void _openEventMediaScreen() {
+    final title = (_event?['title'] as String?)?.trim() ?? '';
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => MediaCollectionScreen(
+          media: _media,
+          title: title,
+          gridCrossAxisCount: 3,
+          gridChildAspectRatio: 1.0,
+        ),
       ),
     );
   }
@@ -2273,7 +2295,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       children: [
         Text(
           price > 0 ? formatRupees(price) : 'Free',
-          style: CluvoTheme.heading(context: context, fontSize: 24, height: 1.1),
+          style: CluvoTheme.heading(
+            context: context,
+            fontSize: 24,
+            height: 1.1,
+          ),
         ),
       ],
     );
@@ -2598,12 +2624,20 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       );
     }
     // Give the composer room on tall screens without letting a fixed 400 px
-    // box run off the bottom on short / large-font devices.
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
+    // box run off the bottom on short / large-font devices. When the keyboard
+    // is open, size against the remaining height so the composer stays
+    // reachable instead of using a stale full-screen fraction.
+    final viewInsets = MediaQuery.viewInsetsOf(context);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final availableHeight = screenHeight - viewInsets.bottom - topInset;
+    final preferredMax = availableHeight * 0.6;
+    final maxHeight = preferredMax < 0 ? 0.0 : preferredMax;
+    final minHeight = maxHeight < 320 ? maxHeight : 320.0;
     return ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: 320,
-        maxHeight: maxHeight < 320 ? 320 : maxHeight,
+        minHeight: minHeight,
+        maxHeight: maxHeight < minHeight ? minHeight : maxHeight,
       ),
       child: EventDiscussion(
         eventId: widget.id,

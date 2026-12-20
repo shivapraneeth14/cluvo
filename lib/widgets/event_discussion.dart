@@ -37,6 +37,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
   bool _isBanned = false;
   bool _isRemoved = false;
   String? _error;
+  bool _scrollToBottomOnNextMessage = false;
   RealtimeChannel? _channel;
   String? _editingId;
   final Set<String> _blockedUserIds = {};
@@ -120,7 +121,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
           ..addAll(blocked);
         _loading = false;
       });
-      _scrollToBottom();
+      _scrollToBottom(force: true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -199,8 +200,10 @@ class _EventDiscussionState extends State<EventDiscussion> {
           _fetchAndHydrateProfile(msg.userId);
         }
 
+        final fromOwnSend = _scrollToBottomOnNextMessage;
+        _scrollToBottomOnNextMessage = false;
         setState(() => _messages.add(msg));
-        _scrollToBottom();
+        _scrollToBottom(force: fromOwnSend);
       },
     );
     _channel!.onPostgresChanges(
@@ -292,15 +295,20 @@ class _EventDiscussionState extends State<EventDiscussion> {
     _channel!.subscribe();
   }
 
-  void _scrollToBottom() {
+  /// Scrolls the chat list to the bottom only when requested explicitly (load
+  /// or the user's own send) or when the user is already close to the bottom.
+  /// This keeps someone reading older messages from being yanked down when a
+  /// new realtime message arrives.
+  void _scrollToBottom({bool force = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      }
+      if (!_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      if (!force && position.maxScrollExtent - position.pixels > 96) return;
+      _scrollController.animateTo(
+        position.maxScrollExtent,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -314,7 +322,9 @@ class _EventDiscussionState extends State<EventDiscussion> {
         'user_id': widget.currentUserId,
         'content': text,
       });
+      _scrollToBottomOnNextMessage = true;
       _controller.clear();
+      _scrollToBottom(force: true);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -675,11 +685,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.block,
-                  size: 16,
-                  color: CluvoTheme.warning,
-                ),
+                const Icon(Icons.block, size: 16, color: CluvoTheme.warning),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -866,12 +872,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
         color: CluvoTheme.paper,
         border: Border(top: BorderSide(color: CluvoTheme.line)),
       ),
-      padding: EdgeInsets.only(
-        left: 12,
-        right: 8,
-        top: 8,
-        bottom: MediaQuery.of(context).padding.bottom + 8,
-      ),
+      padding: const EdgeInsets.only(left: 12, right: 8, top: 8, bottom: 8),
       child: Row(
         children: [
           Expanded(
@@ -889,9 +890,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   fontSize: 14,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(
-                    CluvoTheme.radiusPill,
-                  ),
+                  borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
                   borderSide: BorderSide.none,
                 ),
                 filled: true,
