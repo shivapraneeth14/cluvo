@@ -7,6 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/screens/community_detail_screen.dart';
 import 'package:mobile/theme.dart';
+import 'package:mobile/widgets/events/community_events_screen.dart';
+import 'package:mobile/widgets/events/event_grid_card.dart';
+import 'package:mobile/widgets/media/media_collection_screen.dart';
+import 'package:mobile/widgets/media/community_media_section.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeHttpOverrides extends HttpOverrides {
@@ -15,13 +19,14 @@ class _FakeHttpOverrides extends HttpOverrides {
 }
 
 String _eventsJson = '[]';
+int _mediaItemCount = 2;
 
 String _bodyFor(Uri url) {
   final path = url.path;
   if (path.contains('community_members')) return 'null';
   if (path.contains('realtime')) return '{}';
   if (path.contains('/media')) {
-    return jsonEncode([
+    final media = <Map<String, dynamic>>[
       {
         'id': 'm1',
         'mediable_type': 'community',
@@ -33,18 +38,32 @@ String _bodyFor(Uri url) {
         'caption': null,
         'created_at': '2026-01-05T10:00:00Z',
       },
-      {
-        'id': 'm2',
-        'mediable_type': 'community',
-        'mediable_id': 'c1',
-        'url': 'https://cdn.example.com/v.mp4',
-        'thumbnail_url': null,
-        'type': 'video',
-        'sort_order': 1,
-        'caption': null,
-        'created_at': '2026-01-06T10:00:00Z',
-      },
-    ]);
+      if (_mediaItemCount > 1)
+        {
+          'id': 'm2',
+          'mediable_type': 'community',
+          'mediable_id': 'c1',
+          'url': 'https://cdn.example.com/v.mp4',
+          'thumbnail_url': null,
+          'type': 'video',
+          'sort_order': 1,
+          'caption': null,
+          'created_at': '2026-01-06T10:00:00Z',
+        },
+      for (var i = 2; i < _mediaItemCount; i++)
+        {
+          'id': 'm${i + 1}',
+          'mediable_type': 'community',
+          'mediable_id': 'c1',
+          'url': '',
+          'thumbnail_url': null,
+          'type': 'image',
+          'sort_order': i,
+          'caption': null,
+          'created_at': '2026-01-07T10:00:00Z',
+        },
+    ];
+    return jsonEncode(media);
   }
   if (path.contains('/events')) return _eventsJson;
   if (path.contains('/communities')) {
@@ -193,7 +212,10 @@ class _MemoryGotrueAsyncStorage implements GotrueAsyncStorage {
 }
 
 void main() {
-  setUp(() => _eventsJson = '[]');
+  setUp(() {
+    _eventsJson = '[]';
+    _mediaItemCount = 2;
+  });
 
   setUpAll(() async {
     HttpOverrides.global = _FakeHttpOverrides();
@@ -358,6 +380,141 @@ void main() {
 
     expect(find.text('Sunrise Flow'), findsOneWidget);
     expect(find.text('No events in this community yet.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'About, Guidelines and Tags are tabs with one visible at a time',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: CluvoTheme.lightTheme,
+            home: const CommunityDetailScreen(id: 'c1'),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.text('About'), findsOneWidget);
+      expect(find.text('Guidelines'), findsOneWidget);
+      expect(find.text('Tags'), findsOneWidget);
+      // Default tab is About; other tab bodies are not rendered yet.
+      expect(find.text('Morning flows for everyone.'), findsOneWidget);
+      expect(find.text('Be kind to each other.'), findsNothing);
+      expect(find.text('wellness'), findsNothing);
+
+      await tester.tap(find.text('Guidelines'));
+      await tester.pump();
+      expect(find.text('Be kind to each other.'), findsOneWidget);
+      expect(find.text('Morning flows for everyone.'), findsNothing);
+      expect(find.text('wellness'), findsNothing);
+
+      await tester.tap(find.text('Tags'));
+      await tester.pump();
+      expect(find.text('wellness'), findsOneWidget);
+      expect(find.text('Be kind to each other.'), findsNothing);
+      expect(find.text('Morning flows for everyone.'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Photos tab previews 6 items and See all opens full screen', (
+    tester,
+  ) async {
+    _mediaItemCount = 8;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: CluvoTheme.lightTheme,
+          home: const CommunityDetailScreen(id: 'c1'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    await tester.tap(find.text('Photos').last);
+    await tester.pump();
+    await tester.ensureVisible(find.text('See all 8 photos & videos'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MediaTile), findsNWidgets(6));
+    expect(find.text('8 items'), findsOneWidget);
+
+    await tester.tap(find.text('See all 8 photos & videos'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MediaCollectionScreen), findsOneWidget);
+    expect(find.textContaining('See all'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Events tab previews 4 events and See all opens full screen', (
+    tester,
+  ) async {
+    _eventsJson = jsonEncode([
+      for (var i = 0; i < 6; i++)
+        {
+          'id': 'e${i + 1}',
+          'community_id': 'c1',
+          'title': 'Community Event ${i + 1}',
+          'description': null,
+          'image_url': null,
+          'category': 'Yoga',
+          'start_date': '2099-01-0${i + 1}T10:00:00Z',
+          'end_date': null,
+          'location': null,
+          'latitude': null,
+          'longitude': null,
+          'capacity': 20,
+          'price': 0,
+          'booked_count': 3,
+          'status': 'published',
+          'created_by': 'o1',
+          'created_at': '2026-01-01T00:00:00Z',
+          'updated_at': '2026-01-02T00:00:00Z',
+          'deleted_at': null,
+        },
+    ]);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: CluvoTheme.lightTheme,
+          home: const CommunityDetailScreen(id: 'c1'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    await tester.ensureVisible(find.text('See all 6 events'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventGridCard), findsNWidgets(4));
+
+    await tester.tap(find.text('See all 6 events'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommunityEventsScreen), findsOneWidget);
+    expect(find.textContaining('See all'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Community Event 1'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Community Event 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

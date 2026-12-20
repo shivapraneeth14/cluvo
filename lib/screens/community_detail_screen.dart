@@ -35,7 +35,10 @@ import '../config.dart';
 import '../supabase_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/media/community_media_section.dart';
+import '../widgets/media/media_collection_screen.dart';
+import '../widgets/events/community_events_screen.dart';
 import '../widgets/events/event_grid_card.dart';
+import '../widgets/ui/see_all_button.dart';
 import '../widgets/lifecycle_ticker.dart';
 import '../providers/community_provider.dart';
 import '../models/models.dart';
@@ -92,6 +95,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   String? _priceSort;
   DateTime? _pickedDate;
   final _filterKey = GlobalKey();
+  String _selectedInfoTab = 'about';
   String _selectedSection = 'events';
   RealtimeChannel? _eventsChannel;
   Timer? _realtimeDebounce;
@@ -319,17 +323,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     if (mounted) setState(() => _followToggling = false);
   }
 
-  String _categorize(Event event, DateTime today) {
-    final startDay = DateTime(
-      event.startDate.year,
-      event.startDate.month,
-      event.startDate.day,
-    );
-    if (startDay.isBefore(today)) return 'past';
-    if (startDay.isAtSameMomentAs(today)) return 'today';
-    return 'upcoming';
-  }
-
   // ── BUILD ──────────────────────────────────────────────────────────────
 
   @override
@@ -352,6 +345,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         color: CluvoTheme.accent,
         onRefresh: _load,
         child: CustomScrollView(
+          // Paint later slivers above the cover: the header's avatar
+          // overhangs the cover by half (Positioned(top: -42)) and would
+          // otherwise be hidden behind the cover (firstIsTop is default).
+          paintOrder: SliverPaintOrder.lastIsTop,
           slivers: [
             // ── Cover photo with floating back / save / share controls ───
             SliverToBoxAdapter(child: _buildCover(c)),
@@ -359,11 +356,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             // ── Paper sheet: avatar, name, meta, socials ─────────────────
             SliverToBoxAdapter(child: _buildHeader(c)),
 
-            // ── About Us (full description) ──────────────────────────────
-            SliverToBoxAdapter(child: _buildAbout(c)),
-
-            // ── Guidelines + tags (existing content) ─────────────────────
-            SliverToBoxAdapter(child: _buildExtraInfo(c)),
+            // ── About / Guidelines / Tags tabs ───────────────────────────
+            SliverToBoxAdapter(child: _buildInfoTabs(c)),
 
             // ── Existing Events / Photos tabs ────────────────────────────
             SliverToBoxAdapter(child: _buildTabs()),
@@ -373,7 +367,11 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               sliver: _selectedSection == 'photos'
                   ? SliverToBoxAdapter(
-                      child: CommunityMediaSection(media: _media),
+                      child: CommunityMediaSection(
+                        media: _media,
+                        previewLimit: kMediaPreviewLimit,
+                        onSeeAll: _openMediaScreen,
+                      ),
                     )
                   : _buildEventsSliver(),
             ),
@@ -452,6 +450,38 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     } else {
       context.go('/communities');
     }
+  }
+
+  /// Opens the full, lazily built media gallery starting from the preview's
+  /// active filter and layout.
+  void _openMediaScreen(MediaFilter filter, MediaLayout layout) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => MediaCollectionScreen(
+          media: _media,
+          title: (_community?['name'] as String?) ?? '',
+          initialFilter: filter,
+          initialLayout: layout,
+        ),
+      ),
+    );
+  }
+
+  /// Opens the full, lazily built events list starting from the preview's
+  /// active filters.
+  void _openEventsScreen() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => CommunityEventsScreen(
+          events: _events,
+          communityName: (_community?['name'] as String?) ?? '',
+          initialCategory: _eventFilter,
+          initialFreeOnly: _freeOnly,
+          initialPriceSort: _priceSort,
+          initialPickedDate: _pickedDate,
+        ),
+      ),
+    );
   }
 
   void _shareCommunity(Map<String, dynamic> c) {
@@ -782,98 +812,128 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     return '—';
   }
 
-  // ── 5. ABOUT US ─────────────────────────────────────────────────────────
+  // ── 5. ABOUT / GUIDELINES / TAGS TABS ───────────────────────────────────
+
+  Widget _buildInfoTabs(Map<String, dynamic> c) {
+    final hasAbout = (c['description'] as String?)?.trim().isNotEmpty ?? false;
+    final hasRules = (c['rules'] as String?)?.trim().isNotEmpty ?? false;
+    final hasTags = c['tags'] is List && (c['tags'] as List).isNotEmpty;
+    if (!hasAbout && !hasRules && !hasTags) return const SizedBox.shrink();
+
+    final tabs = <({String id, String label})>[
+      if (hasAbout) (id: 'about', label: 'About'),
+      if (hasRules) (id: 'guidelines', label: 'Guidelines'),
+      if (hasTags) (id: 'tags', label: 'Tags'),
+    ];
+    final selected = tabs.any((t) => t.id == _selectedInfoTab)
+        ? _selectedInfoTab
+        : tabs.first.id;
+    final content = switch (selected) {
+      'guidelines' => _buildRules(c),
+      'tags' => _buildTags(c),
+      _ => _buildAbout(c),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          child: Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: CluvoTheme.line)),
+            ),
+            child: _ScrollableTabRow(
+              children: [
+                for (final tab in tabs)
+                  _tabButton(
+                    label: tab.label,
+                    selected: selected == tab.id,
+                    onTap: () => setState(() => _selectedInfoTab = tab.id),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: content,
+        ),
+      ],
+    );
+  }
 
   Widget _buildAbout(Map<String, dynamic> c) {
     final about = (c['description'] as String?)?.trim() ?? '';
     if (about.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'About',
-            style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            about,
-            style: CluvoTheme.body(
-              color: CluvoTheme.muted,
-              fontSize: 14.5,
-              height: 1.55,
-            ),
-          ),
-        ],
+    return Text(
+      about,
+      style: CluvoTheme.body(
+        color: CluvoTheme.muted,
+        fontSize: 14.5,
+        height: 1.55,
       ),
     );
   }
 
-  // ── 6. GUIDELINES + TAGS (existing content) ─────────────────────────────
-
-  Widget _buildExtraInfo(Map<String, dynamic> c) {
-    final hasTags = c['tags'] != null && (c['tags'] as List).isNotEmpty;
-    final hasRules =
-        c['rules'] != null && (c['rules'] as String).trim().isNotEmpty;
-    if (!hasTags && !hasRules) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasRules) _buildRules(c),
-          if (hasRules && hasTags) const SizedBox(height: 20),
-          if (hasTags) _buildTags(c),
-        ],
-      ),
-    );
-  }
-
-  // ── 7. TABS ─────────────────────────────────────────────────────────────
+  // ── 6. EVENTS / PHOTOS TABS ─────────────────────────────────────────────
 
   Widget _buildTabs() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
       child: Container(
+        width: double.infinity,
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: CluvoTheme.line)),
         ),
-        child: Row(
+        child: _ScrollableTabRow(
           children: [
-            _tab('Events', 'events'),
-            const SizedBox(width: 26),
-            _tab('Photos', 'photos'),
+            _tabButton(
+              label: 'Events',
+              selected: _selectedSection == 'events',
+              onTap: () => setState(() => _selectedSection = 'events'),
+            ),
+            _tabButton(
+              label: 'Photos',
+              selected: _selectedSection == 'photos',
+              onTap: () => setState(() => _selectedSection = 'photos'),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _tab(String label, String section) {
-    final selected = _selectedSection == section;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _selectedSection = section),
-      child: Container(
-        padding: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: selected ? CluvoTheme.accent : Colors.transparent,
-              width: 2.5,
+  Widget _tabButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? CluvoTheme.accent : Colors.transparent,
+                width: 2.5,
+              ),
             ),
           ),
-        ),
-        child: Text(
-          label,
-          style: CluvoTheme.body(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? CluvoTheme.ink : CluvoTheme.muted,
-            height: 1.25,
+          child: Text(
+            label,
+            style: CluvoTheme.body(
+              fontSize: 14.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? CluvoTheme.ink : CluvoTheme.muted,
+              height: 1.25,
+            ),
           ),
         ),
       ),
@@ -881,37 +941,27 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   }
 
   Widget _buildTags(Map<String, dynamic> c) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Tags',
-          style: CluvoTheme.heading(context: context, fontSize: 18, letterSpacing: -0.3),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: (c['tags'] as List).map((t) {
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: CluvoTheme.white,
-                borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-              ),
-              child: Text(
-                t.toString(),
-                style: CluvoTheme.body(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: CluvoTheme.ink,
-                  height: 1.3,
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: (c['tags'] as List).map((t) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: CluvoTheme.white,
+            borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+          ),
+          child: Text(
+            t.toString(),
+            style: CluvoTheme.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: CluvoTheme.ink,
+              height: 1.3,
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -925,11 +975,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Community guidelines',
-          style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
-        ),
-        const SizedBox(height: 10),
         for (final line in lines)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -978,32 +1023,23 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               Expanded(
                 child: SizedBox(
                   height: 36,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _buildFilterChip('All', null),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Today', 'today'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('Upcoming', 'upcoming'),
-                    ],
+                  child: CommunityEventFilterChips(
+                    selected: _eventFilter,
+                    onChanged: (value) => setState(() => _eventFilter = value),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                key: _filterKey,
-                child: IconButton(
-                  onPressed: _openEventFilterMenu,
-                  icon: const Icon(Icons.filter_list),
-                  style: IconButton.styleFrom(
-                    backgroundColor: _priceFiltersActive
-                        ? CluvoTheme.primary.withValues(alpha: 0.12)
-                        : context.cluvoChipFill,
-                    foregroundColor: _priceFiltersActive
-                        ? CluvoTheme.primary
-                        : context.cluvoTextSecondary,
-                  ),
+              CommunityEventFilterButton(
+                anchorKey: _filterKey,
+                active: _priceFiltersActive,
+                onTap: () => showCommunityEventFilterMenu(
+                  context: context,
+                  anchorKey: _filterKey,
+                  freeOnly: _freeOnly,
+                  priceSort: _priceSort,
+                  pickedDate: _pickedDate,
+                  onSelected: _applyEventFilterOption,
                 ),
               ),
             ],
@@ -1015,82 +1051,21 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     );
   }
 
-  bool get _priceFiltersActive =>
-      _freeOnly || _priceSort != null || _pickedDate != null;
+  bool get _priceFiltersActive => communityEventFiltersActive(
+    freeOnly: _freeOnly,
+    priceSort: _priceSort,
+    pickedDate: _pickedDate,
+  );
 
   Future<void> _pickEventDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _pickedDate ?? now,
-      firstDate: now.subtract(const Duration(days: 365)),
-      lastDate: now.add(const Duration(days: 365)),
-    );
+    final picked = await pickCommunityEventDate(context, _pickedDate);
     if (picked != null && mounted) {
       setState(() => _pickedDate = picked);
     }
   }
 
-  Future<void> _openEventFilterMenu() async {
-    final box = _filterKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return;
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        box.localToGlobal(Offset.zero, ancestor: overlay),
-        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
-      ),
-      Offset.zero & overlay.size,
-    );
-
-    final dateLabel = _pickedDate != null
-        ? 'Date: ${_pickedDate!.day}/${_pickedDate!.month} ✓'
-        : null;
-
-    final result = await showMenu<String>(
-      context: context,
-      position: position,
-      elevation: 8,
-      color: context.cluvoSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      items: [
-        PopupMenuItem<String>(
-          value: 'all',
-          child: _filterMenuItem('All', 'all', !_priceFiltersActive),
-        ),
-        PopupMenuItem<String>(
-          value: 'free',
-          child: _filterMenuItem('Free', 'free', _freeOnly),
-        ),
-        PopupMenuItem<String>(
-          value: 'high',
-          child: _filterMenuItem(
-            'Price: High to Low',
-            'high',
-            _priceSort == 'high',
-          ),
-        ),
-        PopupMenuItem<String>(
-          value: 'low',
-          child: _filterMenuItem(
-            'Price: Low to High',
-            'low',
-            _priceSort == 'low',
-          ),
-        ),
-        PopupMenuItem<String>(
-          value: 'date',
-          child: _filterMenuItem(
-            dateLabel ?? 'Pick Date',
-            'date',
-            _pickedDate != null,
-          ),
-        ),
-      ],
-    );
-    if (result == null || !mounted) return;
-
-    switch (result) {
+  void _applyEventFilterOption(String option) {
+    switch (option) {
       case 'all':
         setState(() {
           _freeOnly = false;
@@ -1108,116 +1083,34 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         setState(() => _priceSort = _priceSort == 'low' ? null : 'low');
         break;
       case 'date':
-        await _pickEventDate();
+        _pickEventDate();
         break;
     }
   }
 
-  Widget _filterMenuItem(String label, String option, bool selected) {
-    return Row(
-      children: [
-        Icon(
-          selected
-              ? Icons.check
-              : option == 'date'
-              ? Icons.calendar_today_outlined
-              : option == 'free'
-              ? Icons.volunteer_activism_outlined
-              : option == 'all'
-              ? Icons.filter_list
-              : Icons.currency_rupee,
-          size: 16,
-          color: selected ? CluvoTheme.primary : context.cluvoTextSecondary,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: context.cluvoTextPrimary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFilterChip(String label, String? category) {
-    final selected = _eventFilter == category;
-    return GestureDetector(
-      onTap: () => setState(() => _eventFilter = selected ? null : category),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? CluvoTheme.primary : context.cluvoChipFill,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : context.cluvoTextPrimary,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildEventsGrid() {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    var filtered = _eventFilter == null
-        ? _events
-        : _events.where((e) => _categorize(e, today) == _eventFilter).toList();
-
-    if (_freeOnly) {
-      filtered = filtered.where((e) => e.price == 0).toList();
-    }
-
-    if (_pickedDate != null) {
-      final pickDay = DateTime(
-        _pickedDate!.year,
-        _pickedDate!.month,
-        _pickedDate!.day,
-      );
-      filtered = filtered.where((e) {
-        final day = DateTime(
-          e.startDate.year,
-          e.startDate.month,
-          e.startDate.day,
-        );
-        return day.isAtSameMomentAs(pickDay);
-      }).toList();
-    }
-
-    if (_priceSort != null) {
-      final ascending = _priceSort == 'low';
-      filtered = List.of(filtered)
-        ..sort(
-          (a, b) => ascending
-              ? a.price.compareTo(b.price)
-              : b.price.compareTo(a.price),
-        );
-    }
+    final filtered = filterCommunityEvents(
+      _events,
+      category: _eventFilter,
+      freeOnly: _freeOnly,
+      priceSort: _priceSort,
+      pickedDate: _pickedDate,
+    );
 
     if (filtered.isEmpty) {
-      String message;
-      if (_pickedDate != null) {
-        message = 'No events on this date.';
-      } else if (_freeOnly) {
-        message = 'No free events in this community.';
-      } else if (_eventFilter != null) {
-        message = 'No ${_eventFilter!} events.';
-      } else {
-        message = 'No events in this community yet.';
-      }
-      return _EmptyState(icon: Icons.event_busy_outlined, message: message);
+      return _EmptyState(
+        icon: Icons.event_busy_outlined,
+        message: communityEventsEmptyMessage(
+          category: _eventFilter,
+          freeOnly: _freeOnly,
+          pickedDate: _pickedDate,
+        ),
+      );
     }
+
+    final preview = filtered.length > kEventsPreviewLimit
+        ? filtered.sublist(0, kEventsPreviewLimit)
+        : filtered;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1225,20 +1118,32 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         final columns = CluvoTheme.gridColumns(constraints.maxWidth);
         final cellWidth =
             (constraints.maxWidth - crossGap * (columns - 1)) / columns;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: filtered.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: crossGap,
-            mainAxisExtent: EventGridCard.gridExtent(context, cellWidth),
-          ),
-          itemBuilder: (_, i) => EventGridCard(
-            event: filtered[i],
-            onTap: () => context.push('/events/${filtered[i].id}'),
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: preview.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: crossGap,
+                mainAxisExtent: EventGridCard.gridExtent(context, cellWidth),
+              ),
+              itemBuilder: (_, i) => EventGridCard(
+                event: preview[i],
+                onTap: () => context.push('/events/${preview[i].id}'),
+              ),
+            ),
+            if (filtered.length > kEventsPreviewLimit) ...[
+              const SizedBox(height: 16),
+              SeeAllButton(
+                label: 'See all ${filtered.length} events',
+                onTap: _openEventsScreen,
+              ),
+            ],
+          ],
         );
       },
     );
@@ -1462,6 +1367,122 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 // ============================================================================
 // Small, page-scoped supporting widgets
 // ============================================================================
+
+/// Horizontally scrollable tab strip with edge fades that appear only when
+/// more tabs exist off-screen, so users can tell there is another tab.
+class _ScrollableTabRow extends StatefulWidget {
+  const _ScrollableTabRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_ScrollableTabRow> createState() => _ScrollableTabRowState();
+}
+
+class _ScrollableTabRowState extends State<_ScrollableTabRow> {
+  static const double _fadeWidth = 28;
+
+  final ScrollController _controller = ScrollController();
+  bool _canScrollLeft = false;
+  bool _canScrollRight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_updateScrollHints);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateScrollHints());
+  }
+
+  @override
+  void didUpdateWidget(covariant _ScrollableTabRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateScrollHints());
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_updateScrollHints);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _updateScrollHints() {
+    if (!mounted || !_controller.hasClients) return;
+    final position = _controller.position;
+    final canLeft = position.pixels > 0.5;
+    final canRight = position.pixels < position.maxScrollExtent - 0.5;
+    if (canLeft == _canScrollLeft && canRight == _canScrollRight) return;
+    setState(() {
+      _canScrollLeft = canLeft;
+      _canScrollRight = canRight;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              for (var i = 0; i < widget.children.length; i++) ...[
+                if (i > 0) const SizedBox(width: 26),
+                widget.children[i],
+              ],
+              // Lets the last tab clear the right-edge fade at max scroll.
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+        if (_canScrollLeft)
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: _fadeWidth,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      CluvoTheme.paper,
+                      CluvoTheme.paper.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (_canScrollRight)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: _fadeWidth,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerRight,
+                    end: Alignment.centerLeft,
+                    colors: [
+                      CluvoTheme.paper,
+                      CluvoTheme.paper.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// Circular white action-bar button (back, share) with a subtle border.
 class _CircleIconButton extends StatelessWidget {
