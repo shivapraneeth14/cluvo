@@ -122,15 +122,20 @@ String formatMemberCount(int value) {
 }
 
 // ── Fee-on-top money math (all paise) ─────────────────────────────────────
-// Mirrors supabase/functions/_shared/fees.ts — keep both in sync:
-//   total charged = ticket + round(ticket * commission_percent / 100)
-//   organizer receives 100% of the ticket; the fee is NOT part of it. No GST.
+// Mirrors supabase/functions/_shared/fees.ts — display fallback only.
+//   net = round(original ticket price * commission_percent / 100)
+//   gst = round(net * gst_percent / 100)  (currently 0%)
+//   total charged = discounted ticket + net + gst
 const num kDefaultCommissionPercent = 6;
+const num kDefaultGstPercent = 0;
 
 /// Platform fee charged to the customer for one ticket, in paise.
-int platformFeeTotal(int ticketPaise, num? commissionPercent) {
+/// Pass the ORIGINAL ticket price (before coupon); the fee is never discounted.
+int platformFeeTotal(int ticketPaise, num? commissionPercent, [num? gstPercent]) {
   final pct = commissionPercent ?? kDefaultCommissionPercent;
-  return ((ticketPaise * pct) / 100).round();
+  final gstPct = gstPercent ?? kDefaultGstPercent;
+  final net = ((ticketPaise * pct) / 100).round();
+  return net + ((net * gstPct) / 100).round();
 }
 
 /// ₹ for a paise amount — omits decimals only when the value is whole.
