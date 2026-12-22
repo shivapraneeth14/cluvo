@@ -1965,7 +1965,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   static const _refundPolicyText =
       'Cancel more than 24 hours before the event starts for a refund. '
       'Ticket refunds exclude the non-refundable platform fee. If the '
-      'organizer cancels, you receive the ticket price only.';
+      'organizer cancels, you receive a refund of the ticket price only; '
+      'the platform fee is kept.';
 
   void _showRefundPolicy() {
     showModalBottomSheet<void>(

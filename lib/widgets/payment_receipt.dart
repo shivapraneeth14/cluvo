@@ -106,8 +106,8 @@ class PaymentReceipt extends StatelessWidget {
         ? 'Refunded'
         : 'Payment Pending';
     // When a refund exists, the headline figure is what the customer actually
-    // gets back: the ticket only on a self-cancel (platform fee kept) or the
-    // full amount when the organizer cancelled the event.
+    // gets back: the ticket price only for a confirmed booking (platform fee
+    // kept), including when the organizer cancelled the event.
     final headlineAmount = (refundStatus != null && refundedAmountPaise != null)
         ? refundedAmountPaise!
         : amountPaise;
