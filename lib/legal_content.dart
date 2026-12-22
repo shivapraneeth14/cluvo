@@ -7,14 +7,14 @@ const String consentVersion = '2026-11-20';
 
 // Per-transaction policy versions. Shown inside the payment/cancellation and
 // deletion dialogs, and sent with every acknowledgement.
-const String transactionPolicyVersion = '2026-11-20';
+const String transactionPolicyVersion = '2026-12-22';
 const String deletionPolicyVersion = '2026-11-20';
 
 const String cancellationPolicyText =
     'Cancellations are allowed only until 24 hours before the event starts. '
     'Inside 24 hours, cancellation closes and your booking becomes non-refundable. '
     'If you cancel yourself, the ticket price is refunded but the platform fee is kept. '
-    'If the organizer cancels the event, you get the full amount back. '
+    'If the organizer cancels the event, the ticket price is refunded and the platform fee is kept. '
     'Refunds appear in your payment details and take 3–5 business days to reach your account.';
 
 const String deletionPolicyText =
@@ -43,8 +43,8 @@ const List<LegalSection> privacyPolicySections = [
         'galleries, and reviews. When you buy event tickets, payment is processed '
         'through Razorpay — card and UPI details are entered directly in Razorpay\'s '
         'checkout and are not stored on our servers. We store the booking record, '
-        'amount, payment status, and refund records. Organizer payouts are onboarded '
-        'and paid out through Cashfree. If you sign in with Google, we receive your '
+        'amount, payment status, and refund records. Organizer payouts are recorded manually by platform administrators '
+        'and paid to the organizer\'s verified bank account or UPI details. If you sign in with Google, we receive your '
         'name and email address from your Google account. We also collect usage '
         'information such as events you wishlist or register for, notifications, '
         'event check-ins, and community membership. If you allow location '
@@ -65,9 +65,9 @@ const List<LegalSection> privacyPolicySections = [
     'We do not sell your personal information. We share it only with service '
         'providers needed to operate the Services and as required by law: Razorpay '
         '(payment processing, refunds, fraud prevention), Cloudinary (image and '
-        'media hosting), Google (Google Sign-in, if you choose it), Cashfree '
-        '(payouts to community organizers), and Supabase (hosting, authentication, '
-        'database, and realtime infrastructure). We may also disclose information '
+        'media hosting), Google (Google Sign-in, if you choose it), and Supabase '
+        '(hosting, authentication, database, and realtime infrastructure). '
+        'We may also disclose information '
         'to comply with legal obligations, to enforce our Terms, or in connection '
         'with a merger, acquisition, or transfer of assets.',
   ),
@@ -151,7 +151,7 @@ const List<LegalSection> termsSections = [
     'You agree not to misuse the Services, including: violating any law; '
         'posting threatening, harassing, or infringing content; impersonating '
         'others; attempting to interfere with or break the security of the Services '
-        'or our providers (including Supabase, Cloudinary, Razorpay, and Cashfree); '
+        'or our providers (including Supabase, Cloudinary, and Razorpay); '
         'reselling tickets or accounts in violation of an event\'s terms; or using '
         'the Services to conduct fraudulent transactions.',
   ),

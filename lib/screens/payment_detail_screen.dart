@@ -196,6 +196,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     final amountPaise = (_payment!['amount'] as num?)?.toInt() ?? 0;
     final platformFeePaise = (_payment!['platform_fee'] as num?)?.toInt();
     final organizerSharePaise = (_payment!['organizer_share'] as num?)?.toInt();
+    final customerTicketPaise = (_payment!['customer_ticket_amount'] as num?)?.toInt();
+    final baseTicketPaise = (_payment!['base_ticket_amount'] as num?)?.toInt();
+    final discountPaise = (_payment!['discount_amount'] as num?)?.toInt() ?? 0;
+    final couponCode = _payment!['coupon_code_snapshot'] as String?;
     final refundStatus = _payment!['refund_status'] as String?;
     final refundedAmountPaise = (_payment!['refunded_amount'] as num?)?.toInt();
 
@@ -208,8 +212,12 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     if (refundStatus != null) {
       if (refundedAmountPaise != null && refundedAmountPaise > 0) {
         refundDisplayPaise = refundedAmountPaise;
+      } else if (customerTicketPaise != null) {
+        refundDisplayPaise = customerTicketPaise;
       } else if (organizerSharePaise != null) {
-        refundDisplayPaise = organizerSharePaise;
+        refundDisplayPaise = platformFeePaise != null
+            ? (amountPaise - platformFeePaise).clamp(0, amountPaise)
+            : organizerSharePaise;
       } else {
         refundDisplayPaise = amountPaise;
       }
@@ -221,6 +229,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       amountPaise: amountPaise,
       platformFeePaise: platformFeePaise,
       feeGstPaise: (_payment!['platform_fee_gst'] as num?)?.toInt(),
+      baseTicketPaise: baseTicketPaise,
+      customerTicketPaise: customerTicketPaise,
+      discountPaise: discountPaise,
+      couponCode: couponCode,
       refundedAmountPaise: refundDisplayPaise,
       eventTitle: ev?['title'] as String? ?? 'Unknown Event',
       eventImageUrl: ev?['image_url'] as String?,

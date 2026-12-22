@@ -685,10 +685,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         return;
       }
 
-      // Payment review — breakdown + cancellation policy. No order is created
-      // until the attendee explicitly confirms and accepts the 24-hour rule.
+      // Payment review — server-priced breakdown, optional coupon and policy.
+      // Previewing/applying a coupon never reserves usage. No order exists
+      // until the attendee confirms.
       final ticketPaise = ((_event?['price'] as num?) ?? 0).toInt();
-      final acknowledged = await showModalBottomSheet<bool>(
+      final sheetResult = await showModalBottomSheet<Map<String, dynamic>>(
         context: context,
         isScrollControlled: true,
         isDismissible: true,
@@ -705,17 +706,21 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         ),
       );
       if (!mounted) return;
-      if (acknowledged != true) {
+      if (sheetResult == null || sheetResult['acknowledged'] != true) {
         setState(() => _registering = false);
         return;
       }
+      final appliedCoupon = sheetResult['coupon_code'] as String?;
+      final reviewedTotal = (sheetResult['total'] as num?)?.toInt();
 
-      // Create booking + payment order in a single call
+      // Create booking + payment order in a single call. The server recomputes
+      // every amount from DB state; client values are never trusted.
       final paymentRes = await supabase.functions
           .invoke(
             'create-payment',
             body: {
               'event_id': widget.id,
+              'coupon_code': ?appliedCoupon,
               'policy_acknowledged': true,
               'policy_version': transactionPolicyVersion,
               'source': 'mobile',
@@ -765,6 +770,17 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       if (registrationId == null || orderId == null || amount == null) {
         _showError(
           paymentRes.data['error'] as String? ?? 'Failed to create payment.',
+        );
+        setState(() => _registering = false);
+        return;
+      }
+      final serverDiscount = (paymentRes.data['discount_amount'] as num?)?.toInt() ?? 0;
+      final reviewedDiscount =
+          (sheetResult['discount'] as num?)?.toInt() ?? 0;
+      if (reviewedTotal != null &&
+          (amount != reviewedTotal || serverDiscount != reviewedDiscount)) {
+        _showError(
+          'The price was updated. Please review the new total and confirm again.',
         );
         setState(() => _registering = false);
         return;
@@ -1949,7 +1965,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   static const _refundPolicyText =
       'Cancel more than 24 hours before the event starts for a refund. '
       'Ticket refunds exclude the non-refundable platform fee. If the '
-      'organizer cancels, you receive the ticket price only.';
+      'organizer cancels, you receive a refund of the ticket price only; '
+      'the platform fee is kept.';
 
   void _showRefundPolicy() {
     showModalBottomSheet<void>(
@@ -2799,6 +2816,99 @@ class _CancellationPolicySheet extends StatefulWidget {
 
 class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
   bool _acknowledged = false;
+  final TextEditingController _couponController = TextEditingController();
+  String? _appliedCoupon;
+  Map<String, dynamic>? _quote;
+  bool _quoteLoading = false;
+  String? _quoteError;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadQuote(null));
+  }
+
+  @override
+  void dispose() {
+    _couponController.dispose();
+    super.dispose();
+  }
+
+  String _functionErrorMessage(Object error, String fallback) {
+    if (error is FunctionException) {
+      final details = error.details;
+      if (details is Map) {
+        final msg = details['error'];
+        if (msg is String && msg.trim().isNotEmpty) return msg;
+      }
+    }
+    return fallback;
+  }
+
+  Future<Map<String, dynamic>?> _loadQuote(String? code) async {
+    final eventId = widget.event?['id'] as String?;
+    if (eventId == null || eventId.isEmpty) {
+      setState(() => _quoteError = 'Event details are missing. Close and try again.');
+      return null;
+    }
+    setState(() {
+      _quoteLoading = true;
+      _quoteError = null;
+    });
+    try {
+      final res = await supabase.functions.invoke(
+        'quote-payment',
+        body: {
+          'event_id': eventId,
+          if (code != null && code.isNotEmpty) 'coupon_code': code,
+        },
+      ).timeout(const Duration(seconds: 20));
+      final data = res.data;
+      if (data is Map && data['quote'] is Map) {
+        final quote = Map<String, dynamic>.from(data['quote'] as Map);
+        if (mounted) setState(() => _quote = quote);
+        return quote;
+      }
+      final message = (data is Map ? data['error'] as String? : null) ??
+          'We could not calculate the price. Please try again.';
+      if (mounted) setState(() => _quoteError = message);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _quoteError = _functionErrorMessage(
+            e,
+            'We could not calculate the price. Please check your connection and try again.',
+          );
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _quoteLoading = false);
+    }
+    return null;
+  }
+
+  Future<void> _applyCoupon() async {
+    final code = _couponController.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() => _quoteError = 'Enter a coupon code first.');
+      return;
+    }
+    final quote = await _loadQuote(code);
+    if (quote != null && mounted) {
+      setState(() {
+        _appliedCoupon = (quote['coupon_code'] as String?) ?? code;
+        _couponController.text = _appliedCoupon!;
+      });
+    }
+  }
+
+  Future<void> _removeCoupon() async {
+    setState(() {
+      _appliedCoupon = null;
+      _couponController.clear();
+    });
+    await _loadQuote(null);
+  }
 
   Widget _row(String label, String value, {bool bold = false}) {
     return Padding(
@@ -2864,8 +2974,14 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final fee = widget.platformFeePaise;
-    final total = widget.ticketPaise + fee;
+    final quote = _quote;
+    final baseTicket = (quote?['base_ticket_price'] as num?)?.toInt() ?? widget.ticketPaise;
+    final discount = (quote?['discount_amount'] as num?)?.toInt() ?? 0;
+    final feeNet = (quote?['platform_fee_net'] as num?)?.toInt() ?? widget.platformFeePaise;
+    final gst = (quote?['platform_fee_gst'] as num?)?.toInt() ?? 0;
+    final gstPercent = (quote?['gst_percent'] as num?)?.toDouble() ?? 0;
+    final commissionPercent = (quote?['commission_percent'] as num?)?.toDouble() ?? 6;
+    final total = (quote?['total_payable'] as num?)?.toInt() ?? (widget.ticketPaise + widget.platformFeePaise);
     final event = widget.event;
     final title = event?['title'] as String? ?? 'Your ticket';
     final imageUrl = event?['image_url'] as String?;
@@ -3007,13 +3123,136 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
               ),
             ),
             const SizedBox(height: 12),
-            _row('Ticket', formatRupees(widget.ticketPaise)),
-            _row('Platform fee', formatRupees(fee)),
+            _row('Ticket price', formatRupees(baseTicket)),
+            _row(
+              'Platform fee (${commissionPercent.toStringAsFixed(commissionPercent == commissionPercent.roundToDouble() ? 0 : 2)}% of original ticket price)',
+              formatRupees(feeNet),
+            ),
+            if (gst > 0)
+              _row(
+                'GST on platform fee (${gstPercent.toStringAsFixed(gstPercent == gstPercent.roundToDouble() ? 0 : 2)}%)',
+                formatRupees(gst),
+              ),
+            if (discount > 0)
+              _row(
+                'Coupon discount${_appliedCoupon != null ? ' ($_appliedCoupon)' : ''}',
+                '− ${formatRupees(discount)}',
+              ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 6),
               child: Divider(height: 1, color: CluvoTheme.line),
             ),
             _row('Total payable', formatRupees(total), bold: true),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: CluvoTheme.paper,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Coupon code',
+                    style: CluvoTheme.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: CluvoTheme.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _couponController,
+                          enabled: !_quoteLoading,
+                          textCapitalization: TextCapitalization.characters,
+                          onChanged: (value) {
+                            final upper = value.toUpperCase();
+                            if (upper != value) {
+                              _couponController.value = TextEditingValue(
+                                text: upper,
+                                selection: TextSelection.collapsed(offset: upper.length),
+                              );
+                            }
+                            if (_quoteError != null) setState(() => _quoteError = null);
+                          },
+                          decoration: InputDecoration(
+                            hintText: 'Enter code',
+                            isDense: true,
+                            filled: true,
+                            fillColor: CluvoTheme.white,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(color: CluvoTheme.line),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(color: CluvoTheme.line),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _quoteLoading
+                            ? null
+                            : (_appliedCoupon != null ? _removeCoupon : _applyCoupon),
+                        child: Text(_appliedCoupon != null ? 'Remove' : 'Apply'),
+                      ),
+                    ],
+                  ),
+                  if (_appliedCoupon != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        '$_appliedCoupon applied. One coupon per booking.',
+                        style: CluvoTheme.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.ink,
+                        ),
+                      ),
+                    ),
+                  if (quote?['locked_existing_order'] == true)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Your reserved checkout price is held until the checkout timer expires.',
+                        style: CluvoTheme.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.plum,
+                        ),
+                      ),
+                    ),
+                  if (_quoteError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        _quoteError!,
+                        style: CluvoTheme.body(
+                          fontSize: 12,
+                          color: Colors.red.shade700,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'The platform fee is calculated on the original ticket price before any coupon discount.',
+                    style: CluvoTheme.body(
+                      fontSize: 11.5,
+                      color: CluvoTheme.muted,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
@@ -3133,7 +3372,7 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).pop(null),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 50),
                       foregroundColor: CluvoTheme.ink,
@@ -3151,8 +3390,13 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                 Expanded(
                   flex: 2,
                   child: FilledButton(
-                    onPressed: _acknowledged
-                        ? () => Navigator.of(context).pop(true)
+                    onPressed: _acknowledged && !_quoteLoading && _quoteError == null && _quote != null
+                        ? () => Navigator.of(context).pop({
+                            'acknowledged': true,
+                            'coupon_code': _appliedCoupon,
+                            'total': _quote?['total_payable'],
+                            'discount': _quote?['discount_amount'] ?? 0,
+                          })
                         : null,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 50),

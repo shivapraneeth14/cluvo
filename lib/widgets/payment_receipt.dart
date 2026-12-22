@@ -10,6 +10,10 @@ class PaymentReceipt extends StatelessWidget {
   final int amountPaise;
   final int? platformFeePaise;
   final int? feeGstPaise;
+  final int? baseTicketPaise;
+  final int? customerTicketPaise;
+  final int? discountPaise;
+  final String? couponCode;
   final int? refundedAmountPaise;
   final String eventTitle;
   final String? eventImageUrl;
@@ -26,6 +30,10 @@ class PaymentReceipt extends StatelessWidget {
     required this.amountPaise,
     this.platformFeePaise,
     this.feeGstPaise,
+    this.baseTicketPaise,
+    this.customerTicketPaise,
+    this.discountPaise,
+    this.couponCode,
     this.refundedAmountPaise,
     required this.eventTitle,
     this.eventImageUrl,
@@ -98,8 +106,8 @@ class PaymentReceipt extends StatelessWidget {
         ? 'Refunded'
         : 'Payment Pending';
     // When a refund exists, the headline figure is what the customer actually
-    // gets back: the ticket only on a self-cancel (platform fee kept) or the
-    // full amount when the organizer cancelled the event.
+    // gets back: the ticket price only for a confirmed booking (platform fee
+    // kept), including when the organizer cancelled the event.
     final headlineAmount = (refundStatus != null && refundedAmountPaise != null)
         ? refundedAmountPaise!
         : amountPaise;
@@ -266,20 +274,37 @@ class PaymentReceipt extends StatelessWidget {
   Widget _breakup(BuildContext context) {
     final rows = <Widget>[];
     if (platformFeePaise != null) {
+      final baseTicket = baseTicketPaise ?? (amountPaise - platformFeePaise!);
+      final discount = discountPaise ?? 0;
+      final customerTicket = customerTicketPaise ?? (amountPaise - platformFeePaise!);
+      rows.add(_amountRow(context, 'Ticket price', formatRupees(baseTicket)));
+      if (discount > 0) {
+        rows.add(const SizedBox(height: 10));
+        rows.add(
+          _amountRow(
+            context,
+            'Coupon discount${couponCode != null ? ' ($couponCode)' : ''}',
+            '− ${formatRupees(discount)}',
+            muted: true,
+          ),
+        );
+      }
+      rows.add(const SizedBox(height: 10));
       rows.add(
         _amountRow(
           context,
-          'Ticket',
-          formatRupees(amountPaise - platformFeePaise!),
+          'Discounted ticket',
+          formatRupees(customerTicket),
+          muted: true,
         ),
       );
       rows.add(const SizedBox(height: 10));
       rows.add(
         _amountRow(
           context,
-          'Platform fee',
+          'Platform fee (on original ticket price)',
           feeGstPaise != null && feeGstPaise! > 0
-              ? '${formatRupees(platformFeePaise!)} (incl. GST ${formatRupees(feeGstPaise!)})'
+              ? '${formatRupees(platformFeePaise! - feeGstPaise!)} + GST ${formatRupees(feeGstPaise!)}'
               : formatRupees(platformFeePaise!),
           muted: true,
         ),
