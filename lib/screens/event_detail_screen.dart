@@ -2443,7 +2443,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               _statusPill(isAttended),
               const Spacer(),
               Text(
-                price > 0 ? '${formatRupees(price)} paid' : 'Free',
+                price > 0 ? 'Ticket ${formatRupees(price)}' : 'Free',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -3484,11 +3484,14 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                         ),
                       ),
                     ),
-                    child: Text(
-                      'Continue to payment · ${formatRupees(total)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    // Shrinks on a narrow phone; the amount is never cut off.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Continue to payment · ${formatRupees(total)}',
+                        maxLines: 1,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ),
