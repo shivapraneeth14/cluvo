@@ -161,7 +161,12 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           .eq('community_id', widget.id)
           .eq('communities.is_hidden', false)
           .isFilter('deleted_at', null)
-          .inFilter('status', ['published', 'completed', 'cancelled'])
+          .inFilter('status', [
+            'published',
+            'completed',
+            'cancelling',
+            'cancelled',
+          ])
           .order('start_date', ascending: false)
           .limit(50);
 
@@ -271,11 +276,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final wasMember = _isMember;
     try {
       if (wasMember) {
-        await supabase
+        final removed = await supabase
             .from('community_members')
             .delete()
             .eq('community_id', widget.id)
-            .eq('user_id', session.user.id);
+            .eq('user_id', session.user.id)
+            .select('user_id');
+        // A refused delete matches no rows and reports no error.
+        if ((removed as List).isEmpty) throw StateError('not removed');
       } else {
         await supabase.from('community_members').insert({
           'community_id': widget.id,
@@ -306,13 +314,16 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           ),
         );
       }
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final refused = e is PostgrestException && e.code == '42501';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             wasMember
                 ? 'Could not leave community. Please try again.'
+                : refused
+                ? "You can't join this community right now."
                 : 'Could not join community. Please try again.',
           ),
           backgroundColor: context.cluvoErrorText,

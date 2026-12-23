@@ -149,7 +149,7 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
           'user_id': session.user.id,
           'item_type': type,
           'item_id': id,
-        }, onConflict: 'user_id,item_type,item_id');
+        }, onConflict: 'user_id,item_type,item_id', ignoreDuplicates: true);
       }
     } catch (_) {
       _applyLocal(type, id, isSavedNow);

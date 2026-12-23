@@ -42,8 +42,15 @@ _BadgeData _registrationBadge(
       _Tone.danger,
     );
   }
-  if (status == 'attended' || eventStatus == 'completed') {
+  if (status == 'expired') {
+    return const _BadgeData('Payment not completed', _Tone.neutral);
+  }
+  // Only a real check-in counts as attended, never the end of the event.
+  if (status == 'attended') {
     return const _BadgeData('Attended', _Tone.green);
+  }
+  if (eventStatus == 'cancelled' || eventStatus == 'cancelling') {
+    return const _BadgeData('Event cancelled', _Tone.danger);
   }
   if (status == 'pending') {
     return const _BadgeData('Pending', _Tone.neutral);
@@ -54,10 +61,18 @@ _BadgeData _registrationBadge(
 enum _TicketTab { upcoming, past, cancelled }
 
 _TicketTab _ticketTab(Map<String, dynamic> reg, DateTime now) {
-  if (reg['status'] == 'cancelled') return _TicketTab.cancelled;
+  if (['cancelled', 'expired'].contains(reg['status'])) {
+    return _TicketTab.cancelled;
+  }
   final events = reg['events'] as Map<String, dynamic>?;
-  final start = safeParseDate(events?['start_date'] as String?);
-  if (start != null && start.isBefore(now)) return _TicketTab.past;
+  if (['cancelled', 'cancelling'].contains(events?['status'])) {
+    return _TicketTab.cancelled;
+  }
+  // A running event is still current: its ticket is needed at the door.
+  final end = safeParseDate(
+    (events?['end_date'] ?? events?['start_date']) as String?,
+  );
+  if (end != null && end.isBefore(now)) return _TicketTab.past;
   return _TicketTab.upcoming;
 }
 
@@ -77,10 +92,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
     final async = ref.watch(myRegistrationsProvider);
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 760;
-    final titleSize = CluvoTheme.responsiveHeadingSize(
-      context,
-      wide ? 46 : 36,
-    );
+    final titleSize = CluvoTheme.responsiveHeadingSize(context, wide ? 46 : 36);
 
     return Scaffold(
       backgroundColor: _page,
@@ -136,10 +148,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                           const TextSpan(text: 'Your tickets'),
                           TextSpan(
                             text: '.',
-                            style: TextStyle(
-                              color: _pink,
-                              fontSize: titleSize,
-                            ),
+                            style: TextStyle(color: _pink, fontSize: titleSize),
                           ),
                         ],
                       ),

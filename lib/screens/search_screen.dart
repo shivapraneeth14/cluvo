@@ -26,12 +26,15 @@ final searchEventsProvider = FutureProvider.autoDispose<List<Event>>((
   final q = sanitizeSearchQuery(ref.watch(searchQueryProvider));
   if (q.isEmpty) return [];
   final pattern = '%$q%';
+  final now = DateTime.now().toUtc().toIso8601String();
   final res = await supabase
       .from('events')
       .select('*, communities!inner(name)')
       .isFilter('deleted_at', null)
       .eq('communities.is_hidden', false)
       .eq('status', 'published')
+      // Ended events must not use up the results.
+      .or('start_date.gte.$now,end_date.gte.$now')
       .or(
         'title.ilike.$pattern,'
         'description.ilike.$pattern,'

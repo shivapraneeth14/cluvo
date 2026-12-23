@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase_client.dart';
 import 'auth_provider.dart';
+import '../legal_content.dart';
 
 /// Tracks whether the signed-in user has accepted the current policy version
 /// (server-side source of truth via the record-consent edge function).
@@ -81,7 +82,7 @@ class ConsentNotifier extends StateNotifier<ConsentState> {
           .invoke(
             'record-consent',
             method: HttpMethod.post,
-            body: {'source': source},
+            body: {'source': source, 'consent_version': consentVersion},
           )
           .timeout(const Duration(seconds: 15));
       final data = res.data as Map<String, dynamic>?;

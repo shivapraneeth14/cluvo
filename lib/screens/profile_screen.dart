@@ -890,7 +890,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
                         'You can cancel the deletion by signing back in within 30 days.',
                         'After 30 days, your personal data is permanently removed.',
                         'Some records are kept where the law or financial rules require it, such as payment and booking records.',
-                        'Communities you own may need ownership handed over before deletion.',
+                        'Communities you own must be closed first.',
                         "Deleting your account doesn't cancel or refund upcoming bookings.",
                       ])
                         Padding(

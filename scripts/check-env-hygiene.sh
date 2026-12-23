@@ -12,6 +12,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+command -v rg >/dev/null 2>&1 || { echo "FAIL [env-hygiene] ripgrep (rg) is not installed, so nothing was checked" >&2; exit 1; }
+
 # Dart source plus native/embedder config that ships in the app bundle.
 SRC_DIR="lib"
 CONFIG_DIRS=("android" "ios" "web")

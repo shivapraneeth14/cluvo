@@ -15,7 +15,7 @@ const String cancellationPolicyText =
     'Inside 24 hours, cancellation closes and your booking becomes non-refundable. '
     'If you cancel yourself, the ticket price is refunded but the platform fee is kept. '
     'If the organizer cancels the event, the ticket price is refunded and the platform fee is kept. '
-    'Refunds appear in your payment details and take 3–5 business days to reach your account.';
+    'Refunds appear in your payment details, and the time to reach your account depends on your bank.';
 
 const String deletionPolicyText =
     'You can delete your account at any time from the app (Profile → Delete '

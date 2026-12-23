@@ -44,8 +44,15 @@ _Badge _registrationBadge(
       _BadgeTone.danger,
     );
   }
-  if (status == 'attended' || eventStatus == 'completed') {
+  if (status == 'expired') {
+    return const _Badge('Payment not completed', _BadgeTone.neutral);
+  }
+  // Only a real check-in counts as attended, never the end of the event.
+  if (status == 'attended') {
     return const _Badge('Attended', _BadgeTone.green);
+  }
+  if (eventStatus == 'cancelled' || eventStatus == 'cancelling') {
+    return const _Badge('Event cancelled', _BadgeTone.danger);
   }
   if (status == 'pending') {
     return const _Badge('Pending', _BadgeTone.neutral);
@@ -181,7 +188,8 @@ class _TicketScreenState extends State<TicketScreen> {
         ? 'cancelled'
         : (regStatus == 'attended'
               ? 'attended'
-              : (regStatus == 'pending' ? 'pending' : 'confirmed'));
+              // Never treat an unknown or expired booking as a valid ticket.
+              : (regStatus == 'confirmed' ? 'confirmed' : regStatus));
     final badge = _registrationBadge(status, eventStatus, null);
     final showQr = status == 'confirmed' && qrCode != null && qrCode.isNotEmpty;
 
@@ -303,10 +311,7 @@ class _TicketScreenState extends State<TicketScreen> {
               const TextSpan(text: 'Your ticket'),
               TextSpan(
                 text: '.',
-                style: TextStyle(
-                  color: _pink,
-                  fontSize: titleSize,
-                ),
+                style: TextStyle(color: _pink, fontSize: titleSize),
               ),
             ],
           ),

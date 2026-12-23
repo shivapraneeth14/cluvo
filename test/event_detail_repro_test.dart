@@ -84,8 +84,13 @@ String _bodyFor(Uri url) {
   if (path.contains('/rest/v1/community_members')) {
     return '{"community_id":"comm-1","role":"MEMBER"}';
   }
+  if (path.contains('/rest/v1/rpc/get_my_discussion_status')) {
+    return '{"can_post":true,"ban":null}';
+  }
+  if (path.contains('/rest/v1/rpc/has_event_permission')) {
+    return 'false';
+  }
   if (path.contains('/rest/v1/registrations') ||
-      path.contains('/rest/v1/event_restricted_users') ||
       path.contains('/rest/v1/profiles')) {
     return 'null';
   }
