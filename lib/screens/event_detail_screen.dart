@@ -885,7 +885,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         );
         return;
       }
-      _showError(_functionErrorMessage(e, 'Payment failed. Please try again.'));
+      _showError(_functionErrorMessage(e, _noAnswerMessage));
+      // Checkout may have been opened on the server: offer to continue it.
+      unawaited(_load());
       setState(() {
         _registering = false;
         _processingPayment = false;
@@ -917,7 +919,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       }
     } catch (e) {
       if (!mounted) return;
-      _showError(_functionErrorMessage(e, 'Something went wrong. Try again.'));
+      _showError(_functionErrorMessage(e, _noAnswerMessage));
+      // It may have gone through all the same: show the real state.
+      unawaited(_load());
     }
     if (mounted) setState(() => _registering = false);
   }
@@ -1045,7 +1049,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       }
     } catch (e) {
       if (!mounted) return;
-      _showError(_functionErrorMessage(e, 'Something went wrong. Try again.'));
+      _showError(_functionErrorMessage(e, _noAnswerMessage));
+      // It may have gone through all the same: show the real state.
+      unawaited(_load());
     }
     if (mounted) setState(() => _registering = false);
   }
@@ -1056,6 +1062,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       SnackBar(content: Text(msg), backgroundColor: Colors.red[700]),
     );
   }
+
+  static const _noAnswerMessage =
+      'We could not get an answer. This page now shows where your booking stands. Please check it before trying again.';
 
   String _functionErrorMessage(Object error, String fallback) {
     if (error is FunctionException) {
