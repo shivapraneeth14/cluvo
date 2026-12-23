@@ -3331,7 +3331,8 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    'The platform fee is calculated on the original ticket price before any coupon discount.',
+                    'The platform fee is calculated on the original ticket price before any coupon discount. '
+                    'A coupon counts as used once your booking is confirmed, even if the booking is cancelled later.',
                     style: CluvoTheme.body(
                       fontSize: 11.5,
                       color: CluvoTheme.muted,
