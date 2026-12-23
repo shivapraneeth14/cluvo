@@ -12,6 +12,11 @@ import '../theme.dart';
 import '../services/cloudinary.dart';
 import '../widgets/ui/page_header.dart';
 
+// The database enforces the same rule when the name is saved.
+final _usernameRule = RegExp(r'^[A-Za-z0-9_.]{3,30}$');
+const _usernameRuleText =
+    'Use 3 to 30 letters, numbers, dots or underscores.';
+
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -71,7 +76,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       });
       return;
     }
-    if (value.trim().length < 3) {
+    if (!_usernameRule.hasMatch(value.trim())) {
       setState(() {
         _checkingUsername = false;
         _usernameAvailable = false;
@@ -176,6 +181,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _showError('Username is required.');
       return;
     }
+    if (username != _initialUsername && !_usernameRule.hasMatch(username)) {
+      _showError(_usernameRuleText);
+      return;
+    }
     if (!_usernameAvailable) {
       _showError('Username is already taken.');
       return;
@@ -278,7 +287,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             usernameValue != _initialUsername &&
             !_checkingUsername &&
             !_usernameAvailable
-        ? 'That username is already taken. Try another.'
+        ? (_usernameRule.hasMatch(usernameValue)
+              ? 'That username is already taken. Try another.'
+              : _usernameRuleText)
         : null;
 
     return PopScope(

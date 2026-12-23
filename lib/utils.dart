@@ -131,7 +131,11 @@ const num kDefaultGstPercent = 0;
 
 /// Platform fee charged to the customer for one ticket, in paise.
 /// Pass the ORIGINAL ticket price (before coupon); the fee is never discounted.
-int platformFeeTotal(int ticketPaise, num? commissionPercent, [num? gstPercent]) {
+int platformFeeTotal(
+  int ticketPaise,
+  num? commissionPercent, [
+  num? gstPercent,
+]) {
   final pct = commissionPercent ?? kDefaultCommissionPercent;
   final gstPct = gstPercent ?? kDefaultGstPercent;
   final net = ((ticketPaise * pct) / 100).round();
@@ -186,7 +190,7 @@ bool isAbandonedCheckout({
   required Map<String, dynamic>? event,
 }) {
   if (registration['deleted_at'] == null) return false;
-  if (event?['status'] == 'cancelled') return false;
+  if (['cancelled', 'cancelling'].contains(event?['status'])) return false;
   if (paymentHasMoneyTrail(payment)) return false;
   if (payment == null) {
     // No payment row: a free-event booking the user cancelled stays visible;

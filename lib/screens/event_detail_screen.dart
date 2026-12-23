@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'dart:async';
+import 'dart:math' show max;
 import '../theme.dart';
 import '../widgets/chigzo_logo.dart';
 import 'package:flutter/material.dart';
@@ -545,7 +546,12 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           )
           .eq('id', widget.id)
           .eq('communities.is_hidden', false)
-          .inFilter('status', ['published', 'completed', 'cancelled'])
+          .inFilter('status', [
+            'published',
+            'completed',
+            'cancelling',
+            'cancelled',
+          ])
           .single();
       final mediaFuture = supabase
           .from('media')
@@ -578,19 +584,16 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           getParsedDate(event, 'end_date');
           final communityId = event['community_id'] as String?;
           if (communityId != null) {
-            final memberRes = await supabase
-                .from('community_members')
-                .select('role')
-                .eq('community_id', communityId)
-                .eq('user_id', session.user.id)
-                .maybeSingle();
+            // Staff permissions live in one place on the server.
             isAdmin =
-                memberRes != null &&
-                [
-                  'OWNER',
-                  'ORGANIZER',
-                  'MODERATOR',
-                ].contains(memberRes['role'] as String?);
+                await supabase.rpc(
+                  'has_event_permission',
+                  params: {
+                    'p_event_id': widget.id,
+                    'p_permission': 'discussions.moderate',
+                  },
+                ) ==
+                true;
           }
         }
         setState(() {
@@ -609,7 +612,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         if (regData != null && regData['status'] == 'pending') {
           _verifyPayment();
         }
-        if (regData != null && regData['status'] == 'cancelled') {
+        if (regData != null &&
+            (regData['status'] == 'cancelled' ||
+                regData['status'] == 'expired')) {
           // Surface an in-flight refund (and start the unlock-poll) instead
           // of showing an apparently active Pay action.
           _verifyPayment();
@@ -774,9 +779,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         setState(() => _registering = false);
         return;
       }
-      final serverDiscount = (paymentRes.data['discount_amount'] as num?)?.toInt() ?? 0;
-      final reviewedDiscount =
-          (sheetResult['discount'] as num?)?.toInt() ?? 0;
+      final serverDiscount =
+          (paymentRes.data['discount_amount'] as num?)?.toInt() ?? 0;
+      final reviewedDiscount = (sheetResult['discount'] as num?)?.toInt() ?? 0;
       if (reviewedTotal != null &&
           (amount != reviewedTotal || serverDiscount != reviewedDiscount)) {
         _showError(
@@ -786,6 +791,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         return;
       }
       _registrationId = registrationId;
+      final expiresAt = DateTime.tryParse(
+        paymentRes.data['expires_at'] as String? ?? '',
+      );
 
       // Open Razorpay Checkout
       final userEmail = session.user.email ?? '';
@@ -808,6 +816,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         'description': _event?['title'] ?? 'Event Registration',
         'prefill': {'contact': userPhone, 'email': userEmail},
         'theme': {'color': '#111111'},
+        // The seat is held until expires_at; no payment may start after it.
+        if (expiresAt != null)
+          'timeout': max(1, expiresAt.difference(DateTime.now()).inSeconds),
       };
 
       // Safety timer: if checkout never calls back (lost callback after a UPI
@@ -1239,7 +1250,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                       ),
                     if (price > 0 &&
                         !_isRegistered &&
-                        eventStatus != 'cancelled') ...[
+                        eventStatus != 'cancelled' &&
+                        eventStatus != 'cancelling') ...[
                       const SizedBox(height: 8),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -2144,7 +2156,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     String eventStatus,
     EventLifecycle lifecycle,
   ) {
-    if (eventStatus == 'cancelled') {
+    if (eventStatus == 'cancelled' || eventStatus == 'cancelling') {
       return _statusPanel(
         color: CluvoTheme.error,
         icon: Icons.event_busy_outlined,
@@ -2156,9 +2168,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     }
 
     if (eventStatus == 'completed') {
-      final attended =
-          _registrationStatus == 'confirmed' ||
-          _registrationStatus == 'attended';
+      final attended = _registrationStatus == 'attended';
       return _statusPanel(
         color: attended ? CluvoTheme.success : CluvoTheme.neutral,
         icon: attended
@@ -2174,12 +2184,14 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       return const SizedBox.shrink();
     }
 
-    if (lifecycle == EventLifecycle.live) {
+    // A live event stays bookable until its official end. Without an end time,
+    // the start is the end.
+    if (lifecycle == EventLifecycle.live && _event?['end_date'] == null) {
       return _statusPanel(
         color: CluvoTheme.live,
         icon: Icons.circle,
         title: 'Live now',
-        subtitle: 'Bookings are closed once the event has started.',
+        subtitle: 'Bookings are closed for this event.',
       );
     }
 
@@ -2189,6 +2201,15 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         icon: Icons.event_available_outlined,
         title: 'Event closed',
         subtitle: 'This event is no longer taking bookings.',
+      );
+    }
+
+    if (_event?['cancellation_requested_at'] != null) {
+      return _statusPanel(
+        color: CluvoTheme.neutral,
+        icon: Icons.pause_circle_outline,
+        title: 'Bookings paused',
+        subtitle: 'The organizer has paused bookings for this event.',
       );
     }
 
@@ -2356,7 +2377,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   // Cancel action is withdrawn — the refund is handled by the platform.
   Widget _registeredActionArea(num price, bool isAttended) {
     final cancellationClosed = _cancellationClosed();
-    final eventCancelled = _event?['status'] == 'cancelled';
+    final eventCancelled = [
+      'cancelled',
+      'cancelling',
+    ].contains(_event?['status']);
 
     final cancelButton = OutlinedButton(
       onPressed: (_registering || cancellationClosed || eventCancelled)
@@ -2785,7 +2809,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   // event is either upcoming (active) or has started (live).
   EventLifecycle _lifecycleOf(Map<String, dynamic> e) {
     final status = (e['status'] as String?)?.toLowerCase();
-    if (status == 'cancelled') return EventLifecycle.cancelled;
+    if (status == 'cancelled' || status == 'cancelling') {
+      return EventLifecycle.cancelled;
+    }
     if (status == 'completed') return EventLifecycle.closed;
 
     final now = DateTime.now();
@@ -2848,7 +2874,9 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
   Future<Map<String, dynamic>?> _loadQuote(String? code) async {
     final eventId = widget.event?['id'] as String?;
     if (eventId == null || eventId.isEmpty) {
-      setState(() => _quoteError = 'Event details are missing. Close and try again.');
+      setState(
+        () => _quoteError = 'Event details are missing. Close and try again.',
+      );
       return null;
     }
     setState(() {
@@ -2856,20 +2884,23 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
       _quoteError = null;
     });
     try {
-      final res = await supabase.functions.invoke(
-        'quote-payment',
-        body: {
-          'event_id': eventId,
-          if (code != null && code.isNotEmpty) 'coupon_code': code,
-        },
-      ).timeout(const Duration(seconds: 20));
+      final res = await supabase.functions
+          .invoke(
+            'quote-payment',
+            body: {
+              'event_id': eventId,
+              if (code != null && code.isNotEmpty) 'coupon_code': code,
+            },
+          )
+          .timeout(const Duration(seconds: 20));
       final data = res.data;
       if (data is Map && data['quote'] is Map) {
         final quote = Map<String, dynamic>.from(data['quote'] as Map);
         if (mounted) setState(() => _quote = quote);
         return quote;
       }
-      final message = (data is Map ? data['error'] as String? : null) ??
+      final message =
+          (data is Map ? data['error'] as String? : null) ??
           'We could not calculate the price. Please try again.';
       if (mounted) setState(() => _quoteError = message);
     } catch (e) {
@@ -2975,13 +3006,19 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
   @override
   Widget build(BuildContext context) {
     final quote = _quote;
-    final baseTicket = (quote?['base_ticket_price'] as num?)?.toInt() ?? widget.ticketPaise;
+    final baseTicket =
+        (quote?['base_ticket_price'] as num?)?.toInt() ?? widget.ticketPaise;
     final discount = (quote?['discount_amount'] as num?)?.toInt() ?? 0;
-    final feeNet = (quote?['platform_fee_net'] as num?)?.toInt() ?? widget.platformFeePaise;
+    final feeNet =
+        (quote?['platform_fee_net'] as num?)?.toInt() ??
+        widget.platformFeePaise;
     final gst = (quote?['platform_fee_gst'] as num?)?.toInt() ?? 0;
     final gstPercent = (quote?['gst_percent'] as num?)?.toDouble() ?? 0;
-    final commissionPercent = (quote?['commission_percent'] as num?)?.toDouble() ?? 6;
-    final total = (quote?['total_payable'] as num?)?.toInt() ?? (widget.ticketPaise + widget.platformFeePaise);
+    final commissionPercent =
+        (quote?['commission_percent'] as num?)?.toDouble() ?? 6;
+    final total =
+        (quote?['total_payable'] as num?)?.toInt() ??
+        (widget.ticketPaise + widget.platformFeePaise);
     final event = widget.event;
     final title = event?['title'] as String? ?? 'Your ticket';
     final imageUrl = event?['image_url'] as String?;
@@ -3175,24 +3212,34 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                             if (upper != value) {
                               _couponController.value = TextEditingValue(
                                 text: upper,
-                                selection: TextSelection.collapsed(offset: upper.length),
+                                selection: TextSelection.collapsed(
+                                  offset: upper.length,
+                                ),
                               );
                             }
-                            if (_quoteError != null) setState(() => _quoteError = null);
+                            if (_quoteError != null)
+                              setState(() => _quoteError = null);
                           },
                           decoration: InputDecoration(
                             hintText: 'Enter code',
                             isDense: true,
                             filled: true,
                             fillColor: CluvoTheme.white,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(color: CluvoTheme.line),
+                              borderSide: const BorderSide(
+                                color: CluvoTheme.line,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(color: CluvoTheme.line),
+                              borderSide: const BorderSide(
+                                color: CluvoTheme.line,
+                              ),
                             ),
                           ),
                         ),
@@ -3201,8 +3248,12 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                       TextButton(
                         onPressed: _quoteLoading
                             ? null
-                            : (_appliedCoupon != null ? _removeCoupon : _applyCoupon),
-                        child: Text(_appliedCoupon != null ? 'Remove' : 'Apply'),
+                            : (_appliedCoupon != null
+                                  ? _removeCoupon
+                                  : _applyCoupon),
+                        child: Text(
+                          _appliedCoupon != null ? 'Remove' : 'Apply',
+                        ),
                       ),
                     ],
                   ),
@@ -3276,7 +3327,7 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                   Expanded(
                     child: Text(
                       'Cancel more than 24 hours before the event starts for '
-                      'a refund, per the cancellation policy.',
+                      'a ticket refund. The platform fee is not refunded.',
                       style: CluvoTheme.body(
                         fontSize: 12.5,
                         color: CluvoTheme.ink,
@@ -3390,7 +3441,11 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                 Expanded(
                   flex: 2,
                   child: FilledButton(
-                    onPressed: _acknowledged && !_quoteLoading && _quoteError == null && _quote != null
+                    onPressed:
+                        _acknowledged &&
+                            !_quoteLoading &&
+                            _quoteError == null &&
+                            _quote != null
                         ? () => Navigator.of(context).pop({
                             'acknowledged': true,
                             'coupon_code': _appliedCoupon,

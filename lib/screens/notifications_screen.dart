@@ -10,6 +10,15 @@ import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/page_header.dart';
 
+/// Where a notification leads, or null when there is nothing to open.
+String? notificationRoute(Map<String, dynamic>? payload) {
+  if (payload == null) return null;
+  final id = payload['id'];
+  if (payload['type'] == 'community' && id is String) return '/communities/$id';
+  final event = payload['event_id'] ?? (payload['type'] == 'event' ? id : null);
+  return event is String ? '/events/$event' : null;
+}
+
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -166,7 +175,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
                     notification: n,
                     timeLabel: _timeLabel(n),
                     icon: _iconForType(n.type),
-                    onTap: () => _markRead(n),
+                    onTap: () => _open(n),
                   ),
               ],
             ),
@@ -267,8 +276,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     }
   }
 
-  // Tapping a notification only marks it read — it never navigates to the
-  // related event or payment.
+  void _open(AppNotification n) {
+    _markRead(n);
+    final route = notificationRoute(n.payload);
+    if (route != null) context.push(route);
+  }
+
   Future<void> _markRead(AppNotification n) async {
     if (n.read) return;
     try {

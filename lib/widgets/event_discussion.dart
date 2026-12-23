@@ -34,8 +34,9 @@ class _EventDiscussionState extends State<EventDiscussion> {
   List<EventMessage> _messages = [];
   bool _loading = true;
   bool _sending = false;
-  bool _isBanned = false;
-  bool _isRemoved = false;
+  // The server's answer to "may I post here, and if not why". Null = unknown;
+  // the server still decides when a message is sent.
+  Map<String, dynamic>? _status;
   String? _error;
   bool _scrollToBottomOnNextMessage = false;
   RealtimeChannel? _channel;
@@ -70,29 +71,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       final messages = (messagesRes as List)
           .map((m) => EventMessage.fromMap(m as Map<String, dynamic>))
           .toList();
-      bool banned = false;
-      try {
-        final banRes = await supabase
-            .from('event_restricted_users')
-            .select('id')
-            .eq('event_id', widget.eventId)
-            .eq('user_id', widget.currentUserId)
-            .maybeSingle();
-        banned = banRes != null;
-      } catch (_) {}
-      bool removed = false;
-      final communityId = widget.communityId;
-      if (communityId != null) {
-        try {
-          final memberRes = await supabase
-              .from('community_members')
-              .select('community_id')
-              .eq('community_id', communityId)
-              .eq('user_id', widget.currentUserId)
-              .maybeSingle();
-          removed = memberRes == null;
-        } catch (_) {}
-      }
+      final status = await _fetchStatus();
       final blocked = <String>{};
       try {
         final blockRes = await supabase
@@ -114,8 +93,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
             );
           }
         }
-        _isBanned = banned;
-        _isRemoved = removed;
+        if (status != null) _status = status;
         _blockedUserIds
           ..clear()
           ..addAll(blocked);
@@ -125,10 +103,29 @@ class _EventDiscussionState extends State<EventDiscussion> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = 'Check your connection and try again.';
         _loading = false;
       });
     }
+  }
+
+  Future<Map<String, dynamic>?> _fetchStatus() async {
+    try {
+      final res = await supabase.rpc(
+        'get_my_discussion_status',
+        params: {'p_event_id': widget.eventId},
+      );
+      return res is Map ? Map<String, dynamic>.from(res) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red[700]),
+    );
   }
 
   Future<void> _fetchAndHydrateProfile(String userId) async {
@@ -239,11 +236,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       event: PostgresChangeEvent.delete,
       schema: 'public',
       table: 'event_messages',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'event_id',
-        value: widget.eventId,
-      ),
+      // A delete carries only the id, so it cannot be filtered by event.
       callback: (payload) {
         if (!mounted) return;
         final oldRecord = payload.oldRecord;
@@ -254,44 +247,6 @@ class _EventDiscussionState extends State<EventDiscussion> {
         });
       },
     );
-    _channel!.onPostgresChanges(
-      event: PostgresChangeEvent.all,
-      schema: 'public',
-      table: 'event_restricted_users',
-      filter: PostgresChangeFilter(
-        type: PostgresChangeFilterType.eq,
-        column: 'event_id',
-        value: widget.eventId,
-      ),
-      callback: (payload) {
-        if (!mounted) return;
-        final userId =
-            (payload.newRecord['user_id'] ?? payload.oldRecord['user_id'])
-                as String?;
-        if (userId != widget.currentUserId) return;
-        final isBanned = payload.eventType == PostgresChangeEvent.insert;
-        setState(() => _isBanned = isBanned);
-      },
-    );
-    final communityId = widget.communityId;
-    if (communityId != null) {
-      _channel!.onPostgresChanges(
-        event: PostgresChangeEvent.delete,
-        schema: 'public',
-        table: 'community_members',
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.eq,
-          column: 'community_id',
-          value: communityId,
-        ),
-        callback: (payload) {
-          if (!mounted) return;
-          final userId = payload.oldRecord['user_id'] as String?;
-          if (userId != widget.currentUserId) return;
-          setState(() => _isRemoved = true);
-        },
-      );
-    }
     _channel!.subscribe();
   }
 
@@ -326,9 +281,12 @@ class _EventDiscussionState extends State<EventDiscussion> {
       _controller.clear();
       _scrollToBottom(force: true);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red[700]),
+      final status = await _fetchStatus();
+      if (mounted && status != null) setState(() => _status = status);
+      _showError(
+        e is PostgrestException && e.code == '42501'
+            ? "You can't post in this discussion right now."
+            : 'Your message was not sent. Please try again.',
       );
     }
     if (mounted) setState(() => _sending = false);
@@ -344,10 +302,12 @@ class _EventDiscussionState extends State<EventDiscussion> {
     final text = _controller.text.trim();
     if (text.isEmpty || _editingId == null) return;
     try {
-      await supabase
+      final changed = await supabase
           .from('event_messages')
           .update({'content': text})
-          .eq('id', _editingId!);
+          .eq('id', _editingId!)
+          .select('id');
+      if ((changed as List).isEmpty) throw StateError('not changed');
       final idx = _messages.indexWhere((m) => m.id == _editingId);
       if (idx != -1) {
         setState(() {
@@ -357,23 +317,22 @@ class _EventDiscussionState extends State<EventDiscussion> {
       }
       _controller.clear();
       setState(() => _editingId = null);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red[700]),
-      );
+    } catch (_) {
+      _showError('Your message was not changed. Please try again.');
     }
   }
 
   Future<void> _delete(String messageId) async {
     try {
-      await supabase.from('event_messages').delete().eq('id', messageId);
+      final deleted = await supabase
+          .from('event_messages')
+          .delete()
+          .eq('id', messageId)
+          .select('id');
+      if ((deleted as List).isEmpty) throw StateError('not deleted');
       setState(() => _messages.removeWhere((m) => m.id == messageId));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red[700]),
-      );
+    } catch (_) {
+      _showError('The message was not deleted. Please try again.');
     }
   }
 
@@ -452,24 +411,59 @@ class _EventDiscussionState extends State<EventDiscussion> {
   }
 
   Future<void> _restrictUser(String userId) async {
+    const durations = {
+      '24h': 'For 24 hours',
+      '7d': 'For 7 days',
+      '30d': 'For 30 days',
+      'indefinite': 'Until I lift it',
+    };
+    final duration = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'Stop this person posting',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            for (final d in durations.entries)
+              ListTile(
+                title: Text(d.value),
+                onTap: () => Navigator.pop(ctx, d.key),
+              ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: const Text('Cancel'),
+              onTap: () => Navigator.pop(ctx),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (duration == null || !mounted) return;
     try {
-      await supabase.from('event_restricted_users').insert({
-        'event_id': widget.eventId,
-        'user_id': userId,
-        'created_by': widget.currentUserId,
-      });
+      await supabase.rpc(
+        'restrict_from_discussion',
+        params: {
+          'p_event_id': widget.eventId,
+          'p_user_id': userId,
+          'p_duration': duration,
+          'p_reason': null,
+        },
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('User restricted from posting.'),
+          content: Text('They can no longer post. Their tickets still work.'),
           backgroundColor: Colors.green,
         ),
       );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red[700]),
-      );
+    } catch (_) {
+      _showError('This person was not restricted. Please try again.');
     }
   }
 
@@ -510,7 +504,6 @@ class _EventDiscussionState extends State<EventDiscussion> {
         'reporter_id': widget.currentUserId,
         'target_type': 'event_message',
         'target_id': msg.id,
-        'target_user_id': msg.userId,
         'reason': reason,
       });
       if (!mounted) return;
@@ -560,9 +553,26 @@ class _EventDiscussionState extends State<EventDiscussion> {
 
   bool get _canPost =>
       widget.discussionEnabled &&
-      !_isBanned &&
-      !_isRemoved &&
-      (!widget.discussionRestricted || widget.isAdmin);
+      ((_status?['can_post'] as bool?) ??
+          (!widget.discussionRestricted || widget.isAdmin));
+
+  String get _blockedText {
+    final ban = _status?['ban'];
+    if (ban is Map) {
+      final until = DateTime.tryParse('${ban['expires_at']}')?.toLocal();
+      final when = until == null
+          ? 'until the organizer lifts this'
+          : 'until ${until.day}/${until.month}/${until.year} '
+                '${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}';
+      final reason = ban['reason'];
+      return "You can't post here $when."
+          '${reason == null ? '' : ' Reason: $reason'}'
+          ' Your tickets are not affected.';
+    }
+    return widget.discussionRestricted
+        ? 'Only the organizer can post in this discussion.'
+        : 'Join the community or get a ticket to post here.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -676,58 +686,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
               ],
             ),
           )
-        else if (_isBanned)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: const BoxDecoration(
-              color: CluvoTheme.warningTint,
-              border: Border(top: BorderSide(color: CluvoTheme.line)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.block, size: 16, color: CluvoTheme.warning),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'You have been restricted from posting.',
-                    style: CluvoTheme.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: CluvoTheme.warning,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        else if (_isRemoved)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: CluvoTheme.white,
-              border: const Border(top: BorderSide(color: CluvoTheme.line)),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.person_off_outlined,
-                  size: 16,
-                  color: context.cluvoTextSecondary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'You are no longer a member of this community.',
-                    style: TextStyle(
-                      color: context.cluvoTextSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        else if (!_canPost && widget.discussionRestricted)
+        else if (!_canPost)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: BoxDecoration(
@@ -744,7 +703,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Only admins can post in this discussion.',
+                    _blockedText,
                     style: TextStyle(
                       color: context.cluvoTextSecondary,
                       fontSize: 13,
