@@ -54,6 +54,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   bool _pollActive = false;
   bool _paidButUnconfirmed = false;
   bool _refundInFlight = false;
+  // An unpaid checkout whose seat is still held: the customer may go back to it.
+  DateTime? _heldUntil;
   Timer? _refundPollTimer;
   int _refundPollTicks = 0;
   bool _discussionEnabled = false;
@@ -443,6 +445,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       if (!mounted) return null;
       final state = res.data['state'] as String?;
       final rebookable = res.data['rebookable'] as bool?;
+      setState(() {
+        _heldUntil = res.data['can_continue'] == true
+            ? DateTime.tryParse('${res.data['expires_at']}')?.toLocal()
+            : null;
+      });
       if (state == 'confirmed') {
         setState(() {
           _isRegistered = true;
@@ -2235,7 +2242,13 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     // An existing pending registration means a booking attempt is still being
     // resolved by the server (payment verification, webhook or reconciliation).
     // Show that state instead of an apparently active Pay action.
-    if (_registrationStatus == 'pending') {
+    // The exception is a checkout nobody has paid yet: its seat is still held,
+    // so the customer can go back and finish it.
+    final canContinue =
+        _registrationStatus == 'pending' &&
+        price > 0 &&
+        (_heldUntil?.isAfter(DateTime.now()) ?? false);
+    if (_registrationStatus == 'pending' && !canContinue) {
       return _statusPanel(
         color: CluvoTheme.primary,
         icon: Icons.hourglass_top,
@@ -2275,7 +2288,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 )
               : const Icon(Icons.payment_rounded, size: 18),
           label: Text(
-            busy ? 'Processing…' : 'Pay ${formatRupees(price)}',
+            busy
+                ? 'Processing…'
+                : canContinue
+                ? 'Continue payment'
+                : 'Pay ${formatRupees(price)}',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
