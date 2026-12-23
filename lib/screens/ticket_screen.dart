@@ -86,7 +86,7 @@ class _TicketScreenState extends State<TicketScreen> {
       final res = await supabase
           .from('registrations')
           .select(
-            '*, profiles(first_name, last_name), events(title, price, start_date, end_date, location, image_url, status, communities(name, community_avatar_url))',
+            '*, profiles(first_name, last_name), events(title, price, start_date, end_date, location, image_url, status, communities(name, community_avatar_url)), payments(amount)',
           )
           .eq('id', widget.registrationId)
           .single();
@@ -179,6 +179,7 @@ class _TicketScreenState extends State<TicketScreen> {
     final regStatus = reg['status'] as String? ?? 'pending';
     final eventStatus = event?['status'] as String? ?? 'published';
     final price = (event?['price'] as num?) ?? 0;
+    final paidPaise = embeddedPayment(reg)?['amount'] as num?;
     final eventId = (reg['event_id'] as String?) ?? (event?['id'] as String?);
     final userEmail = supabase.auth.currentUser?.email ?? '';
 
@@ -254,6 +255,7 @@ class _TicketScreenState extends State<TicketScreen> {
                           time: time,
                           location: location,
                           price: price,
+                          paidPaise: paidPaise,
                           bookingId: bookingId,
                           wide: wide,
                         ),
@@ -272,6 +274,7 @@ class _TicketScreenState extends State<TicketScreen> {
                     time: time,
                     location: location,
                     price: price,
+                    paidPaise: paidPaise,
                     bookingId: bookingId,
                     wide: wide,
                   ),
@@ -505,6 +508,7 @@ class _TicketScreenState extends State<TicketScreen> {
     required String time,
     required String? location,
     required num price,
+    required num? paidPaise,
     required String bookingId,
     required bool wide,
   }) {
@@ -588,7 +592,12 @@ class _TicketScreenState extends State<TicketScreen> {
                       ? location
                       : 'Venue TBA',
                 ),
-                _detailRow('Price', price > 0 ? formatRupees(price) : 'Free'),
+                _detailRow(
+                  paidPaise == null ? 'Price' : 'Ticket price',
+                  price > 0 ? formatRupees(price) : 'Free',
+                ),
+                if (paidPaise != null)
+                  _detailRow('You paid', formatRupees(paidPaise)),
                 _detailRow('Booking ID', bookingId, tabular: true, last: true),
               ],
             ),
