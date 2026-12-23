@@ -182,7 +182,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                     Text(
                       displayAmount == 0
                           ? 'Free'
-                          : '₹${(displayAmount / 100).toStringAsFixed(0)}',
+                          : formatRupees(displayAmount),
                       style: CluvoTheme.heading(fontSize: 16),
                     ),
                     if (paymentId != null) ...[
@@ -238,16 +238,18 @@ class _SummaryCard extends StatelessWidget {
     final reg = latest['registrations'] as Map<String, dynamic>?;
     final ev = reg?['events'] as Map<String, dynamic>?;
     final latestTitle = ev?['title'] as String? ?? 'Unknown Event';
-    final latestAmount = ((latest['amount'] as num?)?.toDouble() ?? 0) / 100;
+    final latestAmount = (latest['amount'] as num?) ?? 0;
     final status = latest['status'] as String? ?? 'pending';
     final date = (latest['updated_at'] as String? ?? latest['created_at'] as String?);
-    final statusLabel = latest['refund_status'] != null
+    final statusLabel = latest['refund_status'] == 'processed'
+        ? 'Refunded'
+        : latest['refund_status'] != null
         ? 'Refund initiated'
         : (status == 'success'
               ? 'Paid'
               : status[0].toUpperCase() + status.substring(1));
     final lastLine = [
-      'Last payment: ₹${latestAmount.toStringAsFixed(0)} · $latestTitle',
+      'Last payment: ${formatRupees(latestAmount)} · $latestTitle',
       [
         if (date != null) formatDate(date),
         statusLabel,

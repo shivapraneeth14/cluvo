@@ -543,6 +543,23 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     context.push('/ticket/$id');
   }
 
+  // Read, never counted here: the live update may already include this booking,
+  // and counting it again showed "61 of 60 tickets left".
+  Future<void> _refreshBookedCount() async {
+    try {
+      final row = await supabase
+          .from('events')
+          .select('booked_count')
+          .eq('id', widget.id)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 15));
+      if (!mounted || row == null || _event == null) return;
+      setState(() => _event!['booked_count'] = row['booked_count']);
+    } catch (_) {
+      // The live update or the next load corrects it.
+    }
+  }
+
   Future<void> _load() async {
     try {
       final session = supabase.auth.currentSession;
@@ -893,9 +910,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         setState(() {
           _isRegistered = true;
           _registrationStatus = 'confirmed';
-          _event!['booked_count'] =
-              ((_event!['booked_count'] as num?) ?? 0) + 1;
         });
+        unawaited(_refreshBookedCount());
       } else {
         _showError(res.data['error'] ?? 'Registration failed.');
       }
@@ -979,9 +995,6 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         final refundInitiated = refund?['initiated'] == true;
         final refundReason = refund?['reason'] as String?;
         final refundStatus = refund?['status'] as String?;
-        // Only release the local capacity count when the server actually
-        // decremented it; on an already-cancelled retry it did not.
-        final decrementedCapacity = refund?['decremented_capacity'] == true;
         final refundStillOwed =
             (refundInitiated && refundStatus != 'processed') ||
             refundReason == 'in_flight' ||
@@ -989,12 +1002,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         setState(() {
           _isRegistered = false;
           _registrationStatus = 'cancelled';
-          if (decrementedCapacity) {
-            _event!['booked_count'] =
-                ((_event!['booked_count'] as num?) ?? 1) - 1;
-          }
           _refundInFlight = refundStillOwed;
         });
+        unawaited(_refreshBookedCount());
         if (refundStillOwed) {
           _startRefundPoll();
         } else {
@@ -1012,8 +1022,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         final Color bg;
         if (refundInitiated && refundedAmount != null && refundedAmount > 0) {
           message = refundStatus == 'processed'
-              ? 'Registration cancelled. Refund of ₹${(refundedAmount / 100).toStringAsFixed(0)} completed.'
-              : 'Registration cancelled. Refund of ₹${(refundedAmount / 100).toStringAsFixed(0)} is processing — we\'ll notify you when it completes.';
+              ? 'Registration cancelled. Refund of ${formatRupees(refundedAmount)} completed.'
+              : 'Registration cancelled. Refund of ${formatRupees(refundedAmount)} is processing — we\'ll notify you when it completes.';
           bg = Colors.green[700]!;
         } else if (refundReason == 'failed') {
           message =
