@@ -3217,8 +3217,9 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                                 ),
                               );
                             }
-                            if (_quoteError != null)
+                            if (_quoteError != null) {
                               setState(() => _quoteError = null);
+                            }
                           },
                           decoration: InputDecoration(
                             hintText: 'Enter code',
