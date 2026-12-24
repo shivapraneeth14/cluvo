@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../services/cloudinary.dart';
 import '../widgets/ui/page_header.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 // The database enforces the same rule when the name is saved.
 final _usernameRule = RegExp(r'^[A-Za-z0-9_.]{3,30}$');
@@ -120,6 +121,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (_hasChanges()) {
       final shouldDiscard = await showDialog<bool>(
         context: context,
+        animationStyle: Motion.overlay(context),
         builder: (ctx) => AlertDialog(
           title: const Text('Discard changes?'),
           content: const Text('You have unsaved changes that will be lost.'),

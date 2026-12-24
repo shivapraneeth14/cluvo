@@ -48,6 +48,7 @@ import '../widgets/lifecycle_ticker.dart';
 import '../providers/community_provider.dart';
 import '../models/models.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 const double _coverMaxHeight = 300;
 const double _coverMinHeight = 220;
@@ -378,10 +379,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
 
               // ── Paper sheet: avatar, name, meta, socials ─────────────────
-              SliverToBoxAdapter(child: _column(_buildHeader(c))),
+              SliverToBoxAdapter(
+                child: FadeIn(child: _column(_buildHeader(c))),
+              ),
 
               // ── About / Guidelines / Tags tabs ───────────────────────────
-              SliverToBoxAdapter(child: _column(_buildInfoTabs(c))),
+              SliverToBoxAdapter(
+                child: FadeIn(child: _column(_buildInfoTabs(c))),
+              ),
 
               // ── Existing Events / Photos tabs ────────────────────────────
               SliverToBoxAdapter(child: _column(_buildTabs())),
@@ -526,13 +531,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   void _openEventsScreen() {
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
-        builder: (_) => CommunityEventsScreen(
-          events: _events,
-          communityName: (_community?['name'] as String?) ?? '',
-          initialCategory: _eventFilter,
-          initialFreeOnly: _freeOnly,
-          initialPriceSort: _priceSort,
-          initialPickedDate: _pickedDate,
+        builder: (_) => RiseGroup(
+          child: CommunityEventsScreen(
+            events: _events,
+            communityName: (_community?['name'] as String?) ?? '',
+            initialCategory: _eventFilter,
+            initialFreeOnly: _freeOnly,
+            initialPriceSort: _priceSort,
+            initialPickedDate: _pickedDate,
+          ),
         ),
       ),
     );
@@ -1609,39 +1616,42 @@ class _JoinPillButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: joined ? 'Joined' : 'Join community',
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: busy ? null : onTap,
-          // Fixed (scaled) height, never a min-height: the bottom bar offers
-          // up to the full screen height, and the Center inside would expand
-          // the pill to fill it (the "giant Join community pill" bug).
-          child: SizedBox(
-            height: CluvoTheme.scaledMinHeight(context, 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Center(
-                widthFactor: 1,
-                child: busy
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: fg,
+      child: PressScale(
+        enabled: !busy,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: busy ? null : onTap,
+            // Fixed (scaled) height, never a min-height: the bottom bar offers
+            // up to the full screen height, and the Center inside would expand
+            // the pill to fill it (the "giant Join community pill" bug).
+            child: SizedBox(
+              height: CluvoTheme.scaledMinHeight(context, 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Center(
+                  widthFactor: 1,
+                  child: busy
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: fg,
+                          ),
+                        )
+                      : Text(
+                          joined ? 'Joined' : 'Join community',
+                          style: CluvoTheme.body(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                            height: 1.2,
+                          ),
                         ),
-                      )
-                    : Text(
-                        joined ? 'Joined' : 'Join community',
-                        style: CluvoTheme.body(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: fg,
-                          height: 1.2,
-                        ),
-                      ),
+                ),
               ),
             ),
           ),

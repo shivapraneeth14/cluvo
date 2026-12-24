@@ -19,6 +19,7 @@ import '../widgets/ui/app_chip.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
@@ -346,7 +347,7 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return PressScale(child: Material(
       color: CluvoTheme.white,
       borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       clipBehavior: Clip.antiAlias,
@@ -354,7 +355,7 @@ class _ResultCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(padding: const EdgeInsets.all(10), child: child),
       ),
-    );
+    ));
   }
 }
 

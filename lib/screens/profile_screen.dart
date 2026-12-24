@@ -22,6 +22,7 @@ import '../widgets/notification_bell.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 /// Profile tab (p35 + p36): identity, counters, joined communities, shortcuts
 /// into tickets and wishlist, and the full Account & settings section inline.
@@ -551,6 +552,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showErrorDialog(BuildContext context, String message) {
     showDialog<void>(
       context: context,
+      animationStyle: Motion.overlay(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: CluvoTheme.white,
         surfaceTintColor: Colors.transparent,

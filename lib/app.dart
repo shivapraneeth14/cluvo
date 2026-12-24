@@ -34,6 +34,7 @@ import 'screens/wishlist_screen.dart';
 import 'providers/location_provider.dart';
 import 'widgets/launch_splash.dart';
 import 'widgets/ui/app_icons.dart';
+import 'widgets/ui/motion.dart';
 
 class CluvoApp extends ConsumerStatefulWidget {
   const CluvoApp({super.key});
@@ -208,7 +209,8 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
               routes: [
                 GoRoute(
                   path: '/home',
-                  builder: (context, state) => const HomeScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: HomeScreen()),
                 ),
               ],
             ),
@@ -216,11 +218,13 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
               routes: [
                 GoRoute(
                   path: '/events',
-                  builder: (context, state) => const EventsScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: EventsScreen()),
                 ),
                 GoRoute(
                   path: '/events/all',
-                  builder: (context, state) => const EventsBrowseScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: EventsBrowseScreen()),
                 ),
               ],
             ),
@@ -228,7 +232,8 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
               routes: [
                 GoRoute(
                   path: '/communities',
-                  builder: (context, state) => const CommunitiesScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: CommunitiesScreen()),
                 ),
               ],
             ),
@@ -257,7 +262,8 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                     ),
                     GoRoute(
                       path: 'wishlist',
-                      builder: (context, state) => const WishlistScreen(),
+                      builder: (context, state) =>
+                          const RiseGroup(child: WishlistScreen()),
                     ),
                   ],
                 ),
@@ -278,8 +284,17 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
         // `/events/:id` vs `/events/all`).
         GoRoute(
           path: '/events/:id',
-          builder: (context, state) =>
-              EventDetailScreen(id: state.pathParameters['id']!),
+          pageBuilder: (context, state) => PosterPage<void>(
+            key: state.pageKey,
+            name: state.name ?? state.path,
+            arguments: <String, String>{
+              ...state.pathParameters,
+              ...state.uri.queryParameters,
+            },
+            restorationId: state.pageKey.value,
+            eventId: state.pathParameters['id']!,
+            child: EventDetailScreen(id: state.pathParameters['id']!),
+          ),
         ),
         GoRoute(
           path: '/communities/:id',

@@ -15,6 +15,7 @@ import '../ui/app_chip.dart';
 import '../ui/heart_button.dart';
 import 'mood_cards.dart';
 import '../ui/app_icons.dart';
+import '../ui/motion.dart';
 
 // ---------------------------------------------------------------------------
 // Home (redesign) building blocks.
@@ -313,12 +314,16 @@ class HomeEventCard extends StatelessWidget {
 
     return SizedBox(
       width: width,
-      child: Material(
+      child: PosterCard(
+        eventId: event.id,
+        imageUrl: event.imageUrl,
+        onTap: () => context.push('/events/${event.id}'),
+        builder: (onTap, poster) => PressScale(child: Material(
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/events/${event.id}'),
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -330,7 +335,7 @@ class HomeEventCard extends StatelessWidget {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: ClipRRect(
+                        child: poster(ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: hasImage
                               ? CachedNetworkImage(
@@ -344,7 +349,7 @@ class HomeEventCard extends StatelessWidget {
                                   ),
                                 )
                               : const ColoredBox(color: CluvoTheme.lilac),
-                        ),
+                        )),
                       ),
                       Positioned(
                         top: 6,
@@ -436,7 +441,7 @@ class HomeEventCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ))),
     );
   }
 }
@@ -467,7 +472,7 @@ class HomeCommunityCard extends StatelessWidget {
 
     return SizedBox(
       width: width,
-      child: Material(
+      child: PressScale(child: Material(
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
@@ -583,7 +588,7 @@ class HomeCommunityCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Button variants defined by the design's "Components" page.
 enum AppButtonVariant {
@@ -119,7 +120,7 @@ class AppButton extends StatelessWidget {
 
     Widget button = SizedBox(
       height: h,
-      child: Material(
+      child: PressScale(enabled: !disabled, child: Material(
         color: disabled ? CluvoTheme.disabledFill : bg,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
@@ -140,7 +141,7 @@ class AppButton extends StatelessWidget {
             child: child,
           ),
         ),
-      ),
+      )),
     );
 
     if (expand) {
@@ -173,7 +174,7 @@ class AppMiniButton extends StatelessWidget {
       AppButtonVariant.ghost => (Colors.transparent, CluvoTheme.accentDeep),
     };
     final radius = BorderRadius.circular(CluvoTheme.radiusPill);
-    return Material(
+    return PressScale(enabled: onPressed != null, child: Material(
       color: bg,
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
@@ -200,6 +201,6 @@ class AppMiniButton extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

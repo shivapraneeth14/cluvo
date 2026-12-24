@@ -38,6 +38,8 @@ import '../widgets/ui/heart_button.dart';
 import '../widgets/ui/page_header.dart';
 import '../widgets/ui/status_pill.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/motion.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final String id;
@@ -51,6 +53,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     with LifecycleTickerMixin<EventDetailScreen>, WidgetsBindingObserver {
   Map<String, dynamic>? _event;
   List<Map<String, dynamic>> _media = [];
+  final GlobalKey _posterKey = GlobalKey();
   bool _loading = true;
   String? _error;
   bool _isRegistered = false;
@@ -1001,6 +1004,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         ? null
         : await showDialog<bool>(
             context: context,
+            animationStyle: Motion.overlay(context),
             builder: (ctx) => CancelRegistrationDialog(
               rescheduled: _rescheduled,
               paid: paid,
@@ -1123,7 +1127,12 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   @override
   Widget build(BuildContext context) {
     if (_loading || _checkingRegistration) {
-      return Scaffold(body: _buildSkeleton());
+      return AnnotatedRegion(
+        value: PosterFlight.imageFor(widget.id) == null
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: Scaffold(body: _buildSkeleton()),
+      );
     }
 
     if (_error != null || _event == null) {
@@ -1205,18 +1214,20 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     SliverToBoxAdapter(
                       child: AnnotatedRegion(
                         value: SystemUiOverlayStyle.light,
-                        child: _buildHero(e),
+                        child: _posterTarget(_buildHero(e)),
                       ),
                     ),
 
                     // ── Content sheet ──────────────────────────────────────
                     SliverToBoxAdapter(
-                      child: _readable(
-                        _buildSheet(
-                          e,
-                          communityName,
-                          communityAvatarUrl,
-                          price,
+                      child: FadeIn(
+                        child: _readable(
+                          _buildSheet(
+                            e,
+                            communityName,
+                            communityAvatarUrl,
+                            price,
+                          ),
                         ),
                       ),
                     ),
@@ -1270,30 +1281,51 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                               context,
                               const EdgeInsets.fromLTRB(16, 12, 16, 8),
                             ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                _priceColumn(price),
-                                const SizedBox(width: 12),
-                                if (oneLineBar) ...[
-                                  Expanded(
-                                    flex: 2,
-                                    child: _buildRefundDisclosure(),
-                                  ),
-                                  const SizedBox(width: 12),
-                                ],
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: _buildActionButton(
-                                      price,
-                                      isFull,
-                                      eventStatus,
-                                      lifecycle,
+                            child: LayoutBuilder(
+                              builder: (context, box) =>
+                                  !oneLineBar &&
+                                      _payNeedsOwnRow(price, box.maxWidth)
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _priceLine(price),
+                                        const SizedBox(height: 8),
+                                        _buildActionButton(
+                                          price,
+                                          isFull,
+                                          eventStatus,
+                                          lifecycle,
+                                        ),
+                                      ],
+                                    )
+                                  : Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        _priceColumn(price),
+                                        const SizedBox(width: 12),
+                                        if (oneLineBar) ...[
+                                          Expanded(
+                                            flex: 2,
+                                            child: _buildRefundDisclosure(),
+                                          ),
+                                          const SizedBox(width: 12),
+                                        ],
+                                        Expanded(
+                                          child: Align(
+                                            alignment: Alignment.centerRight,
+                                            child: _buildActionButton(
+                                              price,
+                                              isFull,
+                                              eventStatus,
+                                              lifecycle,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ),
-                              ],
                             ),
                           ),
                         if (showRefundNote && !oneLineBar) ...[
@@ -1347,19 +1379,57 @@ class _EventDetailScreenState extends State<EventDetailScreen>
 
   // ── HERO — floating rounded image with title set into the photo ─────────
 
+  /// Paper edge that rounds over the bottom of the photo.
+  static const _heroLip = Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 24,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: CluvoTheme.paper,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+  );
+
+  double _heroHeight() {
+    final screen = MediaQuery.sizeOf(context).height;
+    // On a landscape phone the photo leaves room for the title below it.
+    final height = screen < 500
+        ? screen * 0.5
+        : (screen * CluvoTheme.fit(context, 0.36, 0.44)).clamp(
+            CluvoTheme.fit(context, 220, 320),
+            460.0,
+          );
+    // Whole pixels, or the photo shows as a hairline under its rounded edge.
+    final pixels = MediaQuery.devicePixelRatioOf(context);
+    return (height * pixels).floorToDouble() / pixels;
+  }
+
+  /// Where the tapped card's poster lands. The key keeps the landing spot when
+  /// the loaded page replaces the placeholder halfway through.
+  Widget _posterTarget(Widget child) {
+    final poster = PosterFlight.imageFor(widget.id);
+    return HeroMode(
+      key: _posterKey,
+      enabled: poster != null,
+      child: Hero(
+        tag: PosterFlight.tag(widget.id),
+        // Fly the picture alone, without the buttons drawn over it.
+        flightShuttleBuilder: (_, animation, _, _, _) =>
+            PosterShuttle(url: poster!, animation: animation, bottom: 24),
+        child: child,
+      ),
+    );
+  }
+
   Widget _buildHero(Map<String, dynamic> e) {
     final imageUrl = e['image_url'] as String?;
     final videoUrl = e['video_url'] as String?;
     final title = e['title'] as String;
-    final media = MediaQuery.of(context);
-    final topInset = media.padding.top;
-    // On a landscape phone the photo leaves room for the title below it.
-    final height = media.size.height < 500
-        ? media.size.height * 0.5
-        : (media.size.height * CluvoTheme.fit(context, 0.36, 0.44)).clamp(
-            CluvoTheme.fit(context, 220, 320),
-            460.0,
-          );
+    final topInset = MediaQuery.paddingOf(context).top;
+    final height = _heroHeight();
 
     // Reset the failure flag whenever the hero video URL changes so a newly
     // added/replaced video gets a fresh attempt.
@@ -1515,19 +1585,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               ),
             ),
 
-          // Paper sheet lip that rounds over the bottom of the photo.
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 24,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: CluvoTheme.paper,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-            ),
-          ),
+          _heroLip,
         ],
       ),
     );
@@ -2104,7 +2162,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           Expanded(
             child: Text(
               'Refunds exclude the non-refundable platform fee.',
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
                 fontSize: 12,
@@ -2307,9 +2365,54 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       final busy = _registering || _processingPayment;
       return SizedBox(
         height: CluvoTheme.control(context),
+        child: PressScale(
+          enabled: !busy,
+          child: ElevatedButton.icon(
+            onPressed: busy ? null : _payForEvent,
+            icon: busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(AppIcons.card, size: 18),
+            label: Text(
+              busy
+                  ? 'Processing…'
+                  : canContinue
+                  ? 'Continue payment'
+                  : _payLabel(price),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: CluvoTheme.primary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: CluvoTheme.primary.withValues(
+                alpha: 0.6,
+              ),
+              disabledForegroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: CluvoTheme.control(context),
+      child: PressScale(
+        enabled: !_registering,
         child: ElevatedButton.icon(
-          onPressed: busy ? null : _payForEvent,
-          icon: busy
+          onPressed: _registering ? null : _register,
+          icon: _registering
               ? const SizedBox(
                   width: 16,
                   height: 16,
@@ -2318,14 +2421,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     color: Colors.white,
                   ),
                 )
-              : const Icon(AppIcons.card, size: 18),
-          label: Text(
-            busy
-                ? 'Processing…'
-                : canContinue
-                ? 'Continue payment'
-                : 'Pay ${formatRupees(price)}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              : const Icon(AppIcons.events, size: 18),
+          label: const Text(
+            'Register',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: CluvoTheme.primary,
@@ -2339,58 +2438,75 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             padding: const EdgeInsets.symmetric(horizontal: 22),
           ),
         ),
-      );
-    }
-
-    return SizedBox(
-      height: CluvoTheme.control(context),
-      child: ElevatedButton.icon(
-        onPressed: _registering ? null : _register,
-        icon: _registering
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(AppIcons.events, size: 18),
-        label: const Text(
-          'Register',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: CluvoTheme.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: CluvoTheme.primary.withValues(alpha: 0.6),
-          disabledForegroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-        ),
       ),
     );
   }
+
+  /// The ticket plus the platform fee, as on the website. Checkout confirms the
+  /// final amount.
+  String _payLabel(num price) =>
+      'Pay ${formatRupees(price + _feeAmountPaise(price.toInt()))}';
+
+  String _feeNote(num price) =>
+      '+ ${formatRupees(_feeAmountPaise(price.toInt()))} platform fee';
+
+  TextStyle get _feeStyle =>
+      CluvoTheme.body(fontSize: 12, color: CluvoTheme.muted, height: 1.3);
+
+  /// With large text on a small phone the price and the pay button do not fit
+  /// side by side; the button then takes the full width below.
+  bool _payNeedsOwnRow(num price, double available) {
+    if (price <= 0) return false;
+    double width(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final result = painter.width;
+      painter.dispose();
+      return result;
+    }
+
+    // Icon, its gap and the button's side padding.
+    const around = 18.0 + 8 + 22 * 2 + 4;
+    return width(_feeNote(price), _feeStyle) +
+            12 +
+            around +
+            width(
+              _payLabel(price),
+              const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ) >
+        available;
+  }
+
+  Widget _priceText(num price) => Text(
+    price > 0 ? formatRupees(price) : 'Free',
+    style: CluvoTheme.heading(context: context, fontSize: 24, height: 1.1),
+  );
 
   Widget _priceColumn(num price) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          price > 0 ? formatRupees(price) : 'Free',
-          style: CluvoTheme.heading(
-            context: context,
-            fontSize: 24,
-            height: 1.1,
-          ),
-        ),
+        _priceText(price),
+        if (price > 0) Text(_feeNote(price), style: _feeStyle),
       ],
     );
   }
+
+  Widget _priceLine(num price) => Wrap(
+    spacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      _priceText(price),
+      Text(_feeNote(price), style: _feeStyle),
+    ],
+  );
 
   Widget _statusPill(bool isAttended) {
     final color = isAttended ? CluvoTheme.plum : CluvoTheme.success;
@@ -2622,99 +2738,131 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   }
 
   Widget _buildSkeleton() {
+    final poster = PosterFlight.imageFor(widget.id);
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
+      padding: poster == null ? null : EdgeInsets.zero,
       children: [
-        Container(
-          height: CluvoTheme.control(context),
-          color: context.cluvoBackground,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(
-              icon: const Icon(AppIcons.back),
-              onPressed: _goBack,
-            ),
-          ),
-        ),
-        Padding(
-          padding: CluvoTheme.inset(
-            context,
-            const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          ),
-          child: Container(
-            height: 300,
-            decoration: BoxDecoration(
-              color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(18),
-            ),
-          ),
-        ),
-        Padding(
-          padding: CluvoTheme.inset(
-            context,
-            const EdgeInsets.fromLTRB(16, 20, 16, 24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Share the available width instead of three fixed 90 px chips
-              // (3 × 98 px overflowed a 320 dp screen by 6 px).
-              Row(
+        if (poster != null)
+          _posterTarget(
+            SizedBox(
+              height: _heroHeight(),
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  for (var i = 0; i < 3; i++) ...[
-                    if (i > 0) const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        height: CluvoTheme.scaledMinHeight(context, 36),
-                        decoration: BoxDecoration(
-                          color: context.cluvoChipFill,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                      ),
+                  _HeroPoster(
+                    url: poster,
+                    fallback: const ColoredBox(color: CluvoTheme.lilac),
+                    bottom: 24,
+                  ),
+                  _heroLip,
+                  Positioned(
+                    top: MediaQuery.paddingOf(context).top + 8,
+                    left: 16,
+                    child: _HeroCircleButton(
+                      icon: AppIcons.back,
+                      tooltip: 'Back',
+                      onTap: _goBack,
                     ),
-                  ],
+                  ),
                 ],
               ),
-              SizedBox(height: CluvoTheme.gap(context, 20)),
-              Container(
-                height: 14,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: context.cluvoChipFill,
-                  borderRadius: BorderRadius.circular(4),
-                ),
+            ),
+          )
+        else ...[
+          Container(
+            height: CluvoTheme.control(context),
+            color: context.cluvoBackground,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: const Icon(AppIcons.back),
+                onPressed: _goBack,
               ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: Container(
-                    height: 14,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: context.cluvoChipFill,
-                      borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          Padding(
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            ),
+            child: Container(
+              height: 300,
+              decoration: BoxDecoration(
+                color: context.cluvoChipFill,
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+          ),
+        ],
+        SkeletonPulse(
+          child: Padding(
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Share the available width instead of three fixed 90 px chips
+                // (3 × 98 px overflowed a 320 dp screen by 6 px).
+                Row(
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          height: CluvoTheme.scaledMinHeight(context, 36),
+                          decoration: BoxDecoration(
+                            color: context.cluvoChipFill,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                SizedBox(height: CluvoTheme.gap(context, 20)),
+                Container(
+                  height: 14,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: context.cluvoChipFill,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    child: Container(
+                      height: 14,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: context.cluvoChipFill,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(height: CluvoTheme.gap(context, 24)),
-              ...List.generate(
-                4,
-                (_) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Container(
-                    height: 14,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: context.cluvoChipFill,
-                      borderRadius: BorderRadius.circular(4),
+                SizedBox(height: CluvoTheme.gap(context, 24)),
+                ...List.generate(
+                  4,
+                  (_) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      height: 14,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: context.cluvoChipFill,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -3771,6 +3919,7 @@ class _HeroPoster extends StatelessWidget {
     imageBuilder: (_, image) => Stack(
       fit: StackFit.expand,
       children: [
+        const ColoredBox(color: CluvoTheme.ink),
         // Decoded a few pixels wide: soft without a costly blur.
         Image(
           image: ResizeImage(image, width: 12),

@@ -11,6 +11,7 @@ import '../widgets/brand.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -44,6 +45,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       if (profile == null || !profile.deletionPending || !mounted) return;
       final keep = await showDialog<bool>(
         context: context,
+        animationStyle: Motion.overlay(context),
         barrierDismissible: false,
         builder: (ctx) => _DeletionGraceDialog(profile: profile),
       );
@@ -191,11 +193,11 @@ class _BottomNavItem extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       hoverColor: Colors.black.withValues(alpha: 0.03),
-      child: Column(
+      child: PressScale(child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: Motion.colour,
             curve: Curves.easeOut,
             width: 46,
             height: 28,
@@ -229,7 +231,7 @@ class _BottomNavItem extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Opens a bottom sheet that stays inside the part of the screen the customer
 /// can see: below the status bar and above the keyboard.
@@ -17,6 +18,7 @@ Future<T?> showAppSheet<T>({
     useRootNavigator: useRootNavigator,
     isScrollControlled: true,
     useSafeArea: true,
+    sheetAnimationStyle: Motion.overlay(context),
     backgroundColor: backgroundColor ?? CluvoTheme.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

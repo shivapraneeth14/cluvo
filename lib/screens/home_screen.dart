@@ -16,6 +16,7 @@ import '../widgets/home/home_discovery.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -214,8 +215,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _horizontalStrip(
                         gap: gap,
                         children: [
-                          for (final event in featuredEvents)
-                            HomeEventCard(event: event, width: eventCardWidth),
+                          for (final (i, event) in featuredEvents.indexed)
+                            RiseIn(
+                              index: i,
+                              child: HomeEventCard(
+                                event: event,
+                                width: eventCardWidth,
+                              ),
+                            ),
                         ],
                       ),
                     SizedBox(height: CluvoTheme.gap(context, 26)),
@@ -264,9 +271,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         gap: gap,
                         children: [
                           for (final community in circle)
-                            HomeCommunityCard(
-                              community: community,
-                              width: communityCardWidth,
+                            FadeIn(
+                              child: HomeCommunityCard(
+                                community: community,
+                                width: communityCardWidth,
+                              ),
                             ),
                         ],
                       ),

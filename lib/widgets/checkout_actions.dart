@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'ui/motion.dart';
 
 /// "Not now" and "Continue to payment" at the foot of checkout.
 ///
@@ -84,18 +85,20 @@ class CheckoutActions extends StatelessWidget {
       child: const Text(_later),
     );
 
+    final payPress = PressScale(enabled: onContinue != null, child: pay);
+    final laterPress = PressScale(child: later);
     if (stacked) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [pay, const SizedBox(height: 8), later],
+        children: [payPress, const SizedBox(height: 8), laterPress],
       );
     }
     return Row(
       children: [
-        later,
+        laterPress,
         const SizedBox(width: _gap),
-        Expanded(child: pay),
+        Expanded(child: payPress),
       ],
     );
   }

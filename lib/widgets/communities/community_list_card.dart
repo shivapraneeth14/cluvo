@@ -11,6 +11,7 @@ import '../ui/app_chip.dart';
 import '../ui/heart_button.dart';
 import 'community_image.dart';
 import 'community_join_button.dart';
+import '../ui/motion.dart';
 
 /// The white community row used on the Communities tab: photo on the left,
 /// name / description / category + member count, heart and Join pill.
@@ -30,7 +31,7 @@ class CommunityListCard extends StatelessWidget {
         ? description
         : (city.isNotEmpty ? city : ' ');
 
-    return Material(
+    return PressScale(child: Material(
       color: CluvoTheme.white,
       borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       clipBehavior: Clip.antiAlias,
@@ -171,6 +172,6 @@ class CommunityListCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

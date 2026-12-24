@@ -9,6 +9,7 @@ import '../../utils.dart';
 import '../event_status_chip.dart';
 import '../ui/heart_button.dart';
 import '../ui/app_icons.dart';
+import '../ui/motion.dart';
 
 /// White photo card used by every event grid (Events, community detail,
 /// search). Inset image, accent date line, title, venue and price — matching
@@ -63,7 +64,11 @@ class EventGridCard extends StatelessWidget {
 
     return Opacity(
       opacity: dormant ? 0.55 : 1.0,
-      child: Material(
+      child: PosterCard(
+        eventId: event.id,
+        imageUrl: imageUrl,
+        onTap: onTap,
+        builder: (onTap, poster) => PressScale(child: Material(
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
@@ -78,7 +83,7 @@ class EventGridCard extends StatelessWidget {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: ClipRRect(
+                        child: poster(ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: imageUrl != null && imageUrl.isNotEmpty
                               ? CachedNetworkImage(
@@ -90,7 +95,7 @@ class EventGridCard extends StatelessWidget {
                                       _fallback(context, event.title),
                                 )
                               : _fallback(context, event.title),
-                        ),
+                        )),
                       ),
                       Positioned(
                         top: 6,
@@ -226,7 +231,7 @@ class EventGridCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ))),
     );
   }
 

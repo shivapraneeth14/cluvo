@@ -22,6 +22,7 @@ import '../widgets/ui/app_button.dart';
 import '../widgets/ui/app_chip.dart';
 import '../widgets/ui/page_header.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 const _months = [
   'Jan',
@@ -360,20 +361,24 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
                             index,
                           ) {
                             final event = items[index];
-                            return EventGridCard(
-                              event: event,
-                              showCommunity: true,
-                              // Distance is shown only while a distance sort is
-                              // active, so the badge never appears for other
-                              // filters or on other screens.
-                              distanceKm: distanceActive
-                                  ? eventDistanceKm(
-                                      event,
-                                      locState.gpsLat,
-                                      locState.gpsLng,
-                                    )
-                                  : null,
-                              onTap: () => context.push('/events/${event.id}'),
+                            return RiseIn(
+                              index: index,
+                              child: EventGridCard(
+                                event: event,
+                                showCommunity: true,
+                                // Distance is shown only while a distance sort is
+                                // active, so the badge never appears for other
+                                // filters or on other screens.
+                                distanceKm: distanceActive
+                                    ? eventDistanceKm(
+                                        event,
+                                        locState.gpsLat,
+                                        locState.gpsLng,
+                                      )
+                                    : null,
+                                onTap: () =>
+                                    context.push('/events/${event.id}'),
+                              ),
                             );
                           }, childCount: items.length),
                         );

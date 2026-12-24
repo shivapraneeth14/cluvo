@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Pill chip used for categories, filters and recent searches.
 ///
@@ -27,7 +28,7 @@ class AppChip extends StatelessWidget {
     final radius = BorderRadius.circular(CluvoTheme.radiusPill);
     final fg = selected ? CluvoTheme.white : CluvoTheme.ink;
 
-    return Material(
+    return PressScale(enabled: onTap != null, child: Material(
       color: selected ? CluvoTheme.ink : CluvoTheme.white,
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
@@ -79,7 +80,7 @@ class AppChip extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -121,7 +122,7 @@ class AppSegmented extends StatelessWidget {
                 onTap: () => onChanged(i),
                 behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
+                  duration: Motion.colour,
                   curve: Curves.easeOut,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(

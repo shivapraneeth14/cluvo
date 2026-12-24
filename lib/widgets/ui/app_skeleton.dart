@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Soft pulsing placeholder used while data loads.
 ///
 /// Replaces the ad-hoc grey boxes that used `Colors.black12` before the
 /// redesign. Single implementation so every skeleton matches.
-class AppSkeleton extends StatefulWidget {
+class AppSkeleton extends StatelessWidget {
   const AppSkeleton({
     super.key,
     this.width,
@@ -19,15 +20,48 @@ class AppSkeleton extends StatefulWidget {
   final double radius;
 
   @override
-  State<AppSkeleton> createState() => _AppSkeletonState();
+  Widget build(BuildContext context) => SkeletonPulse(
+    child: Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: CluvoTheme.line,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    ),
+  );
 }
 
-class _AppSkeletonState extends State<AppSkeleton>
+/// The slow pulse behind every placeholder. Only the transparency changes, so
+/// nothing is laid out or rebuilt while a page loads.
+class SkeletonPulse extends StatefulWidget {
+  const SkeletonPulse({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<SkeletonPulse> createState() => _SkeletonPulseState();
+}
+
+class _SkeletonPulseState extends State<SkeletonPulse>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+  );
+  late final Animation<double> _opacity = _controller.drive(
+    Tween(begin: 0.45, end: 0.8),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.reduced(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -36,27 +70,9 @@ class _AppSkeletonState extends State<AppSkeleton>
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) {
-      return _box(0.7);
-    }
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) =>
-          _box(0.45 + (_controller.value * 0.35)),
-    );
-  }
-
-  Widget _box(double opacity) {
-    return Container(
-      width: widget.width,
-      height: widget.height,
-      decoration: BoxDecoration(
-        color: CluvoTheme.line.withValues(alpha: opacity),
-        borderRadius: BorderRadius.circular(widget.radius),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Motion.reduced(context)
+      ? Opacity(opacity: 0.7, child: widget.child)
+      : FadeTransition(opacity: _opacity, child: widget.child);
 }
 
 /// Rounded image placeholder used by card skeletons.

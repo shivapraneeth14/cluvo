@@ -16,6 +16,7 @@ import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class CommunitiesScreen extends ConsumerStatefulWidget {
   const CommunitiesScreen({super.key});
@@ -175,10 +176,10 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
         spacing: 12,
         runSpacing: 10,
         children: [
-          for (final community in state.items)
+          for (final (i, community) in state.items.indexed)
             SizedBox(
               width: cardWidth,
-              child: CommunityListCard(community: community),
+              child: RiseIn(index: i, child: CommunityListCard(community: community)),
             ),
         ],
       ),

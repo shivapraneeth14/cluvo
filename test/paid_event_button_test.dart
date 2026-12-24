@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/screens/event_detail_screen.dart';
 import 'package:mobile/theme.dart';
@@ -24,6 +26,9 @@ Map<String, dynamic> _fakeEvent = {
   'discussion_restricted': false,
   'community_id': 'comm-1',
 };
+
+/// The community's own rate; null means the platform's usual 6%.
+num? _commissionPercent;
 
 class _FakeHttpOverrides extends HttpOverrides {
   @override
@@ -73,7 +78,10 @@ String _bodyFor(Uri url) {
   if (path.contains('/rest/v1/events')) {
     return jsonEncode({
       ..._fakeEvent,
-      'communities': {'name': 'Test Community'},
+      'communities': {
+        'name': 'Test Community',
+        'commission_percent': _commissionPercent,
+      },
     });
   }
   if (path.contains('/rest/v1/media')) {
@@ -162,6 +170,16 @@ Future<void> _pumpScreen(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: CluvoTheme.lightTheme,
+      // The app's own limit on large text, as in app.dart.
+      builder: (context, page) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: CluvoTheme.resolveTextScaler(media.textScaler),
+          ),
+          child: page!,
+        );
+      },
       home: const EventDetailScreen(id: 'evt-1'),
     ),
   );
@@ -170,6 +188,12 @@ Future<void> _pumpScreen(WidgetTester tester) async {
 
 void main() {
   setUpAll(() async {
+    // The app's own font: the test font is far wider than any real one.
+    final figtree = FontLoader('Figtree');
+    for (final weight in ['Regular', 'Medium', 'SemiBold']) {
+      figtree.addFont(rootBundle.load('assets/fonts/Figtree-$weight.ttf'));
+    }
+    await figtree.load();
     HttpOverrides.global = _FakeHttpOverrides();
     await Supabase.initialize(
       url: 'https://fake.supabase.co',
@@ -188,12 +212,49 @@ void main() {
     await _pumpScreen(tester);
 
     final button = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Pay ₹100'),
+      find.widgetWithText(ElevatedButton, 'Pay ₹106'),
     );
     expect(button, isNotNull);
     expect(button.onPressed, isNotNull);
     expect(find.widgetWithText(ElevatedButton, 'Register & Pay'), findsNothing);
   });
+
+  testWidgets('the amount uses the community\'s own fee rate', (tester) async {
+    _fakeEvent['price'] = 49900;
+    _commissionPercent = 7.5;
+    addTearDown(() => _commissionPercent = null);
+
+    await _pumpScreen(tester);
+
+    expect(find.text('Pay ₹536.43'), findsOneWidget);
+    expect(find.text('+ ₹37.43 platform fee'), findsOneWidget);
+  });
+
+  for (final (width, scale) in [(320.0, 1.0), (320.0, 2.0), (390.0, 1.4)]) {
+    testWidgets('the whole amount shows at $width px with text at $scale', (
+      tester,
+    ) async {
+      _fakeEvent['price'] = 1234567;
+      tester.view.physicalSize = Size(width, 700);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+      await _pumpScreen(tester);
+
+      // 12345.67 and its 6% fee of 740.74.
+      final label = find.text('Pay ₹13086.41');
+      final text = tester.renderObject<RenderParagraph>(label);
+      expect(text.didExceedMaxLines, isFalse);
+      expect(find.text('+ ₹740.74 platform fee'), findsOneWidget);
+      final button = tester.getRect(find.byType(ElevatedButton));
+      final shown = tester.getRect(label);
+      expect(button.contains(shown.topLeft), isTrue);
+      expect(button.contains(shown.bottomRight), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('free event keeps the enabled "Register" button', (tester) async {
     _fakeEvent['price'] = 0;

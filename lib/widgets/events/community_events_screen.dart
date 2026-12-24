@@ -15,6 +15,7 @@ import '../../theme.dart';
 import '../ui/page_header.dart';
 import 'event_grid_card.dart';
 import '../ui/app_icons.dart';
+import '../ui/motion.dart';
 
 /// Number of event cards shown in the Community Detail preview before the
 /// "See all" button appears.
@@ -478,10 +479,13 @@ class _CommunityEventsScreenState extends State<CommunityEventsScreen> {
                                   crossAxisSpacing: crossGap,
                                   mainAxisExtent: extent,
                                 ),
-                            itemBuilder: (_, i) => EventGridCard(
-                              event: filtered[i],
-                              onTap: () =>
-                                  context.push('/events/${filtered[i].id}'),
+                            itemBuilder: (_, i) => RiseIn(
+                              index: i,
+                              child: EventGridCard(
+                                event: filtered[i],
+                                onTap: () =>
+                                    context.push('/events/${filtered[i].id}'),
+                              ),
                             ),
                           ),
                         ),

@@ -13,6 +13,7 @@ import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/heart_button.dart';
 import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class WishlistScreen extends ConsumerStatefulWidget {
   const WishlistScreen({super.key});
@@ -270,7 +271,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
-            for (final e in items) _WishEventCard(event: e),
+            for (final (i, e) in items.indexed)
+              RiseIn(index: i, child: _WishEventCard(event: e)),
             const SizedBox(height: 6),
             Center(
               child: Text(
@@ -328,8 +330,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
-            for (final c in items) ...[
-              CommunityListCard(community: c),
+            for (final (i, c) in items.indexed) ...[
+              RiseIn(index: i, child: CommunityListCard(community: c)),
               const SizedBox(height: 10),
             ],
             const SizedBox(height: 4),
@@ -363,17 +365,21 @@ class _WishEventCard extends StatelessWidget {
     final venue = event.location?.trim() ?? '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
+      child: PosterCard(
+        eventId: event.id,
+        imageUrl: event.imageUrl,
+        onTap: () => context.push('/events/${event.id}'),
+        builder: (onTap, poster) => PressScale(child: Material(
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/events/${event.id}'),
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(
               children: [
-                ClipRRect(
+                poster(ClipRRect(
                   borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
                   child: SizedBox(
                     width: CluvoTheme.fit(context, 72, 84),
@@ -388,7 +394,7 @@ class _WishEventCard extends StatelessWidget {
                           )
                         : _fallback(context, event.title),
                   ),
-                ),
+                )),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -459,7 +465,7 @@ class _WishEventCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ))),
     );
   }
 

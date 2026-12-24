@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase_client.dart';
 import '../models/event_message.dart';
 import 'ui/app_icons.dart';
+import 'ui/motion.dart';
 
 class EventDiscussion extends StatefulWidget {
   final String eventId;
@@ -346,6 +347,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      sheetAnimationStyle: Motion.overlay(context),
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -431,6 +433,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      sheetAnimationStyle: Motion.overlay(context),
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -492,6 +495,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      sheetAnimationStyle: Motion.overlay(context),
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
