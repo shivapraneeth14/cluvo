@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/load_error.dart';
 import '../legal_content.dart';
 import '../models/models.dart';
 import '../providers/activity_provider.dart';
@@ -15,10 +16,13 @@ import '../providers/wishlist_provider.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
 import '../utils/external_links.dart';
+import '../widgets/ui/app_sheet.dart';
 import '../widgets/deletion_banner.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 /// Profile tab (p35 + p36): identity, counters, joined communities, shortcuts
 /// into tickets and wishlist, and the full Account & settings section inline.
@@ -73,27 +77,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    padding: CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    ),
                     children: [
                       _header(isDesktop),
-                      const SizedBox(height: 22),
+                      SizedBox(height: CluvoTheme.gap(context, 22)),
                       _identity(data, email),
-                      const SizedBox(height: 18),
+                      SizedBox(height: CluvoTheme.gap(context, 18)),
                       _editButton(),
                       if (data != null &&
                           data.deletionGraceStartedAt != null) ...[
-                        const SizedBox(height: 16),
+                        SizedBox(height: CluvoTheme.gap(context, 16)),
                         DeletionBanner(profile: data),
                       ],
-                      const SizedBox(height: 18),
+                      SizedBox(height: CluvoTheme.gap(context, 18)),
                       _stats(),
                       ..._yourCommunitiesSection(),
-                      const SizedBox(height: 20),
+                      SizedBox(height: CluvoTheme.gap(context, 20)),
                       Row(
                         children: [
                           Expanded(
                             child: _ShortcutCard(
-                              icon: Icons.confirmation_number_outlined,
+                              icon: AppIcons.ticket,
                               title: 'Your tickets',
                               subtitle: _upcomingLabel(),
                               onTap: () =>
@@ -103,7 +110,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _ShortcutCard(
-                              icon: Icons.favorite_rounded,
+                              icon: AppIcons.save,
                               title: 'Wishlist',
                               subtitle: _savedLabel(),
                               onTap: () => context.push('/profile/wishlist'),
@@ -111,23 +118,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      SizedBox(height: CluvoTheme.gap(context, 24)),
                       Text(
                         'Account & settings',
                         style: CluvoTheme.heading(
                           context: context,
                           fontSize: 20,
-                          letterSpacing: -0.4,
                         ),
                       ),
                       const SizedBox(height: 12),
                       _settingsCard(),
-                      const SizedBox(height: 16),
+                      SizedBox(height: CluvoTheme.gap(context, 16)),
                       Text(
                         'Your data stays with Chigzo. Deleting your account '
                         'starts a 30-day grace period.',
                         style: CluvoTheme.body(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.5,
                         ),
@@ -143,9 +149,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           loading: () => const _ProfileSkeleton(),
           error: (e, _) => Center(
             child: AppEmptyState(
-              icon: Icons.cloud_off_rounded,
+              icon: AppIcons.offline,
               title: 'Could not load your profile',
-              body: 'Check your connection and try again.',
+              body: loadErrorText(e),
               actionLabel: 'Retry',
               onAction: () => ref.invalidate(profileProvider),
             ),
@@ -162,9 +168,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           'Profile',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: isDesktop ? 36 : 30,
+            fontSize: isDesktop ? 44 : 32,
             height: 1.1,
-            letterSpacing: -0.9,
           ),
         ),
         const Spacer(),
@@ -199,8 +204,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Row(
       children: [
         Container(
-          width: 84,
-          height: 84,
+          width: CluvoTheme.fit(context, 64, 84),
+          height: CluvoTheme.fit(context, 64, 84),
           decoration: const BoxDecoration(
             color: CluvoTheme.lilac,
             shape: BoxShape.circle,
@@ -211,15 +216,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ? CachedNetworkImage(
                   imageUrl: avatarUrl,
                   fit: BoxFit.cover,
-                  width: 84,
-                  height: 84,
+                  width: CluvoTheme.fit(context, 64, 84),
+                  height: CluvoTheme.fit(context, 64, 84),
                   errorWidget: (_, _, _) => Text(
                     initials,
                     style: CluvoTheme.heading(
                       context: context,
-                      fontSize: 26,
+                      fontSize: 24,
                       color: CluvoTheme.plum,
-                      letterSpacing: 0.4,
                     ),
                   ),
                 )
@@ -227,9 +231,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   initials,
                   style: CluvoTheme.heading(
                     context: context,
-                    fontSize: 26,
+                    fontSize: 24,
                     color: CluvoTheme.plum,
-                    letterSpacing: 0.4,
                   ),
                 ),
         ),
@@ -244,9 +247,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: CluvoTheme.heading(
                   context: context,
-                  fontSize: 22,
+                  fontSize: 24,
                   height: 1.15,
-                  letterSpacing: -0.4,
                 ),
               ),
               if (email.isNotEmpty) ...[
@@ -256,7 +258,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.35,
                   ),
@@ -269,7 +271,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.35,
                   ),
@@ -324,7 +326,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.symmetric(vertical: 18),
+      ),
       child: IntrinsicHeight(
         child: Row(
           children: [
@@ -345,15 +350,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          count,
-          style: CluvoTheme.heading(context: context, fontSize: 24, letterSpacing: -0.5),
-        ),
+        Text(count, style: CluvoTheme.heading(context: context, fontSize: 24)),
         const SizedBox(height: 2),
         Text(
           label,
           style: CluvoTheme.body(
-            fontSize: 12.5,
+            fontSize: 14,
             color: CluvoTheme.muted,
             height: 1.3,
           ),
@@ -369,10 +371,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ref.watch(myMembershipsProvider).valueOrNull ?? const [];
     if (memberships.isEmpty) return const [];
     return [
-      const SizedBox(height: 26),
+      SizedBox(height: CluvoTheme.gap(context, 26)),
       Text(
         'Your communities',
-        style: CluvoTheme.heading(context: context, fontSize: 20, letterSpacing: -0.4),
+        style: CluvoTheme.heading(context: context, fontSize: 24),
       ),
       const SizedBox(height: 12),
       SizedBox(
@@ -420,15 +422,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Column(
         children: [
           _SettingsRow(
-            icon: Icons.notifications_outlined,
+            icon: AppIcons.notifications,
             title: 'Notifications',
             trailing: unread > 0
                 ? Text(
                     '$unread new',
                     style: CluvoTheme.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: CluvoTheme.accent,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: CluvoTheme.accentDeep,
                       height: 1.3,
                     ),
                   )
@@ -437,25 +439,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.credit_card_outlined,
+            icon: AppIcons.card,
             title: 'Payment history',
             onTap: () => context.push('/profile/payments'),
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.description_outlined,
+            icon: AppIcons.document,
             title: 'Terms and conditions',
             onTap: () => context.push('/legal/terms'),
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.lock_outline_rounded,
+            icon: AppIcons.lock,
             title: 'Privacy policy',
             onTap: () => context.push('/legal/privacy'),
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.logout_rounded,
+            icon: AppIcons.signOut,
             title: 'Sign out',
             onTap: () async {
               await ref.read(authProvider.notifier).signOut();
@@ -464,7 +466,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             title: 'Delete account',
             danger: true,
             onTap: () => _confirmDeleteAccount(context, ref),
@@ -491,9 +493,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Text(
         'Questions? chigzo.app@gmail.com',
         style: CluvoTheme.body(
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: CluvoTheme.accent,
+          color: CluvoTheme.accentDeep,
           height: 1.4,
         ),
       ),
@@ -504,14 +506,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: CluvoTheme.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => const _DeleteAccountSheet(),
+      builder: (ctx) => const DeleteAccountSheet(),
     );
     if (confirmed != true || !context.mounted) return;
 
@@ -555,22 +552,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showErrorDialog(BuildContext context, String message) {
     showDialog<void>(
       context: context,
+      animationStyle: Motion.overlay(context),
       builder: (ctx) => AlertDialog(
         backgroundColor: CluvoTheme.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(
           'Account not deleted',
           style: CluvoTheme.heading(context: context, fontSize: 18),
         ),
         content: Text(
           message,
-          style: CluvoTheme.body(fontSize: 13.5, color: CluvoTheme.muted),
+          style: CluvoTheme.body(fontSize: 14, color: CluvoTheme.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            style: TextButton.styleFrom(foregroundColor: CluvoTheme.accent),
+            style: TextButton.styleFrom(foregroundColor: CluvoTheme.accentDeep),
             child: const Text('OK'),
           ),
         ],
@@ -621,7 +619,7 @@ class _CommunityTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
-                fontSize: 12.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: CluvoTheme.ink,
                 height: 1.25,
@@ -672,17 +670,17 @@ class _ShortcutCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: CluvoTheme.inset(context, const EdgeInsets.all(16)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 22, color: CluvoTheme.ink),
+              Icon(icon, size: 24, color: CluvoTheme.ink),
               const SizedBox(height: 12),
               Text(
                 title,
                 style: CluvoTheme.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: CluvoTheme.ink,
                   height: 1.25,
                 ),
@@ -691,7 +689,7 @@ class _ShortcutCard extends StatelessWidget {
               Text(
                 subtitle,
                 style: CluvoTheme.body(
-                  fontSize: 12.5,
+                  fontSize: 14,
                   color: CluvoTheme.muted,
                   height: 1.3,
                 ),
@@ -711,7 +709,10 @@ class _ProfileSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      ),
       children: const [
         AppSkeleton(width: 140, height: 32, radius: 10),
         SizedBox(height: 24),
@@ -757,7 +758,7 @@ class _RowDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(horizontal: 18),
-      child: Divider(height: 1, thickness: 1, color: Color(0xFFF1EDE6)),
+      child: Divider(height: 1, thickness: 1, color: CluvoTheme.milkyFill),
     );
   }
 }
@@ -785,7 +786,10 @@ class _SettingsRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+          ),
           child: Row(
             children: [
               Icon(
@@ -798,8 +802,8 @@ class _SettingsRow extends StatelessWidget {
                 child: Text(
                   title,
                   style: CluvoTheme.body(
-                    fontSize: 15,
-                    fontWeight: danger ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 16,
+                    fontWeight: danger ? FontWeight.w600 : FontWeight.w500,
                     color: fg,
                     height: 1.3,
                   ),
@@ -807,7 +811,7 @@ class _SettingsRow extends StatelessWidget {
               ),
               if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
               Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.chevronRight,
                 size: 20,
                 color: danger ? CluvoTheme.error : CluvoTheme.muted,
               ),
@@ -821,215 +825,170 @@ class _SettingsRow extends StatelessWidget {
 
 /// Delete-account bottom sheet (p39): explains the grace period, requires an
 /// explicit tick, then confirms. Pops `true` when deletion should proceed.
-class _DeleteAccountSheet extends StatefulWidget {
-  const _DeleteAccountSheet();
+@visibleForTesting
+class DeleteAccountSheet extends StatefulWidget {
+  const DeleteAccountSheet({super.key});
 
   @override
-  State<_DeleteAccountSheet> createState() => _DeleteAccountSheetState();
+  State<DeleteAccountSheet> createState() => _DeleteAccountSheetState();
 }
 
-class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
+class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
   bool _acknowledged = false;
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
+    return AppSheet(
+      header: Text(
+        'Delete account',
+        style: CluvoTheme.heading(context: context, fontSize: 24, height: 1.2),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            16 + MediaQuery.of(context).viewInsets.bottom,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Deleting your account starts a 30-day grace period. "
+            "You'll be signed out now.",
+            style: CluvoTheme.body(
+              fontSize: 16,
+              color: CluvoTheme.ink,
+              height: 1.5,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6DED4),
-                    borderRadius: BorderRadius.circular(2),
+          const SizedBox(height: 12),
+          for (final bullet in const [
+            'You can cancel the deletion by signing back in within 30 days.',
+            'After 30 days, your personal data is permanently removed.',
+            'Some records are kept where the law or financial rules require it, such as payment and booking records.',
+            'Communities you own must be closed first.',
+            "Deleting your account doesn't cancel or refund upcoming bookings.",
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8, right: 10),
+                    child: SizedBox(
+                      width: 4,
+                      height: 4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: CluvoTheme.ink,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Delete account',
-                style: CluvoTheme.heading(
-                  context: context,
-                  fontSize: 28,
-                  height: 1.1,
-                  letterSpacing: -0.7,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                "Deleting your account starts a 30-day grace period. "
-                "You'll be signed out now.",
-                style: CluvoTheme.body(
-                  fontSize: 14.5,
-                  color: CluvoTheme.ink,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final bullet in const [
-                        'You can cancel the deletion by signing back in within 30 days.',
-                        'After 30 days, your personal data is permanently removed.',
-                        'Some records are kept where the law or financial rules require it, such as payment and booking records.',
-                        'Communities you own must be closed first.',
-                        "Deleting your account doesn't cancel or refund upcoming bookings.",
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 8, right: 10),
-                                child: SizedBox(
-                                  width: 4,
-                                  height: 4,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: CluvoTheme.ink,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  bullet,
-                                  style: CluvoTheme.body(
-                                    fontSize: 14,
-                                    color: CluvoTheme.ink,
-                                    height: 1.45,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Deletion policy version v$deletionPolicyVersion',
-                        style: CluvoTheme.body(
-                          fontSize: 12.5,
-                          color: CluvoTheme.muted,
-                          height: 1.3,
-                        ),
+                  Expanded(
+                    child: Text(
+                      bullet,
+                      style: CluvoTheme.body(
+                        fontSize: 14,
+                        color: CluvoTheme.ink,
+                        height: 1.45,
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        deletionPolicyText,
-                        style: CluvoTheme.body(
-                          fontSize: 12.5,
-                          color: CluvoTheme.muted,
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Questions? chigzo.app@gmail.com',
-                        style: CluvoTheme.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: CluvoTheme.accent,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      CheckboxListTile(
-                        value: _acknowledged,
-                        onChanged: (v) =>
-                            setState(() => _acknowledged = v ?? false),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        activeColor: CluvoTheme.ink,
-                        checkColor: CluvoTheme.white,
-                        side: const BorderSide(
-                          color: Color(0xFFDDD5C8),
-                          width: 1.5,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        title: Text(
-                          'I understand the 30-day deletion terms.',
-                          style: CluvoTheme.body(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: CluvoTheme.ink,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 52),
-                            backgroundColor: CluvoTheme.error,
-                            foregroundColor: CluvoTheme.white,
-                            disabledBackgroundColor: const Color(0xFFE9E1D5),
-                            disabledForegroundColor: CluvoTheme.muted,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                CluvoTheme.radiusPill,
-                              ),
-                            ),
-                            textStyle: const TextStyle(
-                              fontFamily: CluvoTheme.bodyFamily,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onPressed: _acknowledged
-                              ? () => Navigator.pop(context, true)
-                              : null,
-                          child: const Text('Yes, delete my account'),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          style: TextButton.styleFrom(
-                            foregroundColor: CluvoTheme.ink,
-                            minimumSize: const Size(0, 44),
-                            textStyle: const TextStyle(
-                              fontFamily: CluvoTheme.bodyFamily,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          child: const Text('Keep account'),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
+          const SizedBox(height: 10),
+          Text(
+            'Deletion policy version v$deletionPolicyVersion',
+            style: CluvoTheme.body(
+              fontSize: 14,
+              color: CluvoTheme.muted,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            deletionPolicyText,
+            style: CluvoTheme.body(
+              fontSize: 14,
+              color: CluvoTheme.muted,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Questions? chigzo.app@gmail.com',
+            style: CluvoTheme.body(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: CluvoTheme.accentDeep,
+              height: 1.3,
+            ),
+          ),
+        ],
+      ),
+      confirm: CheckboxListTile(
+        value: _acknowledged,
+        onChanged: (v) => setState(() => _acknowledged = v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        activeColor: CluvoTheme.ink,
+        checkColor: CluvoTheme.white,
+        side: const BorderSide(color: CluvoTheme.field, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: Text(
+          'I understand the 30-day deletion terms.',
+          style: CluvoTheme.body(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: CluvoTheme.ink,
+            height: 1.35,
           ),
         ),
+      ),
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                backgroundColor: CluvoTheme.error,
+                foregroundColor: CluvoTheme.white,
+                disabledBackgroundColor: CluvoTheme.disabledFill,
+                disabledForegroundColor: CluvoTheme.muted,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+                ),
+                textStyle: const TextStyle(
+                  fontFamily: CluvoTheme.bodyFamily,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: _acknowledged
+                  ? () => Navigator.pop(context, true)
+                  : null,
+              child: const Text('Yes, delete my account'),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: TextButton.styleFrom(
+                foregroundColor: CluvoTheme.ink,
+                minimumSize: const Size(0, 44),
+                textStyle: const TextStyle(
+                  fontFamily: CluvoTheme.bodyFamily,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: const Text('Keep account'),
+            ),
+          ),
+        ],
       ),
     );
   }

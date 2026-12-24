@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../legal_content.dart';
+import 'ui/motion.dart';
 
 /// Shows a full legal document (Privacy Policy / Terms of Service) in a
 /// scrollable in-app dialog with a close button — the user reads it right
@@ -11,6 +12,7 @@ Future<void> showLegalDialog(
 }) {
   return showDialog<void>(
     context: context,
+    animationStyle: Motion.overlay(context),
     builder: (ctx) => AlertDialog(
       title: Text(title),
       content: SizedBox(
@@ -28,13 +30,13 @@ Future<void> showLegalDialog(
                   section.title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 15,
+                    fontSize: 16,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   section.body,
-                  style: const TextStyle(fontSize: 13.5, height: 1.45),
+                  style: const TextStyle(fontSize: 14, height: 1.45),
                 ),
               ],
             );

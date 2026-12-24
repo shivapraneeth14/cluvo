@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ============================================================================
 // REDESIGNED — Community Detail Screen
 //
@@ -21,10 +23,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../utils/external_links.dart';
 import '../theme.dart';
 import '../providers/wishlist_provider.dart';
@@ -42,6 +47,8 @@ import '../widgets/ui/see_all_button.dart';
 import '../widgets/lifecycle_ticker.dart';
 import '../providers/community_provider.dart';
 import '../models/models.dart';
+import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 const double _coverMaxHeight = 300;
 const double _coverMinHeight = 220;
@@ -261,7 +268,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = isMissing(e) ? null : loadErrorText(e);
         _loading = false;
       });
     }
@@ -349,44 +356,66 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final c = _community!;
     final session = supabase.auth.currentSession;
 
-    return Scaffold(
-      backgroundColor: CluvoTheme.paper,
-      bottomNavigationBar: _buildJoinBar(c, session),
-      body: RefreshIndicator(
-        color: CluvoTheme.accent,
-        onRefresh: _load,
-        child: CustomScrollView(
-          // Paint later slivers above the cover: the header's avatar
-          // overhangs the cover by half (Positioned(top: -42)) and would
-          // otherwise be hidden behind the cover (firstIsTop is default).
-          paintOrder: SliverPaintOrder.lastIsTop,
-          slivers: [
-            // ── Cover photo with floating back / save / share controls ───
-            SliverToBoxAdapter(child: _buildCover(c)),
+    return AnnotatedRegion(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: CluvoTheme.paper,
+        bottomNavigationBar: _buildJoinBar(c, session),
+        body: RefreshIndicator(
+          color: CluvoTheme.accent,
+          onRefresh: _load,
+          child: CustomScrollView(
+            // Paint later slivers above the cover: the header's avatar
+            // overhangs the cover by half (Positioned(top: -42)) and would
+            // otherwise be hidden behind the cover (firstIsTop is default).
+            paintOrder: SliverPaintOrder.lastIsTop,
+            slivers: [
+              // ── Cover photo with floating back / save / share controls ───
+              SliverToBoxAdapter(
+                child: AnnotatedRegion(
+                  value: SystemUiOverlayStyle.light,
+                  child: _buildCover(c),
+                ),
+              ),
 
-            // ── Paper sheet: avatar, name, meta, socials ─────────────────
-            SliverToBoxAdapter(child: _buildHeader(c)),
+              // ── Paper sheet: avatar, name, meta, socials ─────────────────
+              SliverToBoxAdapter(
+                child: FadeIn(child: _column(_buildHeader(c))),
+              ),
 
-            // ── About / Guidelines / Tags tabs ───────────────────────────
-            SliverToBoxAdapter(child: _buildInfoTabs(c)),
+              // ── About / Guidelines / Tags tabs ───────────────────────────
+              SliverToBoxAdapter(
+                child: FadeIn(child: _column(_buildInfoTabs(c))),
+              ),
 
-            // ── Existing Events / Photos tabs ────────────────────────────
-            SliverToBoxAdapter(child: _buildTabs()),
+              // ── Existing Events / Photos tabs ────────────────────────────
+              SliverToBoxAdapter(child: _column(_buildTabs())),
 
-            // ── Section body (events or media gallery) ───────────────────
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-              sliver: _selectedSection == 'photos'
-                  ? SliverToBoxAdapter(
-                      child: CommunityMediaSection(
-                        media: _media,
-                        previewLimit: kMediaPreviewLimit,
-                        onSeeAll: _openMediaScreen,
+              // ── Section body (events or media gallery) ───────────────────
+              SliverPadding(
+                padding:
+                    CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 18, 20, 32),
+                    ) +
+                    EdgeInsets.symmetric(
+                      horizontal: math.max(
+                        0,
+                        (MediaQuery.sizeOf(context).width - _maxWidth) / 2,
                       ),
-                    )
-                  : _buildEventsSliver(),
-            ),
-          ],
+                    ),
+                sliver: _selectedSection == 'photos'
+                    ? SliverToBoxAdapter(
+                        child: CommunityMediaSection(
+                          media: _media,
+                          previewLimit: kMediaPreviewLimit,
+                          onSeeAll: _openMediaScreen,
+                        ),
+                      )
+                    : _buildEventsSliver(),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -398,7 +427,9 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     final name = (c['name'] as String?) ?? '';
     final memberCount = _formatCount(c['member_count']);
     final canJoin = session != null && !_isOwner;
-    final eventsSuffix = _events.isEmpty ? '' : ' · ${_events.length} events';
+    final eventsSuffix = _events.isEmpty
+        ? ''
+        : ' · ${_events.length} ${_events.length == 1 ? 'event' : 'events'}';
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: CluvoTheme.white,
@@ -406,54 +437,71 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$memberCount members$eventsSuffix',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CluvoTheme.body(
-                        fontSize: 12,
-                        color: CluvoTheme.muted,
-                        height: 1.3,
+        child: _column(
+          Padding(
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$memberCount ${c['member_count'] == 1 ? 'member' : 'members'}'
+                        '$eventsSuffix',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 12,
+                          color: CluvoTheme.muted,
+                          height: 1.3,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CluvoTheme.body(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: CluvoTheme.ink,
-                        height: 1.25,
+                      const SizedBox(height: 2),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.ink,
+                          height: 1.25,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (canJoin) ...[
-                const SizedBox(width: 12),
-                _JoinPillButton(
-                  busy: _followToggling,
-                  joined: _isMember,
-                  onTap: _toggleFollow,
-                ),
+                if (canJoin) ...[
+                  const SizedBox(width: 12),
+                  _JoinPillButton(
+                    busy: _followToggling,
+                    joined: _isMember,
+                    onTap: _toggleFollow,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  static const double _maxWidth = 960;
+
+  Widget _column(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: child,
+    ),
+  );
 
   void _goBack() {
     if (context.canPop()) {
@@ -483,13 +531,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   void _openEventsScreen() {
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
-        builder: (_) => CommunityEventsScreen(
-          events: _events,
-          communityName: (_community?['name'] as String?) ?? '',
-          initialCategory: _eventFilter,
-          initialFreeOnly: _freeOnly,
-          initialPriceSort: _priceSort,
-          initialPickedDate: _pickedDate,
+        builder: (_) => RiseGroup(
+          child: CommunityEventsScreen(
+            events: _events,
+            communityName: (_community?['name'] as String?) ?? '',
+            initialCategory: _eventFilter,
+            initialFreeOnly: _freeOnly,
+            initialPriceSort: _priceSort,
+            initialPickedDate: _pickedDate,
+          ),
         ),
       ),
     );
@@ -518,7 +568,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         : ((avatarUrl != null && avatarUrl.isNotEmpty) ? avatarUrl : null);
     final name = (c['name'] as String?) ?? '';
     final media = MediaQuery.of(context);
-    final height = (media.size.height * 0.34).clamp(260.0, 380.0);
+    final height = (media.size.height * CluvoTheme.fit(context, 0.28, 0.34))
+        .clamp(CluvoTheme.fit(context, 190, 260), 380.0)
+        // Whole pixels: a fraction leaves a faint line under the cover.
+        .roundToDouble();
 
     return SizedBox(
       height: height,
@@ -552,7 +605,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             top: media.padding.top + 8,
             left: 16,
             child: _CircleIconButton(
-              icon: Icons.arrow_back_ios_new_rounded,
+              icon: AppIcons.back,
               tooltip: 'Back',
               onTap: _goBack,
             ),
@@ -569,7 +622,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 ),
                 const SizedBox(width: 8),
                 _CircleIconButton(
-                  icon: Icons.ios_share,
+                  icon: AppIcons.share,
                   tooltip: 'Share',
                   onTap: () => _shareCommunity(c),
                 ),
@@ -620,11 +673,16 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         .take(2)
         .map((w) => w[0].toUpperCase())
         .join();
-    final eventsSuffix = _events.isEmpty ? '' : ' · ${_events.length} events';
+    final eventsSuffix = _events.isEmpty
+        ? ''
+        : ' · ${_events.length} ${_events.length == 1 ? 'event' : 'events'}';
 
     return Container(
       color: CluvoTheme.paper,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -639,9 +697,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.heading(
                     context: context,
-                    fontSize: 26,
+                    fontSize: 24,
                     height: 1.12,
-                    letterSpacing: -0.6,
                   ),
                 ),
                 if (meta.isNotEmpty) ...[
@@ -652,8 +709,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       const Padding(
                         padding: EdgeInsets.only(top: 1),
                         child: Icon(
-                          Icons.location_on_rounded,
-                          size: 15,
+                          AppIcons.place,
+                          size: 16,
                           color: CluvoTheme.muted,
                         ),
                       ),
@@ -662,7 +719,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         child: Text(
                           meta,
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.35,
                           ),
@@ -673,16 +730,17 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 ],
                 const SizedBox(height: 4),
                 Text(
-                  '${_formatCount(c['member_count'])} members$eventsSuffix',
+                  '${_formatCount(c['member_count'])} '
+                  '${c['member_count'] == 1 ? 'member' : 'members'}$eventsSuffix',
                   style: CluvoTheme.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
                   ),
                 ),
                 _buildSocialRow(c),
-                const SizedBox(height: 18),
+                SizedBox(height: CluvoTheme.gap(context, 18)),
                 const Divider(height: 1, color: CluvoTheme.line),
               ],
             ),
@@ -724,7 +782,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           context: context,
           fontSize: 24,
           color: CluvoTheme.white,
-          letterSpacing: 0.4,
         ),
       ),
     );
@@ -766,23 +823,27 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       child: Row(
         children: [
           if (social.containsKey('instagram_url'))
-            _socialGlassIcon(_instagramSvg, social['instagram_url']!),
+            _socialGlassIcon(
+              _instagramSvg,
+              social['instagram_url']!,
+              'Instagram',
+            ),
           if (social.containsKey('facebook_url'))
-            _socialGlassIcon(_facebookSvg, social['facebook_url']!),
+            _socialGlassIcon(_facebookSvg, social['facebook_url']!, 'Facebook'),
           if (social.containsKey('twitter_url'))
-            _socialGlassIcon(_twitterSvg, social['twitter_url']!),
+            _socialGlassIcon(_twitterSvg, social['twitter_url']!, 'Twitter'),
           if (social.containsKey('linkedin_url'))
-            _socialGlassIcon(_linkedinSvg, social['linkedin_url']!),
+            _socialGlassIcon(_linkedinSvg, social['linkedin_url']!, 'LinkedIn'),
         ],
       ),
     );
   }
 
-  Widget _socialGlassIcon(String svg, String url) {
+  Widget _socialGlassIcon(String svg, String url, String site) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Semantics(
-        label: 'Open social link in browser',
+        label: 'Open $site',
         button: true,
         onTap: () => openExternalLink(url),
         child: GestureDetector(
@@ -849,7 +910,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          ),
           child: Container(
             width: double.infinity,
             decoration: const BoxDecoration(
@@ -868,7 +932,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          ),
           child: content,
         ),
       ],
@@ -882,7 +949,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       about,
       style: CluvoTheme.body(
         color: CluvoTheme.muted,
-        fontSize: 14.5,
+        fontSize: 16,
         height: 1.55,
       ),
     );
@@ -892,7 +959,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
   Widget _buildTabs() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      ),
       child: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
@@ -940,8 +1010,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           child: Text(
             label,
             style: CluvoTheme.body(
-              fontSize: 14.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 16,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: selected ? CluvoTheme.ink : CluvoTheme.muted,
               height: 1.25,
             ),
@@ -965,7 +1035,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           child: Text(
             t.toString(),
             style: CluvoTheme.body(
-              fontSize: 12.5,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: CluvoTheme.ink,
               height: 1.3,
@@ -1055,7 +1125,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _buildEventsGrid(),
         ],
       ),
@@ -1110,7 +1180,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
     if (filtered.isEmpty) {
       return _EmptyState(
-        icon: Icons.event_busy_outlined,
+        icon: AppIcons.eventBusy,
         message: communityEventsEmptyMessage(
           category: _eventFilter,
           freeOnly: _freeOnly,
@@ -1148,7 +1218,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ),
             if (filtered.length > kEventsPreviewLimit) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               SeeAllButton(
                 label: 'See all ${filtered.length} events',
                 onTap: _openEventsScreen,
@@ -1167,7 +1237,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       appBar: PageHeader.appBar(
         context: context,
         titleWidget: const ChigzoLogo(height: 18),
-        backIcon: Icons.arrow_back,
+        backIcon: AppIcons.back,
         onBack: () {
           if (context.canPop()) {
             context.pop();
@@ -1177,40 +1247,28 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         },
       ),
       body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline,
-                size: 40,
-                color: context.cluvoTextSecondary,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _error != null ? 'Error: $_error' : 'Not found',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: context.cluvoTextSecondary),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () {
-                  setState(() => _loading = true);
-                  _load();
-                },
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Tap to Retry'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: CluvoTheme.primary,
-                  side: const BorderSide(color: CluvoTheme.primary),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+        child: SingleChildScrollView(
+          child: _error == null
+              ? AppEmptyState(
+                  icon: AppIcons.people,
+                  title: 'Community unavailable',
+                  body: 'This community isn’t available right now.',
+                  actionLabel: 'Explore communities',
+                  onAction: () => context.go('/communities'),
+                )
+              : AppEmptyState(
+                  icon: AppIcons.offline,
+                  title: 'Could not load this community',
+                  body: _error!,
+                  actionLabel: 'Retry',
+                  onAction: () {
+                    setState(() {
+                      _loading = true;
+                      _error = null;
+                    });
+                    _load();
+                  },
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -1234,7 +1292,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           },
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1247,7 +1308,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       height: 86,
                       decoration: BoxDecoration(
                         color: chip,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                     ),
                   ),
@@ -1258,7 +1319,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         ),
         // Tabs
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          ),
           child: Column(
             children: [
               Row(
@@ -1270,7 +1334,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         width: 90,
                         decoration: BoxDecoration(
                           color: chip,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
@@ -1282,7 +1346,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         width: 90,
                         decoration: BoxDecoration(
                           color: chip,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
@@ -1296,7 +1360,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         ),
         // Media heading + chips + grid placeholders
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 18, 16, 32),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1308,7 +1375,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       width: 120,
                       decoration: BoxDecoration(
                         color: chip,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),
@@ -1317,12 +1384,12 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     width: 92,
                     decoration: BoxDecoration(
                       color: chip,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               Row(
                 children: List.generate(
                   3,
@@ -1333,13 +1400,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       width: 84,
                       decoration: BoxDecoration(
                         color: chip,
-                        borderRadius: BorderRadius.circular(19),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -1353,7 +1420,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 itemBuilder: (_, _) => Container(
                   decoration: BoxDecoration(
                     color: chip,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
@@ -1522,7 +1589,7 @@ class _CircleIconButton extends StatelessWidget {
             child: SizedBox(
               width: 44,
               height: 44,
-              child: Icon(icon, size: 19, color: CluvoTheme.ink),
+              child: Icon(icon, size: 20, color: CluvoTheme.ink),
             ),
           ),
         ),
@@ -1549,39 +1616,42 @@ class _JoinPillButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: joined ? 'Joined' : 'Join community',
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: busy ? null : onTap,
-          // Fixed (scaled) height, never a min-height: the bottom bar offers
-          // up to the full screen height, and the Center inside would expand
-          // the pill to fill it (the "giant Join community pill" bug).
-          child: SizedBox(
-            height: CluvoTheme.scaledMinHeight(context, 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Center(
-                widthFactor: 1,
-                child: busy
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: fg,
+      child: PressScale(
+        enabled: !busy,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: busy ? null : onTap,
+            // Fixed (scaled) height, never a min-height: the bottom bar offers
+            // up to the full screen height, and the Center inside would expand
+            // the pill to fill it (the "giant Join community pill" bug).
+            child: SizedBox(
+              height: CluvoTheme.scaledMinHeight(context, 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Center(
+                  widthFactor: 1,
+                  child: busy
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: fg,
+                          ),
+                        )
+                      : Text(
+                          joined ? 'Joined' : 'Join community',
+                          style: CluvoTheme.body(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                            height: 1.2,
+                          ),
                         ),
-                      )
-                    : Text(
-                        joined ? 'Joined' : 'Join community',
-                        style: CluvoTheme.body(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: fg,
-                          height: 1.2,
-                        ),
-                      ),
+                ),
               ),
             ),
           ),
@@ -1599,19 +1669,19 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.symmetric(vertical: 40),
+      ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 36, color: context.cluvoTextSecondary),
+            Icon(icon, size: 32, color: context.cluvoTextSecondary),
             const SizedBox(height: 10),
             Text(
               message,
-              style: TextStyle(
-                color: context.cluvoTextSecondary,
-                fontSize: 13.5,
-              ),
+              style: TextStyle(color: context.cluvoTextSecondary, fontSize: 14),
             ),
           ],
         ),

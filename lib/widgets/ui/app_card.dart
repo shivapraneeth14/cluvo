@@ -58,7 +58,7 @@ class AppSectionHeader extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.padding = EdgeInsets.zero,
-    this.fontSize = 17,
+    this.fontSize = 24,
   });
 
   final String title;
@@ -87,7 +87,6 @@ class AppSectionHeader extends StatelessWidget {
                   style: CluvoTheme.heading(
                     context: context,
                     fontSize: fontSize,
-                    letterSpacing: -0.3,
                   ),
                 ),
               ),
@@ -108,9 +107,9 @@ class AppSectionHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: CluvoTheme.accent,
+                          color: CluvoTheme.accentDeep,
                         ),
                       ),
                     ),

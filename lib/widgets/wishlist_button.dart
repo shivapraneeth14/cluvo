@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/wishlist_provider.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
+import 'ui/app_icons.dart';
 
 /// Visual treatment for [WishlistButton].
 ///
@@ -12,7 +13,7 @@ import '../theme.dart';
 /// Community Detail action bar, where controls sit on the page background.
 enum WishlistButtonVariant { glass, light }
 
-/// Small save toggle. Filled bookmark when saved, outline when not. Hidden
+/// Small save toggle. Filled heart when saved, outline when not. Hidden
 /// entirely when the user is not logged in (share-link views).
 class WishlistButton extends ConsumerWidget {
   final String type;
@@ -66,12 +67,14 @@ class WishlistButton extends ConsumerWidget {
                   ]
                 : null,
           ),
-          child: Icon(
-            saved ? Icons.bookmark : Icons.bookmark_outline,
-            size: light ? size * 0.5 : size * 0.58,
-            color: light
-                ? (saved ? CluvoTheme.primary : CluvoTheme.textPrimaryColor)
-                : (saved ? Colors.grey.shade300 : Colors.white),
+          child: Center(
+            child: SaveHeart(
+              saved: saved,
+              size: size * 0.5,
+              color: saved
+                  ? CluvoTheme.accent
+                  : (light ? CluvoTheme.ink : Colors.white),
+            ),
           ),
         ),
       ),

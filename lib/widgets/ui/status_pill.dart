@@ -44,11 +44,11 @@ class AppStatusPill extends StatelessWidget {
           ),
         AppStatusKind.newItem => (
             CluvoTheme.accentTint,
-            CluvoTheme.accent,
+            CluvoTheme.accentDeep,
             'New',
           ),
         AppStatusKind.upcoming => (
-            const Color(0xFFF1EDE6),
+            CluvoTheme.milkyFill,
             CluvoTheme.muted,
             'Upcoming',
           ),
@@ -59,7 +59,7 @@ class AppStatusPill extends StatelessWidget {
           ),
         AppStatusKind.refundInitiated => (
             CluvoTheme.accentTint,
-            CluvoTheme.accent,
+            CluvoTheme.accentDeep,
             'Refund initiated',
           ),
       };
@@ -76,7 +76,7 @@ class AppStatusPill extends StatelessWidget {
       child: Text(
         label ?? text,
         style: CluvoTheme.body(
-          fontSize: 10.5,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
           color: fg,
           height: 1.25,

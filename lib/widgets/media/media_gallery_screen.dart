@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../theme.dart';
 import 'video_playback.dart';
+import '../ui/app_icons.dart';
 
 bool _isVideo(Map<String, dynamic> item) => item['type'] == 'video';
 
@@ -117,7 +118,7 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(8),
                   child: _ViewerCircleButton(
-                    icon: Icons.arrow_back,
+                    icon: AppIcons.back,
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                 ),
@@ -137,13 +138,13 @@ class _MediaGalleryScreenState extends State<MediaGalleryScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(18),
                         ),
                         child: Text(
                           '${_index + 1} / $total',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 12.5,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -168,6 +169,7 @@ class _ViewerCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      label: 'Close',
       child: GestureDetector(
         onTap: onTap,
         child: Container(
@@ -177,7 +179,7 @@ class _ViewerCircleButton extends StatelessWidget {
             color: Colors.black.withValues(alpha: 0.45),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Colors.white, size: 22),
+          child: Icon(icon, color: Colors.white, size: 24),
         ),
       ),
     );
@@ -261,7 +263,7 @@ class _PhotoFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: Icon(Icons.broken_image_outlined, color: Colors.white38, size: 48),
+      child: Icon(AppIcons.imageBroken, color: Colors.white38, size: 48),
     );
   }
 }

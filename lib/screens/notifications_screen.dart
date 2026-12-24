@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/notification_provider.dart';
 import '../supabase_client.dart';
@@ -9,6 +10,7 @@ import '../theme.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Where a notification leads, or null when there is nothing to open.
 String? notificationRoute(Map<String, dynamic>? payload) {
@@ -74,9 +76,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
                           AppEmptyState(
-                            icon: Icons.cloud_off_rounded,
+                            icon: AppIcons.offline,
                             title: 'Could not load notifications',
-                            body: e.toString(),
+                            body: loadErrorText(e),
                             actionLabel: 'Retry',
                             onAction: () => ref.invalidate(notificationsProvider),
                           ),
@@ -96,24 +98,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   Widget _buildList(List<AppNotification> data) {
     final unreadCount = data.where((n) => !n.read).length;
     final unread = data.where((n) => !n.read).toList();
-    final summary = data.isEmpty
-        ? '0 notifications'
-        : unreadCount == 0
-        ? '${data.length} notifications'
-        : '${data.length} notifications · $unreadCount unread';
+    final total =
+        '${data.length} ${data.length == 1 ? 'notification' : 'notifications'}';
+    final summary = unreadCount == 0 ? total : '$total · $unreadCount unread';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 0)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 summary,
                 style: CluvoTheme.body(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: CluvoTheme.muted,
                   height: 1.35,
@@ -124,7 +124,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: CluvoTheme.gap(context, 14)),
         // Two swipeable pages: All (index 0) and Unread (index 1).
         Expanded(
           child: TabBarView(
@@ -149,12 +149,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
       child: visible.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 24)),
               children: [
                 AppEmptyState(
                   icon: unreadOnly
-                      ? Icons.mark_email_read_outlined
-                      : Icons.notifications_none_rounded,
+                      ? AppIcons.mailRead
+                      : AppIcons.notifications,
                   iconColor: CluvoTheme.accent,
                   title: unreadOnly
                       ? 'You’re all caught up'
@@ -168,7 +168,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
             )
           : ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
               children: [
                 for (final n in visible)
                   _NotificationCard(
@@ -187,7 +187,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFEAE2),
+        color: CluvoTheme.milkyFill,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
       // Explicit inner height so the active white pill fills the segment.
@@ -231,7 +231,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
                                 child: Text(
                                   labels[i],
                                   style: CluvoTheme.body(
-                                    fontSize: 13.5,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: (value - i).abs() < 0.5
                                         ? CluvoTheme.ink
@@ -257,22 +257,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   (IconData, Color) _iconForType(String type) {
     switch (type) {
       case 'new_event':
-        return (Icons.confirmation_number_rounded, CluvoTheme.accent);
+        return (AppIcons.ticket, CluvoTheme.accent);
       case 'new_media':
-        return (Icons.photo_library_rounded, CluvoTheme.accent);
+        return (AppIcons.photos, CluvoTheme.accent);
       case 'registration_confirmed':
-        return (Icons.confirmation_number_rounded, CluvoTheme.accent);
+        return (AppIcons.ticket, CluvoTheme.accent);
       case 'event_cancelled':
-        return (Icons.close_rounded, CluvoTheme.muted);
+        return (AppIcons.close, CluvoTheme.muted);
       case 'event_updated':
-        return (Icons.access_time_filled_rounded, CluvoTheme.muted);
+        return (AppIcons.time, CluvoTheme.muted);
       case 'refund_initiated':
       case 'refund_completed':
-        return (Icons.credit_card_rounded, CluvoTheme.accent);
+        return (AppIcons.card, CluvoTheme.accent);
       case 'removed_from_community':
-        return (Icons.person_remove_rounded, CluvoTheme.muted);
+        return (AppIcons.personRemove, CluvoTheme.muted);
       default:
-        return (Icons.groups_rounded, CluvoTheme.muted);
+        return (AppIcons.people, CluvoTheme.muted);
     }
   }
 
@@ -368,13 +368,13 @@ class _NotificationCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: unread ? CluvoTheme.accentTint : CluvoTheme.white,
+        color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -384,8 +384,8 @@ class _NotificationCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: unread
                         ? CluvoTheme.accent.withValues(alpha: 0.16)
-                        : const Color(0xFFF1EDE6),
-                    borderRadius: BorderRadius.circular(14),
+                        : CluvoTheme.milkyFill,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(iconData, size: 20, color: iconColor),
                 ),
@@ -403,10 +403,10 @@ class _NotificationCard extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: CluvoTheme.body(
-                                fontSize: 14.5,
+                                fontSize: 16,
                                 fontWeight: unread
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
                                 color: CluvoTheme.ink,
                                 height: 1.3,
                               ),
@@ -416,7 +416,7 @@ class _NotificationCard extends StatelessWidget {
                           Text(
                             timeLabel,
                             style: CluvoTheme.body(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: CluvoTheme.muted,
                               height: 1.3,
                             ),
@@ -430,7 +430,7 @@ class _NotificationCard extends StatelessWidget {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 12.5,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.45,
                           ),
@@ -471,12 +471,12 @@ class _NotificationsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 24)),
       children: [
         const AppSkeleton(width: 180, height: 14, radius: 6),
-        const SizedBox(height: 14),
+        SizedBox(height: CluvoTheme.gap(context, 14)),
         const AppSkeleton(width: double.infinity, height: 48, radius: 999),
-        const SizedBox(height: 14),
+        SizedBox(height: CluvoTheme.gap(context, 14)),
         for (var i = 0; i < 5; i++) ...[
           const AppSkeleton(
             width: double.infinity,

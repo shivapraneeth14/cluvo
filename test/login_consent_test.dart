@@ -117,6 +117,8 @@ void main() {
 
   testWidgets('Privacy Policy link opens the policy dialog', (tester) async {
     await tester.pumpWidget(_app());
+    await tester.ensureVisible(find.byType(BrandLegalLine));
+    await tester.pump();
 
     await _tapLinkSpan(tester, 'Privacy Policy');
     await tester.pump();
@@ -128,6 +130,8 @@ void main() {
 
   testWidgets('Terms link opens the policy dialog', (tester) async {
     await tester.pumpWidget(_app());
+    await tester.ensureVisible(find.byType(BrandLegalLine));
+    await tester.pump();
 
     await _tapLinkSpan(tester, 'Terms & Conditions');
     await tester.pump();

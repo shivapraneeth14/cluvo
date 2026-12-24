@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Shared, unified category vocabulary for the mobile app.
 ///
@@ -9,50 +10,50 @@ import 'package:flutter/material.dart';
 /// exact spelling used in the database.
 IconData categoryIcon(String category) {
   final c = category.toLowerCase();
-  if (c.contains('music') || c.contains('concert')) return Icons.music_note;
+  if (c.contains('music') || c.contains('concert')) return AppIcons.music;
   if (c.contains('film') || c.contains('movie') || c.contains('cinema')) {
-    return Icons.movie_outlined;
+    return AppIcons.film;
   }
-  if (c.contains('comedy')) return Icons.theater_comedy;
+  if (c.contains('comedy')) return AppIcons.comedy;
   if (c.contains('workshop') || c.contains('class')) {
-    return Icons.handyman_outlined;
+    return AppIcons.workshop;
   }
   if (c.contains('sport') || c.contains('fitness')) {
-    return Icons.sports_basketball;
+    return AppIcons.sports;
   }
   if (c.contains('food') || c.contains('dine') || c.contains('drink')) {
-    return Icons.restaurant;
+    return AppIcons.dine;
   }
   if (c.contains('tech') || c.contains('code') || c.contains('startup')) {
-    return Icons.memory;
+    return AppIcons.tech;
   }
   if (c.contains('art') || c.contains('culture') || c.contains('theatre')) {
-    return Icons.palette;
+    return AppIcons.arts;
   }
   if (c.contains('business') || c.contains('network') || c.contains('finance')) {
-    return Icons.work_outline;
+    return AppIcons.business;
   }
   if (c.contains('education') || c.contains('learn') || c.contains('study')) {
-    return Icons.school_outlined;
+    return AppIcons.education;
   }
   if (c.contains('wellness') || c.contains('health') || c.contains('yoga')) {
-    return Icons.spa_outlined;
+    return AppIcons.wellness;
   }
   if (c.contains('social') || c.contains('community') || c.contains('meet')) {
-    return Icons.groups_outlined;
+    return AppIcons.people;
   }
   if (c.contains('travel') ||
       c.contains('outdoor') ||
       c.contains('nature') ||
       c.contains('hik')) {
-    return Icons.terrain;
+    return AppIcons.outdoors;
   }
-  if (c.contains('game') || c.contains('gaming')) return Icons.sports_esports;
+  if (c.contains('game') || c.contains('gaming')) return AppIcons.gaming;
   if (c.contains('photo') || c.contains('camera')) {
-    return Icons.photo_camera_outlined;
+    return AppIcons.camera;
   }
-  return Icons.local_activity_outlined;
+  return AppIcons.ticket;
 }
 
 /// Icon shown on the "All" category chip / filter.
-const IconData kAllCategoriesIcon = Icons.apps;
+const IconData kAllCategoriesIcon = AppIcons.grid;

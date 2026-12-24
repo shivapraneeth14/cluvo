@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../providers/community_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/home_provider.dart';
@@ -13,6 +15,8 @@ import '../theme.dart';
 import '../widgets/home/home_discovery.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -79,8 +83,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isDesktop = media.width >= _desktopBreakpoint;
     // Tablets / landscape phones (600–1023 dp) get a centered column instead
     // of full-bleed stretched carousels; desktop keeps its wider layout.
-    final isTablet =
-        !isDesktop && media.width >= CluvoTheme.tabletBreakpoint;
+    final isTablet = !isDesktop && media.width >= CluvoTheme.tabletBreakpoint;
     final maxContentWidth = isDesktop
         ? _maxContentWidth
         : (isTablet ? 900.0 : double.infinity);
@@ -94,14 +97,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     const gap = 12.0;
     // Horizontal carousels: cards are narrower than the viewport so the next
     // card peeks in and hints that the strip scrolls sideways.
-    final eventCardWidth = math.min(innerWidth * 0.72, 240.0).clamp(
-      180.0,
-      240.0,
-    );
-    final communityCardWidth = math.min(innerWidth * 0.88, 340.0).clamp(
-      220.0,
-      340.0,
-    );
+    final eventCardWidth = math
+        .min(innerWidth * 0.72, CluvoTheme.fit(context, 176, 240))
+        .clamp(168.0, 240.0);
+    final communityCardWidth = math
+        .min(innerWidth * 0.88, 340.0)
+        .clamp(220.0, 340.0);
 
     final events = ref.watch(eventsProvider);
     final communities = ref.watch(communitiesProvider);
@@ -145,16 +146,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       'Good plans start here.',
                       style: CluvoTheme.heading(
                         context: context,
-                        fontSize: isDesktop ? 40 : 30,
+                        fontSize: isDesktop ? 56 : 36,
                         height: 1.1,
-                        letterSpacing: isDesktop ? -1.2 : -0.9,
                       ),
                     ),
                     const SizedBox(height: 8),
                     _LocationLine(city: locationLabel, onTap: _openLocation),
-                    const SizedBox(height: 16),
+                    SizedBox(height: CluvoTheme.gap(context, 16)),
                     _SearchPill(onTap: () => _openSearch()),
-                    const SizedBox(height: 24),
+                    SizedBox(height: CluvoTheme.gap(context, 24)),
                     AppSectionHeader(
                       title: 'Discover by mood',
                       actionLabel: 'See all',
@@ -164,11 +164,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 12),
                     HomeMoodGrid(
                       moods: moods,
-                      columns: isDesktop ? 4 : 1,
-                      events: events.items,
+                      columns: isDesktop ? 5 : 1,
                       onTap: (mood) => _openSearch(mood.query),
                     ),
-                    const SizedBox(height: 26),
+                    SizedBox(height: CluvoTheme.gap(context, 26)),
                     AppSectionHeader(
                       title: 'Popular nearby',
                       actionLabel: 'See all',
@@ -183,17 +182,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           for (var i = 0; i < 3; i++)
                             SizedBox(
                               width: eventCardWidth,
-                              child: const _CardSkeleton(height: 272),
+                              child: _CardSkeleton(
+                                height: CluvoTheme.fit(context, 240, 272),
+                              ),
                             ),
                         ],
                       )
+                    else if (events.error != null && featuredEvents.isEmpty)
+                      AppEmptyState(
+                        icon: AppIcons.offline,
+                        title: 'Could not load events',
+                        body: loadErrorText(events.error!),
+                        actionLabel: 'Retry',
+                        onAction: () =>
+                            ref.read(eventsProvider.notifier).refresh(),
+                      )
                     else if (featuredEvents.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        padding: CluvoTheme.inset(
+                          context,
+                          const EdgeInsets.symmetric(vertical: 24),
+                        ),
                         child: Text(
                           'No upcoming events yet. Check back soon.',
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                           ),
                         ),
@@ -202,11 +215,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _horizontalStrip(
                         gap: gap,
                         children: [
-                          for (final event in featuredEvents)
-                            HomeEventCard(event: event, width: eventCardWidth),
+                          for (final (i, event) in featuredEvents.indexed)
+                            RiseIn(
+                              index: i,
+                              child: HomeEventCard(
+                                event: event,
+                                width: eventCardWidth,
+                              ),
+                            ),
                         ],
                       ),
-                    const SizedBox(height: 26),
+                    SizedBox(height: CluvoTheme.gap(context, 26)),
                     AppSectionHeader(
                       title: 'Find your circle',
                       actionLabel: 'All communities',
@@ -224,13 +243,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ],
                       )
+                    else if (communities.error != null && circle.isEmpty)
+                      AppEmptyState(
+                        icon: AppIcons.offline,
+                        title: 'Could not load communities',
+                        body: loadErrorText(communities.error!),
+                        actionLabel: 'Retry',
+                        onAction: () =>
+                            ref.read(communitiesProvider.notifier).refresh(),
+                      )
                     else if (circle.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        padding: CluvoTheme.inset(
+                          context,
+                          const EdgeInsets.symmetric(vertical: 24),
+                        ),
                         child: Text(
                           'No communities to show yet.',
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                           ),
                         ),
@@ -240,9 +271,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         gap: gap,
                         children: [
                           for (final community in circle)
-                            HomeCommunityCard(
-                              community: community,
-                              width: communityCardWidth,
+                            FadeIn(
+                              child: HomeCommunityCard(
+                                community: community,
+                                width: communityCardWidth,
+                              ),
                             ),
                         ],
                       ),
@@ -269,7 +302,7 @@ class _LocationLine extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text.rich(
@@ -278,7 +311,7 @@ class _LocationLine extends StatelessWidget {
                 TextSpan(
                   text: city,
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
@@ -287,7 +320,7 @@ class _LocationLine extends StatelessWidget {
                 TextSpan(
                   text: ' · Change',
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.3,
                   ),
@@ -315,15 +348,11 @@ class _SearchPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: 52,
+          height: CluvoTheme.control(context),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             children: [
-              const Icon(
-                Icons.search_rounded,
-                size: 21,
-                color: CluvoTheme.muted,
-              ),
+              const Icon(AppIcons.search, size: 20, color: CluvoTheme.muted),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -331,14 +360,14 @@ class _SearchPill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 14.5,
+                    fontSize: 16,
                     color: CluvoTheme.muted,
                     height: 1.3,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.tune_rounded, size: 20, color: CluvoTheme.ink),
+              const Icon(AppIcons.filters, size: 20, color: CluvoTheme.ink),
             ],
           ),
         ),

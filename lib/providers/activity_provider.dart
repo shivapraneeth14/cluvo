@@ -18,13 +18,28 @@ final myRegistrationsProvider = FutureProvider<List<Map<String, dynamic>>>(
   (ref) => _fetchMyRegistrations(),
 );
 
+/// Columns a customer may read. The server refuses the whole request if it asks
+/// for any other (such as Chigzo's own coupon cost), so never use `*` here.
+const paymentColumns =
+    'id, registration_id, amount, platform_fee, platform_fee_gst, '
+    'organizer_share, base_ticket_amount, customer_ticket_amount, '
+    'discount_amount, coupon_code_snapshot, status, refund_status, '
+    'refund_claim_state, refunded_amount, razorpay_order_id, '
+    'razorpay_payment_id, razorpay_refund_id, created_at, updated_at';
+
+/// The same for refunds archived from an earlier booking.
+const refundHistoryColumns =
+    'id, payment_id, registration_id, amount, payment_amount, platform_fee, '
+    'refund_amount, organizer_clawed, refund_status, razorpay_payment_id, '
+    'razorpay_refund_id, created_at, updated_at';
+
 Future<List<Map<String, dynamic>>> _fetchMyPayments() async {
   final session = supabase.auth.currentSession;
   if (session == null) return [];
   final res = await supabase
       .from('payments')
       .select(
-        '*, registrations!inner(user_id, events(title, start_date, status))',
+        '$paymentColumns, registrations!inner(user_id, events(title, start_date, status))',
       )
       .eq('registrations.user_id', session.user.id)
       .order('created_at', ascending: false);
@@ -40,7 +55,7 @@ Future<List<Map<String, dynamic>>> _fetchMyPayments() async {
     final hres = await supabase
         .from('payment_refund_history')
         .select(
-          '*, registrations!inner(user_id, events(title, start_date, status))',
+          '$refundHistoryColumns, registrations!inner(user_id, events(title, start_date, status))',
         )
         .eq('registrations.user_id', session.user.id)
         .order('created_at', ascending: false);

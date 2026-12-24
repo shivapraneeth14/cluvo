@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,11 +47,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         redirectTo: kIsWeb ? Uri.base.origin : 'chigzo://login',
       );
     } catch (e) {
+      if (kDebugMode) debugPrint('Google sign-in failed: $e');
       setState(() => _googleLoading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Google sign-in failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not sign in with Google. Please try again.'),
+        ),
+      );
     }
   }
 
@@ -113,7 +118,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: Column(
         children: [
           SizedBox(
-            height: (height * 0.46).clamp(240.0, 420.0),
+            // A landscape phone keeps the sign-in button on screen.
+            height: height < 500
+                ? 88 + MediaQuery.paddingOf(context).top
+                : (height * 0.46).clamp(240.0, 420.0),
             child: const _LoginHero(),
           ),
           Expanded(
@@ -121,11 +129,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               builder: (context, constraints) {
                 final available =
                     constraints.maxHeight - topGap - bottomGap - bottomInset;
+                // Tablets: the button does not stretch from edge to edge.
+                final side = math.max(24.0, (constraints.maxWidth - 420) / 2);
                 return SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
-                    24,
+                    side,
                     topGap,
-                    24,
+                    side,
                     bottomGap + bottomInset,
                   ),
                   child: ConstrainedBox(
@@ -200,22 +210,21 @@ class _LoginHero extends StatelessWidget {
                       'Good plans\nstart here.',
                       style: CluvoTheme.heading(
                         context: context,
-                        fontSize: 44,
+                        fontSize: 32,
                         color: CluvoTheme.white,
                         height: 1.12,
-                        letterSpacing: -1.2,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: CluvoTheme.gap(context, 14)),
                     Text(
                       'Find your people. Find your plans.',
                       style: CluvoTheme.body(
-                        fontSize: 15,
+                        fontSize: 16,
                         color: CluvoTheme.white.withValues(alpha: 0.68),
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 40),
+                    SizedBox(height: CluvoTheme.gap(context, 40)),
                   ],
                 ],
               ),
@@ -254,12 +263,11 @@ class _LoginForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Welcome back',
+          'Welcome to Chigzo',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: 36,
+            fontSize: 32,
             height: 1.15,
-            letterSpacing: -1,
           ),
         ),
         const SizedBox(height: 10),
@@ -273,7 +281,7 @@ class _LoginForm extends StatelessWidget {
           ),
         ),
         if (error != null) ...[
-          const SizedBox(height: 20),
+          SizedBox(height: CluvoTheme.gap(context, 20)),
           _LoginError(message: error!),
         ],
       ],
@@ -283,7 +291,7 @@ class _LoginForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _GoogleButton(loading: loading, onPressed: onGoogle),
-        const SizedBox(height: 20),
+        SizedBox(height: CluvoTheme.gap(context, 20)),
         BrandLegalLine(onTerms: onTerms, onPrivacy: onPrivacy),
       ],
     );
@@ -291,7 +299,11 @@ class _LoginForm extends StatelessWidget {
     if (!fillHeight) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [header, const SizedBox(height: 28), actions],
+        children: [
+          header,
+          SizedBox(height: CluvoTheme.gap(context, 28)),
+          actions,
+        ],
       );
     }
 
@@ -345,7 +357,7 @@ class _GoogleButton extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  const GoogleLogo(size: 21),
+                  const GoogleLogo(size: 20),
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
@@ -354,7 +366,7 @@ class _GoogleButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: CluvoTheme.body(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: CluvoTheme.ink,
                       height: 1.2,
@@ -381,7 +393,7 @@ class _LoginError extends StatelessWidget {
     final suspended = lower.contains('suspended') && lower.contains('support');
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
       decoration: BoxDecoration(
         color: CluvoTheme.dangerTint,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusLg),
@@ -392,7 +404,7 @@ class _LoginError extends StatelessWidget {
           Text(
             message,
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               color: CluvoTheme.error,
               height: 1.45,
             ),

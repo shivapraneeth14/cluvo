@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'app_icons.dart';
 
 /// Standard list row from the design's "Cards and rows" page.
 ///
@@ -59,7 +60,7 @@ class AppRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: CluvoTheme.body(
-                        fontSize: 14.5,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: titleColor ?? CluvoTheme.ink,
                         height: 1.3,
@@ -88,7 +89,7 @@ class AppRow extends StatelessWidget {
               if (showChevron) ...[
                 const SizedBox(width: 8),
                 const Icon(
-                  Icons.chevron_right_rounded,
+                  AppIcons.chevronRight,
                   size: 20,
                   color: CluvoTheme.muted,
                 ),

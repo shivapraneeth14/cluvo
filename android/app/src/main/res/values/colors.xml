@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cluvo_brand_background">#FAFAFA</color>
+    <color name="cluvo_brand_background">#14121A</color>
     <color name="cluvo_brand_primary">#C2185B</color>
+    <color name="chigzo_dot">#FF5B2E</color>
 </resources>

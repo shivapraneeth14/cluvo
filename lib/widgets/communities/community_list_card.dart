@@ -11,6 +11,7 @@ import '../ui/app_chip.dart';
 import '../ui/heart_button.dart';
 import 'community_image.dart';
 import 'community_join_button.dart';
+import '../ui/motion.dart';
 
 /// The white community row used on the Communities tab: photo on the left,
 /// name / description / category + member count, heart and Join pill.
@@ -30,7 +31,7 @@ class CommunityListCard extends StatelessWidget {
         ? description
         : (city.isNotEmpty ? city : ' ');
 
-    return Material(
+    return PressScale(child: Material(
       color: CluvoTheme.white,
       borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       clipBehavior: Clip.antiAlias,
@@ -43,8 +44,8 @@ class CommunityListCard extends StatelessWidget {
             children: [
               CommunityImage(
                 community: community,
-                width: 96,
-                height: 96,
+                width: CluvoTheme.fit(context, 72, 96),
+                height: CluvoTheme.fit(context, 72, 96),
                 borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
               ),
               const SizedBox(width: 12),
@@ -52,60 +53,66 @@ class CommunityListCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Reserve two title lines (and at least the 32 px heart
-                    // height) so every card starts from the same baseline and
-                    // long names stay readable on narrow screens / large text.
+                    // Room for two title and two text lines, so cards side by
+                    // side match. A short name leaves the spare room below.
                     SizedBox(
-                      height: math.max(
-                        32.0,
-                        CluvoTheme.lineBoxHeight(
-                          context,
-                          16.5,
-                          1.3,
-                          lines: 2,
-                        ),
-                      ),
-                      child: Row(
+                      height:
+                          math.max(
+                            32.0,
+                            CluvoTheme.lineBoxHeight(
+                              context,
+                              16,
+                              1.3,
+                              lines: 2,
+                            ),
+                          ) +
+                          2 +
+                          CluvoTheme.lineBoxHeight(
+                            context,
+                            14,
+                            1.45,
+                            lines: 2,
+                          ),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  community.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CluvoTheme.body(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: CluvoTheme.ink,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              AppHeartButton(
+                                type: wishlistCommunity,
+                                id: community.id,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Flexible(
                             child: Text(
-                              community.name,
+                              blurb,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: CluvoTheme.body(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w600,
-                                color: CluvoTheme.ink,
-                                height: 1.3,
+                                fontSize: 14,
+                                color: CluvoTheme.muted,
+                                height: 1.45,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          AppHeartButton(
-                            type: wishlistCommunity,
-                            id: community.id,
-                          ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    SizedBox(
-                      height: CluvoTheme.lineBoxHeight(
-                        context,
-                        12.5,
-                        1.45,
-                        lines: 2,
-                      ),
-                      child: Text(
-                        blurb,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CluvoTheme.body(
-                          fontSize: 12.5,
-                          color: CluvoTheme.muted,
-                          height: 1.45,
-                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -128,7 +135,7 @@ class CommunityListCard extends StatelessWidget {
                         // same footer height as one that has a tag.
                         return SizedBox(
                           height:
-                              CluvoTheme.lineBoxHeight(context, 10.5, 1.3) + 6,
+                              CluvoTheme.lineBoxHeight(context, 12, 1.3) + 6,
                           child: Row(
                             children: [
                               if (category.isNotEmpty) ...[
@@ -142,7 +149,7 @@ class CommunityListCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: CluvoTheme.body(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     color: CluvoTheme.muted,
                                     height: 1.3,
                                   ),
@@ -165,6 +172,6 @@ class CommunityListCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
