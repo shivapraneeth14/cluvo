@@ -42,6 +42,7 @@ import '../widgets/ui/see_all_button.dart';
 import '../widgets/lifecycle_ticker.dart';
 import '../providers/community_provider.dart';
 import '../models/models.dart';
+import '../widgets/ui/app_icons.dart';
 
 const double _coverMaxHeight = 300;
 const double _coverMinHeight = 220;
@@ -432,7 +433,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       overflow: TextOverflow.ellipsis,
                       style: CluvoTheme.body(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.25,
                       ),
@@ -552,7 +553,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             top: media.padding.top + 8,
             left: 16,
             child: _CircleIconButton(
-              icon: Icons.arrow_back_ios_new_rounded,
+              icon: AppIcons.back,
               tooltip: 'Back',
               onTap: _goBack,
             ),
@@ -569,7 +570,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 ),
                 const SizedBox(width: 8),
                 _CircleIconButton(
-                  icon: Icons.ios_share,
+                  icon: AppIcons.share,
                   tooltip: 'Share',
                   onTap: () => _shareCommunity(c),
                 ),
@@ -639,9 +640,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.heading(
                     context: context,
-                    fontSize: 26,
+                    fontSize: 24,
                     height: 1.12,
-                    letterSpacing: -0.6,
                   ),
                 ),
                 if (meta.isNotEmpty) ...[
@@ -652,8 +652,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       const Padding(
                         padding: EdgeInsets.only(top: 1),
                         child: Icon(
-                          Icons.location_on_rounded,
-                          size: 15,
+                          AppIcons.place,
+                          size: 16,
                           color: CluvoTheme.muted,
                         ),
                       ),
@@ -662,7 +662,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         child: Text(
                           meta,
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.35,
                           ),
@@ -675,8 +675,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 Text(
                   '${_formatCount(c['member_count'])} members$eventsSuffix',
                   style: CluvoTheme.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
                   ),
@@ -724,7 +724,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           context: context,
           fontSize: 24,
           color: CluvoTheme.white,
-          letterSpacing: 0.4,
         ),
       ),
     );
@@ -882,7 +881,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       about,
       style: CluvoTheme.body(
         color: CluvoTheme.muted,
-        fontSize: 14.5,
+        fontSize: 16,
         height: 1.55,
       ),
     );
@@ -940,8 +939,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           child: Text(
             label,
             style: CluvoTheme.body(
-              fontSize: 14.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 16,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: selected ? CluvoTheme.ink : CluvoTheme.muted,
               height: 1.25,
             ),
@@ -965,7 +964,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           child: Text(
             t.toString(),
             style: CluvoTheme.body(
-              fontSize: 12.5,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: CluvoTheme.ink,
               height: 1.3,
@@ -1110,7 +1109,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
     if (filtered.isEmpty) {
       return _EmptyState(
-        icon: Icons.event_busy_outlined,
+        icon: AppIcons.eventBusy,
         message: communityEventsEmptyMessage(
           category: _eventFilter,
           freeOnly: _freeOnly,
@@ -1167,7 +1166,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       appBar: PageHeader.appBar(
         context: context,
         titleWidget: const ChigzoLogo(height: 18),
-        backIcon: Icons.arrow_back,
+        backIcon: AppIcons.back,
         onBack: () {
           if (context.canPop()) {
             context.pop();
@@ -1182,11 +1181,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.error_outline,
-                size: 40,
-                color: context.cluvoTextSecondary,
-              ),
+              Icon(AppIcons.alert, size: 40, color: context.cluvoTextSecondary),
               const SizedBox(height: 12),
               Text(
                 _error != null ? 'Error: $_error' : 'Not found',
@@ -1199,7 +1194,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   setState(() => _loading = true);
                   _load();
                 },
-                icon: const Icon(Icons.refresh, size: 16),
+                icon: const Icon(AppIcons.refresh, size: 16),
                 label: const Text('Tap to Retry'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: CluvoTheme.primary,
@@ -1247,7 +1242,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       height: 86,
                       decoration: BoxDecoration(
                         color: chip,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                     ),
                   ),
@@ -1270,7 +1265,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         width: 90,
                         decoration: BoxDecoration(
                           color: chip,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
@@ -1282,7 +1277,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         width: 90,
                         decoration: BoxDecoration(
                           color: chip,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
@@ -1308,7 +1303,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       width: 120,
                       decoration: BoxDecoration(
                         color: chip,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),
@@ -1317,7 +1312,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     width: 92,
                     decoration: BoxDecoration(
                       color: chip,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(24),
                     ),
                   ),
                 ],
@@ -1333,7 +1328,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       width: 84,
                       decoration: BoxDecoration(
                         color: chip,
-                        borderRadius: BorderRadius.circular(19),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                     ),
                   ),
@@ -1353,7 +1348,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 itemBuilder: (_, _) => Container(
                   decoration: BoxDecoration(
                     color: chip,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
@@ -1522,7 +1517,7 @@ class _CircleIconButton extends StatelessWidget {
             child: SizedBox(
               width: 44,
               height: 44,
-              child: Icon(icon, size: 19, color: CluvoTheme.ink),
+              child: Icon(icon, size: 20, color: CluvoTheme.ink),
             ),
           ),
         ),
@@ -1577,7 +1572,7 @@ class _JoinPillButton extends StatelessWidget {
                         joined ? 'Joined' : 'Join community',
                         style: CluvoTheme.body(
                           fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: fg,
                           height: 1.2,
                         ),
@@ -1604,14 +1599,11 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 36, color: context.cluvoTextSecondary),
+            Icon(icon, size: 32, color: context.cluvoTextSecondary),
             const SizedBox(height: 10),
             Text(
               message,
-              style: TextStyle(
-                color: context.cluvoTextSecondary,
-                fontSize: 13.5,
-              ),
+              style: TextStyle(color: context.cluvoTextSecondary, fontSize: 14),
             ),
           ],
         ),

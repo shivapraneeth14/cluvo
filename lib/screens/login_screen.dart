@@ -207,17 +207,16 @@ class _LoginHero extends StatelessWidget {
                       'Good plans\nstart here.',
                       style: CluvoTheme.heading(
                         context: context,
-                        fontSize: 44,
+                        fontSize: 32,
                         color: CluvoTheme.white,
                         height: 1.12,
-                        letterSpacing: -1.2,
                       ),
                     ),
                     const SizedBox(height: 14),
                     Text(
                       'Find your people. Find your plans.',
                       style: CluvoTheme.body(
-                        fontSize: 15,
+                        fontSize: 16,
                         color: CluvoTheme.white.withValues(alpha: 0.68),
                         height: 1.5,
                       ),
@@ -264,9 +263,8 @@ class _LoginForm extends StatelessWidget {
           'Welcome back',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: 36,
+            fontSize: 32,
             height: 1.15,
-            letterSpacing: -1,
           ),
         ),
         const SizedBox(height: 10),
@@ -352,7 +350,7 @@ class _GoogleButton extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  const GoogleLogo(size: 21),
+                  const GoogleLogo(size: 20),
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
@@ -361,7 +359,7 @@ class _GoogleButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: CluvoTheme.body(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: CluvoTheme.ink,
                       height: 1.2,
@@ -399,7 +397,7 @@ class _LoginError extends StatelessWidget {
           Text(
             message,
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               color: CluvoTheme.error,
               height: 1.45,
             ),

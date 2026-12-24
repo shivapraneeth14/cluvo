@@ -4,6 +4,7 @@ import '../supabase_client.dart';
 import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
 import '../widgets/payment_receipt.dart';
+import '../theme.dart';
 
 class PaymentDetailScreen extends StatefulWidget {
   final String? paymentId;
@@ -181,7 +182,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           padding: const EdgeInsets.all(32),
           child: Text(
             _error!,
-            style: const TextStyle(color: Colors.red, fontSize: 13),
+            style: const TextStyle(color: CluvoTheme.error, fontSize: 14),
           ),
         ),
       );

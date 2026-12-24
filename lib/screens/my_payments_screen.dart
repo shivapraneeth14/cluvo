@@ -8,6 +8,7 @@ import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
 
 class MyPaymentsScreen extends ConsumerWidget {
   const MyPaymentsScreen({super.key});
@@ -26,7 +27,7 @@ class MyPaymentsScreen extends ConsumerWidget {
         data: (payments) {
           if (payments.isEmpty) {
             return AppEmptyState(
-              icon: Icons.credit_card_rounded,
+              icon: AppIcons.card,
               iconColor: CluvoTheme.accent,
               title: 'No payments yet',
               body:
@@ -47,7 +48,7 @@ class MyPaymentsScreen extends ConsumerWidget {
         },
         loading: () => const _PaymentsSkeleton(),
         error: (e, _) => AppEmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Could not load payments',
           body: 'Check your connection and try again.',
           actionLabel: 'Retry',
@@ -131,8 +132,8 @@ class MyPaymentsScreen extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
                         ),
@@ -144,7 +145,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 12.5,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.3,
                           ),
@@ -166,7 +167,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                           chipLabel,
                           style: CluvoTheme.body(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: chipFg,
                             height: 1.2,
                           ),
@@ -188,7 +189,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                     if (paymentId != null) ...[
                       const SizedBox(height: 10),
                       const Icon(
-                        Icons.chevron_right_rounded,
+                        AppIcons.chevronRight,
                         size: 20,
                         color: CluvoTheme.muted,
                       ),
@@ -223,7 +224,7 @@ class MyPaymentsScreen extends ConsumerWidget {
     if (status == 'failed') {
       return (CluvoTheme.dangerTint, CluvoTheme.error);
     }
-    return (const Color(0xFFF1EDE6), CluvoTheme.muted);
+    return (CluvoTheme.milkyFill, CluvoTheme.muted);
   }
 }
 
@@ -274,7 +275,6 @@ class _SummaryCard extends StatelessWidget {
               fontSize: 24,
               color: CluvoTheme.white,
               height: 1.1,
-              letterSpacing: -0.5,
             ),
           ),
           const SizedBox(height: 8),
@@ -284,7 +284,7 @@ class _SummaryCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
-                fontSize: 13,
+                fontSize: 14,
                 color: CluvoTheme.white.withValues(alpha: 0.82),
                 height: 1.45,
               ),

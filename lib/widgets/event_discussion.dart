@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../supabase_client.dart';
 import '../models/event_message.dart';
+import 'ui/app_icons.dart';
 
 class EventDiscussion extends StatefulWidget {
   final String eventId;
@@ -124,7 +125,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
   void _showError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red[700]),
+      SnackBar(content: Text(message), backgroundColor: CluvoTheme.error),
     );
   }
 
@@ -350,7 +351,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
             children: [
               if (isOwn)
                 ListTile(
-                  leading: const Icon(Icons.edit_outlined),
+                  leading: const Icon(AppIcons.edit),
                   title: const Text('Edit'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -359,10 +360,10 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 ),
               if (canDelete)
                 ListTile(
-                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  leading: const Icon(AppIcons.delete, color: CluvoTheme.error),
                   title: const Text(
                     'Delete',
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(color: CluvoTheme.error),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -371,10 +372,13 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 ),
               if (!isOwn && widget.isAdmin)
                 ListTile(
-                  leading: const Icon(Icons.block, color: Colors.orange),
+                  leading: const Icon(
+                    AppIcons.block,
+                    color: CluvoTheme.warning,
+                  ),
                   title: const Text(
                     'Restrict user',
-                    style: TextStyle(color: Colors.orange),
+                    style: TextStyle(color: CluvoTheme.warning),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -383,10 +387,10 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 ),
               if (!isOwn) ...[
                 ListTile(
-                  leading: const Icon(Icons.flag_outlined, color: Colors.red),
+                  leading: const Icon(AppIcons.report, color: CluvoTheme.error),
                   title: const Text(
                     'Report',
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(color: CluvoTheme.error),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -394,7 +398,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.visibility_off_outlined),
+                  leading: const Icon(AppIcons.hidden),
                   title: Text('Block ${msg.senderName ?? 'user'}'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -403,7 +407,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 ),
               ],
               ListTile(
-                leading: const Icon(Icons.close),
+                leading: const Icon(AppIcons.close),
                 title: const Text('Cancel'),
                 onTap: () => Navigator.pop(ctx),
               ),
@@ -443,7 +447,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   onTap: () => Navigator.pop(ctx, d.key),
                 ),
               ListTile(
-                leading: const Icon(Icons.close),
+                leading: const Icon(AppIcons.close),
                 title: const Text('Cancel'),
                 onTap: () => Navigator.pop(ctx),
               ),
@@ -467,7 +471,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('They can no longer post. Their tickets still work.'),
-          backgroundColor: Colors.green,
+          backgroundColor: CluvoTheme.success,
         ),
       );
     } catch (_) {
@@ -501,7 +505,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
               for (final r in reasons)
                 ListTile(title: Text(r), onTap: () => Navigator.pop(ctx, r)),
               ListTile(
-                leading: const Icon(Icons.close),
+                leading: const Icon(AppIcons.close),
                 title: const Text('Cancel'),
                 onTap: () => Navigator.pop(ctx),
               ),
@@ -522,7 +526,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Thanks — your report has been submitted.'),
-          backgroundColor: Colors.green,
+          backgroundColor: CluvoTheme.success,
         ),
       );
     } catch (e) {
@@ -532,7 +536,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
           content: Text(
             'Could not submit report. You may have already reported this message.',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: CluvoTheme.error,
         ),
       );
     }
@@ -549,7 +553,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('User blocked. Their messages are now hidden.'),
-          backgroundColor: Colors.green,
+          backgroundColor: CluvoTheme.success,
         ),
       );
     } catch (e) {
@@ -557,7 +561,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not block this user.'),
-          backgroundColor: Colors.red,
+          backgroundColor: CluvoTheme.error,
         ),
       );
     }
@@ -599,11 +603,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.error_outline,
-                size: 32,
-                color: context.cluvoTextSecondary,
-              ),
+              Icon(AppIcons.alert, size: 32, color: context.cluvoTextSecondary),
               const SizedBox(height: 8),
               Text(
                 'Failed to load discussion.',
@@ -614,7 +614,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 _error!,
                 style: TextStyle(
                   color: context.cluvoTextSecondary,
-                  fontSize: 11,
+                  fontSize: 12,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -644,8 +644,8 @@ class _EventDiscussionState extends State<EventDiscussion> {
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          size: 26,
+                          AppIcons.chat,
+                          size: 24,
                           color: CluvoTheme.plum,
                         ),
                       ),
@@ -654,7 +654,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                         'No messages yet. Start the conversation!',
                         style: CluvoTheme.body(
                           color: CluvoTheme.muted,
-                          fontSize: 13.5,
+                          fontSize: 14,
                         ),
                       ),
                     ],
@@ -681,7 +681,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
             child: Row(
               children: [
                 Icon(
-                  Icons.info_outline,
+                  AppIcons.info,
                   size: 16,
                   color: context.cluvoTextSecondary,
                 ),
@@ -691,7 +691,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                     'Discussion has not been enabled for this event.',
                     style: TextStyle(
                       color: context.cluvoTextSecondary,
-                      fontSize: 13,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -708,7 +708,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
             child: Row(
               children: [
                 Icon(
-                  Icons.lock_outline,
+                  AppIcons.lock,
                   size: 16,
                   color: context.cluvoTextSecondary,
                 ),
@@ -718,7 +718,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                     _blockedText,
                     style: TextStyle(
                       color: context.cluvoTextSecondary,
-                      fontSize: 13,
+                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -767,7 +767,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   Text(
                     msg.senderName ?? 'Unknown',
                     style: CluvoTheme.body(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: CluvoTheme.muted,
                       height: 1.25,
@@ -781,13 +781,13 @@ class _EventDiscussionState extends State<EventDiscussion> {
                     ),
                     decoration: BoxDecoration(
                       color: isOwn ? CluvoTheme.ink : CluvoTheme.white,
-                      borderRadius: BorderRadius.circular(16).copyWith(
+                      borderRadius: BorderRadius.circular(18).copyWith(
                         bottomLeft: isOwn
-                            ? const Radius.circular(16)
+                            ? const Radius.circular(18)
                             : const Radius.circular(4),
                         bottomRight: isOwn
                             ? const Radius.circular(4)
-                            : const Radius.circular(16),
+                            : const Radius.circular(18),
                       ),
                     ),
                     child: Column(
@@ -809,7 +809,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                           Text(
                             'edited',
                             style: CluvoTheme.body(
-                              fontSize: 10,
+                              fontSize: 12,
                               color: isOwn
                                   ? CluvoTheme.white.withValues(alpha: 0.7)
                                   : CluvoTheme.muted,
@@ -823,7 +823,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                   Text(
                     _formatTime(msg.createdAt),
                     style: CluvoTheme.body(
-                      fontSize: 10.5,
+                      fontSize: 12,
                       color: CluvoTheme.muted,
                       height: 1.25,
                     ),
@@ -886,7 +886,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                _editingId != null ? Icons.check_rounded : Icons.send_rounded,
+                _editingId != null ? AppIcons.check : AppIcons.send,
                 color: CluvoTheme.white,
                 size: 18,
               ),

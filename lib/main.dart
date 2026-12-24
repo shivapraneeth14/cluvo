@@ -15,6 +15,7 @@ import 'providers/pending_route_provider.dart';
 import 'providers/theme_provider.dart';
 import 'url_strategy_stub.dart'
     if (dart.library.js_interop) 'url_strategy_web.dart';
+import 'widgets/ui/app_icons.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -120,7 +121,7 @@ class _ErrorApp extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
-                    Icons.cloud_off,
+                    AppIcons.offline,
                     size: 64,
                     color: CluvoTheme.primary,
                   ),
@@ -128,8 +129,8 @@ class _ErrorApp extends StatelessWidget {
                   Text(
                     'Connection Error',
                     style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
                       color: context.cluvoTextPrimary,
                     ),
                   ),

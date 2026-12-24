@@ -63,8 +63,8 @@ class CommunityImage extends StatelessWidget {
         initial,
         style: const TextStyle(
           color: CluvoTheme.textPrimaryColor,
-          fontSize: 40,
-          fontWeight: FontWeight.w800,
+          fontSize: 32,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

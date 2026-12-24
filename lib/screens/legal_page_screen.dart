@@ -59,16 +59,15 @@ class _LegalPageScreenState extends State<LegalPageScreen> {
                         doc.title,
                         style: CluvoTheme.heading(
                           context: context,
-                          fontSize: 28,
+                          fontSize: 32,
                           height: 1.12,
-                          letterSpacing: -0.7,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Version $consentVersion',
                         style: CluvoTheme.body(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.35,
                         ),
@@ -90,8 +89,8 @@ class _LegalPageScreenState extends State<LegalPageScreen> {
                               Text(
                                 section.title,
                                 style: CluvoTheme.body(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
                                   color: CluvoTheme.ink,
                                   height: 1.3,
                                 ),
@@ -138,7 +137,7 @@ class _LegalSegmented extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFEAE2),
+        color: CluvoTheme.milkyFill,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
       // Explicit inner height so the active white pill fills the segment.
@@ -165,7 +164,7 @@ class _LegalSegmented extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: CluvoTheme.body(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: i == index
                           ? CluvoTheme.ink

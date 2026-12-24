@@ -19,6 +19,7 @@ import '../widgets/list_page_scaffold.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/app_chip.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 const _months = [
   'Jan',
@@ -189,9 +190,8 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
           'Events',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: isDesktop ? 36 : 30,
+            fontSize: isDesktop ? 44 : 32,
             height: 1.1,
-            letterSpacing: -0.9,
           ),
         ),
       ),
@@ -216,7 +216,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
                   child: Row(
                     children: [
                       const Icon(
-                        Icons.search_rounded,
+                        AppIcons.search,
                         size: 20,
                         color: CluvoTheme.muted,
                       ),
@@ -313,7 +313,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: EmptyState(
-                      icon: Icons.event_busy_outlined,
+                      icon: AppIcons.eventBusy,
                       message: _emptyMessage(),
                     ),
                   )
@@ -411,11 +411,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 40,
-              color: context.cluvoTextSecondary,
-            ),
+            Icon(AppIcons.alert, size: 40, color: context.cluvoTextSecondary),
             const SizedBox(height: 12),
             Text(
               'Could not load events.\n$errorMsg',
@@ -425,7 +421,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => ref.read(eventsProvider.notifier).refresh(),
-              icon: const Icon(Icons.refresh, size: 16),
+              icon: const Icon(AppIcons.refresh, size: 16),
               label: const Text('Tap to Retry'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: CluvoTheme.primary,
@@ -464,7 +460,7 @@ class _FilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: CluvoTheme.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -474,7 +470,7 @@ class _FilterButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              const Icon(Icons.tune_rounded, size: 20, color: CluvoTheme.ink),
+              const Icon(AppIcons.filters, size: 20, color: CluvoTheme.ink),
               if (count > 0)
                 Positioned(
                   right: 10,
@@ -611,21 +607,17 @@ class EventFilterSheet extends ConsumerWidget {
           const SizedBox(width: 10),
           Text(
             'Filters',
-            style: CluvoTheme.heading(
-              context: context,
-              fontSize: 20,
-              letterSpacing: -0.4,
-            ),
+            style: CluvoTheme.heading(context: context, fontSize: 20),
           ),
           const Spacer(),
           TextButton(
             onPressed: () => n.clearFilters(),
             style: TextButton.styleFrom(
-              foregroundColor: CluvoTheme.accent,
+              foregroundColor: CluvoTheme.accentDeep,
               textStyle: const TextStyle(
                 fontFamily: CluvoTheme.bodyFamily,
                 fontSize: 14,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             child: const Text('Reset'),
@@ -714,7 +706,7 @@ class EventFilterSheet extends ConsumerWidget {
               label: explicitDate != null
                   ? _formatShortDate(explicitDate)
                   : 'Pick date',
-              icon: Icons.calendar_today_outlined,
+              icon: AppIcons.events,
               selected: explicitDate != null,
               onTap: () => _pickDate(context, ref),
             ),
@@ -768,8 +760,8 @@ class EventFilterSheet extends ConsumerWidget {
       child: Text(
         text,
         style: CluvoTheme.body(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
           color: CluvoTheme.muted,
           height: 1.3,
         ),
@@ -808,7 +800,7 @@ class _SheetCloseButton extends StatelessWidget {
             child: const SizedBox(
               width: 36,
               height: 36,
-              child: Icon(Icons.close_rounded, size: 18, color: CluvoTheme.ink),
+              child: Icon(AppIcons.close, size: 18, color: CluvoTheme.ink),
             ),
           ),
         ),

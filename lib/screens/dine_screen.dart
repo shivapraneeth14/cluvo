@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/ui/app_button.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Dine placeholder (p34). Nothing is bookable yet, so the page explains the
 /// upcoming feature and points people back to events.
@@ -52,9 +53,9 @@ class DineScreen extends StatelessWidget {
                     child: Text(
                       'Coming soon',
                       style: CluvoTheme.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: CluvoTheme.accent,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: CluvoTheme.accentDeep,
                         height: 1.2,
                       ),
                     ),
@@ -65,9 +66,8 @@ class DineScreen extends StatelessWidget {
                   'Good food. Better company.',
                   style: CluvoTheme.heading(
                     context: context,
-                    fontSize: isDesktop ? 40 : 30,
+                    fontSize: isDesktop ? 44 : 32,
                     height: 1.12,
-                    letterSpacing: -0.9,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -76,7 +76,7 @@ class DineScreen extends StatelessWidget {
                   'conversations that go on long after dessert. Dine is '
                   'cooking.',
                   style: CluvoTheme.body(
-                    fontSize: 15,
+                    fontSize: 16,
                     color: CluvoTheme.muted,
                     height: 1.55,
                   ),
@@ -86,7 +86,7 @@ class DineScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: CluvoTheme.lilac,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,8 +94,8 @@ class DineScreen extends StatelessWidget {
                       const Padding(
                         padding: EdgeInsets.only(top: 1),
                         child: Icon(
-                          Icons.access_time_rounded,
-                          size: 17,
+                          AppIcons.time,
+                          size: 16,
                           color: CluvoTheme.plum,
                         ),
                       ),
@@ -105,7 +105,7 @@ class DineScreen extends StatelessWidget {
                           "Dine isn't open for bookings yet. We'll announce "
                           'on Chigzo when the first tables go live.',
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.ink,
                             height: 1.45,
                           ),
@@ -124,7 +124,7 @@ class DineScreen extends StatelessWidget {
                   'Dine is not available to book in this version of Chigzo.',
                   textAlign: TextAlign.center,
                   style: CluvoTheme.body(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.4,
                   ),
@@ -149,7 +149,7 @@ class _DineIllustration extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: CluvoTheme.lilac,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: CustomPaint(painter: _PlatePainter()),
       ),

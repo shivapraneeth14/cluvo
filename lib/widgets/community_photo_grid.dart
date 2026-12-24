@@ -16,6 +16,7 @@ import '../theme.dart';
 import 'media/media_gallery_screen.dart';
 import 'ui/app_empty_state.dart';
 import 'ui/see_all_button.dart';
+import 'ui/app_icons.dart';
 
 /// Number of event media tiles shown on Event Detail before the "See all"
 /// button appears (3 columns × 2 rows).
@@ -42,7 +43,7 @@ class CommunityPhotoGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (media.isEmpty) {
       return const AppEmptyState(
-        icon: Icons.photo_library_outlined,
+        icon: AppIcons.photos,
         iconColor: CluvoTheme.accent,
         title: 'No photos yet',
         body: 'Photos shared with this event or community will appear here.',
@@ -91,7 +92,7 @@ class CommunityPhotoGrid extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _openMedia(context, index),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -110,9 +111,9 @@ class CommunityPhotoGrid extends StatelessWidget {
                             color: Colors.black26,
                             child: const Center(
                               child: Icon(
-                                Icons.play_circle_fill_rounded,
+                                AppIcons.playCircle,
                                 color: Colors.white,
-                                size: 34,
+                                size: 32,
                               ),
                             ),
                           ),
@@ -140,7 +141,7 @@ class CommunityPhotoGrid extends StatelessWidget {
       color: isVideo ? CluvoTheme.ink : CluvoTheme.lilac,
       alignment: Alignment.center,
       child: Icon(
-        isVideo ? Icons.play_circle_fill_rounded : Icons.image_outlined,
+        isVideo ? AppIcons.playCircle : AppIcons.image,
         color: isVideo ? CluvoTheme.white : CluvoTheme.plum,
         size: 24,
       ),

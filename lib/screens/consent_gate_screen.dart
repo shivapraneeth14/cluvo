@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/legal_dialog.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 class ConsentGateScreen extends ConsumerStatefulWidget {
   const ConsentGateScreen({super.key});
@@ -68,7 +69,6 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                             context: context,
                             fontSize: 24,
                             height: 1.2,
-                            letterSpacing: -0.6,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -104,14 +104,14 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                           Text(
                             _error!,
                             style: CluvoTheme.body(
-                              fontSize: 12.5,
+                              fontSize: 14,
                               color: CluvoTheme.error,
                               height: 1.4,
                             ),
                           ),
                         ],
                         const SizedBox(height: 24),
-                        Text('READ THE DOCUMENTS', style: CluvoTheme.caption()),
+                        Text('Read the documents', style: CluvoTheme.caption()),
                         const SizedBox(height: 10),
                         _DocRow(
                           title: 'Terms and Conditions',
@@ -151,7 +151,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                         'Continue is enabled once both boxes are ticked.',
                         textAlign: TextAlign.center,
                         style: CluvoTheme.body(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: CluvoTheme.muted,
                           height: 1.4,
                         ),
@@ -233,7 +233,7 @@ class _CheckCard extends StatelessWidget {
                     Text(
                       title,
                       style: CluvoTheme.body(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.4,
@@ -243,7 +243,7 @@ class _CheckCard extends StatelessWidget {
                     Text(
                       body,
                       style: CluvoTheme.body(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: CluvoTheme.muted,
                         height: 1.4,
                       ),
@@ -275,14 +275,14 @@ class _CheckBox extends StatelessWidget {
         height: 22,
         decoration: BoxDecoration(
           color: value ? CluvoTheme.ink : CluvoTheme.white,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: value ? CluvoTheme.ink : CluvoTheme.line,
             width: 1.5,
           ),
         ),
         child: value
-            ? const Icon(Icons.check_rounded, size: 15, color: CluvoTheme.white)
+            ? const Icon(AppIcons.check, size: 16, color: CluvoTheme.white)
             : null,
       ),
     );
@@ -329,7 +329,7 @@ class _DocRow extends StatelessWidget {
                     Text(
                       subtitle,
                       style: CluvoTheme.body(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: CluvoTheme.muted,
                         height: 1.4,
                       ),
@@ -338,7 +338,7 @@ class _DocRow extends StatelessWidget {
                 ),
               ),
               const Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.chevronRight,
                 size: 20,
                 color: CluvoTheme.muted,
               ),

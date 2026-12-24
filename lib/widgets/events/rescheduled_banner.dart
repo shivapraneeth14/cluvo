@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 import '../../utils/cancellation_terms.dart';
+import '../ui/app_icons.dart';
 
 /// For people who booked before the date changed.
 class RescheduledBanner extends StatelessWidget {
@@ -18,7 +19,7 @@ class RescheduledBanner extends StatelessWidget {
   /// Null hides the button (checked in, or the new start has passed).
   final VoidCallback? onCantAttend;
 
-  static const _ink = Color(0xFF4D431F);
+  static const _ink = CluvoTheme.warning;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +28,7 @@ class RescheduledBanner extends StatelessWidget {
       return const SizedBox.shrink();
     }
     TextStyle style({FontWeight? weight, TextDecoration? line}) => TextStyle(
-      fontSize: 13,
+      fontSize: 14,
       height: 1.45,
       color: _ink,
       fontWeight: weight,
@@ -40,18 +41,18 @@ class RescheduledBanner extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E6),
-          border: Border.all(color: const Color(0xFFD99A1C)),
-          borderRadius: BorderRadius.circular(16),
+          color: CluvoTheme.warningTint,
+          border: Border.all(color: CluvoTheme.warning),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.update_rounded, size: 18, color: _ink),
+                const Icon(AppIcons.rescheduled, size: 18, color: _ink),
                 const SizedBox(width: 8),
-                Text('Rescheduled', style: style(weight: FontWeight.w800)),
+                Text('Rescheduled', style: style(weight: FontWeight.w600)),
               ],
             ),
             const SizedBox(height: 8),
@@ -61,7 +62,7 @@ class RescheduledBanner extends StatelessWidget {
             ),
             Text(
               'Now: ${scheduleRange(terms.start, terms.end)}',
-              style: style(weight: FontWeight.w700),
+              style: style(weight: FontWeight.w600),
             ),
             if (onCantAttend != null) ...[
               const SizedBox(height: 8),

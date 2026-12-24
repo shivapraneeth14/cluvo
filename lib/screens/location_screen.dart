@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/location_feedback.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Full-page city picker (p11). The chosen city only prioritises the feed —
 /// it never hides events — so this screen is a preference, not a filter.
@@ -107,8 +108,8 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                       Text(
                         'Popular cities',
                         style: CluvoTheme.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.muted,
                           height: 1.3,
                         ),
@@ -139,7 +140,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                             'No cities match “${_search.text.trim()}”.',
                             textAlign: TextAlign.center,
                             style: CluvoTheme.body(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: CluvoTheme.muted,
                               height: 1.5,
                             ),
@@ -150,7 +151,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                         'Your pick only changes what we show first — nothing '
                         'is hidden.',
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.55,
                         ),
@@ -240,7 +241,7 @@ class _SearchField extends StatelessWidget {
             GestureDetector(
               onTap: onClear,
               child: const Icon(
-                Icons.close_rounded,
+                AppIcons.close,
                 size: 18,
                 color: CluvoTheme.muted,
               ),
@@ -254,8 +255,8 @@ class _SearchField extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.search_rounded,
-                size: 15,
+                AppIcons.search,
+                size: 16,
                 color: CluvoTheme.white,
               ),
             ),
@@ -295,8 +296,8 @@ class _CurrentLocationCard extends StatelessWidget {
                   ),
                 ),
                 child: Icon(
-                  Icons.my_location_rounded,
-                  size: 17,
+                  AppIcons.myLocation,
+                  size: 16,
                   color: selected ? CluvoTheme.white : CluvoTheme.accent,
                 ),
               ),
@@ -308,8 +309,8 @@ class _CurrentLocationCard extends StatelessWidget {
                     Text(
                       'Use current location',
                       style: CluvoTheme.body(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.3,
                       ),
@@ -318,7 +319,7 @@ class _CurrentLocationCard extends StatelessWidget {
                     Text(
                       'Allow access to find events near you',
                       style: CluvoTheme.body(
-                        fontSize: 12.5,
+                        fontSize: 14,
                         color: CluvoTheme.muted,
                         height: 1.4,
                       ),
@@ -367,7 +368,7 @@ class _CityRow extends StatelessWidget {
                     Text(
                       title,
                       style: CluvoTheme.body(
-                        fontSize: 16.5,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.3,
@@ -378,7 +379,7 @@ class _CityRow extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.4,
                         ),

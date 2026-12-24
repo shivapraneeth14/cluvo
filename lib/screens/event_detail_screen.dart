@@ -33,6 +33,7 @@ import '../widgets/ui/app_chip.dart';
 import '../widgets/ui/heart_button.dart';
 import '../widgets/ui/page_header.dart';
 import '../widgets/ui/status_pill.dart';
+import '../widgets/ui/app_icons.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final String id;
@@ -269,7 +270,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Registration confirmed!'),
-        backgroundColor: Color(0xFF10B981),
+        backgroundColor: CluvoTheme.success,
       ),
     );
   }
@@ -346,7 +347,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Payment cancelled. You can try again.'),
-          backgroundColor: Colors.orange,
+          backgroundColor: CluvoTheme.warning,
         ),
       );
       return;
@@ -357,7 +358,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: isFailure ? Colors.red[700] : Colors.orange[800],
+        backgroundColor: isFailure ? CluvoTheme.error : CluvoTheme.warning,
       ),
     );
   }
@@ -408,8 +409,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               SnackBar(
                 content: Text(msg),
                 backgroundColor: isFailure
-                    ? Colors.red[700]
-                    : Colors.orange[800],
+                    ? CluvoTheme.error
+                    : CluvoTheme.warning,
               ),
             );
           }
@@ -517,7 +518,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Your refund is complete — you can rebook now.'),
-              backgroundColor: Color(0xFF10B981),
+              backgroundColor: CluvoTheme.success,
             ),
           );
         }
@@ -1055,18 +1056,18 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           message = refundStatus == 'processed'
               ? 'Registration cancelled. Refund of ${formatRupees(refundedAmount)} completed.'
               : 'Registration cancelled. Refund of ${formatRupees(refundedAmount)} is processing — we\'ll notify you when it completes.';
-          bg = Colors.green[700]!;
+          bg = CluvoTheme.success;
         } else if (refundReason == 'failed') {
           message =
               'Registration cancelled. Your refund could not be started yet — we\'ll keep retrying automatically and will notify you.';
-          bg = Colors.orange[700]!;
+          bg = CluvoTheme.warning;
         } else if (refundReason == 'in_flight') {
           message =
               'Registration cancelled. Your refund is already being processed.';
-          bg = Colors.orange[700]!;
+          bg = CluvoTheme.warning;
         } else {
           message = 'Registration cancelled.';
-          bg = Colors.green[700]!;
+          bg = CluvoTheme.success;
         }
         ScaffoldMessenger.of(
           context,
@@ -1086,7 +1087,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   void _showError(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: Colors.red[700]),
+      SnackBar(content: Text(msg), backgroundColor: CluvoTheme.error),
     );
   }
 
@@ -1127,7 +1128,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         appBar: PageHeader.appBar(
           context: context,
           titleWidget: const ChigzoLogo(height: 18),
-          backIcon: Icons.arrow_back_rounded,
+          backIcon: AppIcons.back,
           onBack: _goBack,
         ),
         body: Center(
@@ -1141,11 +1142,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   height: 64,
                   decoration: BoxDecoration(
                     color: context.cluvoChipFill,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: Icon(
-                    Icons.error_outline_rounded,
-                    size: 30,
+                    AppIcons.alert,
+                    size: 32,
                     color: context.cluvoTextSecondary,
                   ),
                 ),
@@ -1154,8 +1155,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   "We couldn't load this event",
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
                     color: context.cluvoTextPrimary,
                   ),
                 ),
@@ -1164,7 +1165,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   'Please check your connection and try again.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     height: 1.4,
                     color: context.cluvoTextSecondary,
                   ),
@@ -1177,7 +1178,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: context.cluvoTextSecondary.withValues(alpha: 0.7),
                     ),
                   ),
@@ -1190,7 +1191,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     _error = null;
                     _load();
                   }),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  icon: const Icon(AppIcons.refresh, size: 18),
                   label: const Text('Try again'),
                   style: FilledButton.styleFrom(
                     backgroundColor: CluvoTheme.primary,
@@ -1198,7 +1199,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
@@ -1454,7 +1455,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             top: topInset + 8,
             left: 16,
             child: _HeroCircleButton(
-              icon: Icons.arrow_back_ios_new_rounded,
+              icon: AppIcons.back,
               tooltip: 'Back',
               onTap: _goBack,
             ),
@@ -1467,7 +1468,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 AppHeartButton(type: wishlistEvent, id: widget.id, size: 44),
                 const SizedBox(width: 8),
                 _HeroCircleButton(
-                  icon: Icons.share_outlined,
+                  icon: AppIcons.share,
                   tooltip: 'Share event',
                   onTap: () => _shareEvent(title),
                 ),
@@ -1491,7 +1492,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    _heroMuted ? Icons.volume_off : Icons.volume_up,
+                    _heroMuted ? AppIcons.soundOff : AppIcons.soundOn,
                     color: Colors.white,
                     size: 16,
                   ),
@@ -1555,11 +1556,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       case EventLifecycle.cancelled:
         color = CluvoTheme.error;
         label = 'Cancelled';
-        icon = Icons.event_busy_outlined;
+        icon = AppIcons.eventBusy;
       case EventLifecycle.closed:
         color = CluvoTheme.neutral;
         label = 'Ended';
-        icon = Icons.event_available_outlined;
+        icon = AppIcons.eventConfirmed;
       case EventLifecycle.live:
         color = CluvoTheme.live;
         label = 'Live';
@@ -1571,7 +1572,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1582,7 +1583,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -1645,9 +1646,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               e['title'] as String? ?? '',
               style: CluvoTheme.heading(
                 context: context,
-                fontSize: 28,
+                fontSize: 32,
                 height: 1.12,
-                letterSpacing: -0.7,
               ),
             ),
             const SizedBox(height: 18),
@@ -1701,7 +1701,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                       const Padding(
                         padding: EdgeInsets.only(top: 1),
                         child: Icon(
-                          Icons.calendar_today_rounded,
+                          AppIcons.events,
                           size: 18,
                           color: CluvoTheme.ink,
                         ),
@@ -1734,7 +1734,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Icon(
-                        Icons.location_on_rounded,
+                        AppIcons.place,
                         size: 20,
                         color: CluvoTheme.ink,
                       ),
@@ -1745,7 +1745,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 14.5,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: CluvoTheme.ink,
                             height: 1.35,
@@ -1770,7 +1770,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                               child: Text(
                                 'Directions',
                                 style: CluvoTheme.body(
-                                  fontSize: 12.5,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: CluvoTheme.ink,
                                   height: 1.2,
@@ -1845,8 +1845,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: CluvoTheme.body(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                               color: CluvoTheme.ink,
                               height: 1.3,
                             ),
@@ -1855,7 +1855,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                           Text(
                             'Organiser',
                             style: CluvoTheme.body(
-                              fontSize: 12.5,
+                              fontSize: 14,
                               color: CluvoTheme.muted,
                               height: 1.3,
                             ),
@@ -1865,7 +1865,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     ),
                     if (communityId != null)
                       const Icon(
-                        Icons.chevron_right_rounded,
+                        AppIcons.chevronRight,
                         size: 20,
                         color: CluvoTheme.muted,
                       ),
@@ -1892,8 +1892,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                         Text(
                           label,
                           style: CluvoTheme.body(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                             color: CluvoTheme.ink,
                             height: 1.3,
                           ),
@@ -1906,7 +1906,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 8,
-                            backgroundColor: const Color(0xFFF1EDE6),
+                            backgroundColor: CluvoTheme.milkyFill,
                             valueColor: const AlwaysStoppedAnimation(
                               CluvoTheme.accent,
                             ),
@@ -1936,7 +1936,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
     );
     if (!mounted) return;
     final open = await showAppSheet<bool>(
@@ -1951,7 +1951,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               'Open location',
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: context.cluvoPrimaryText,
               ),
             ),
@@ -1969,7 +1969,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.map_outlined, size: 18),
+                    Icon(AppIcons.map, size: 18),
                     SizedBox(width: 8),
                     Text('Open in Google Maps'),
                   ],
@@ -2022,7 +2022,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         child: Text(
           label,
           style: CluvoTheme.body(
-            fontSize: 14.5,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: selected ? CluvoTheme.ink : CluvoTheme.muted,
             height: 1.25,
@@ -2057,11 +2057,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           children: [
             Text(
               'Refund policy',
-              style: CluvoTheme.heading(
-                context: ctx,
-                fontSize: 18,
-                letterSpacing: -0.3,
-              ),
+              style: CluvoTheme.heading(context: ctx, fontSize: 18),
             ),
             const SizedBox(height: 10),
             Text(
@@ -2105,18 +2101,14 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: CluvoTheme.lilac,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 1),
-            child: Icon(
-              Icons.access_time_rounded,
-              size: 15,
-              color: CluvoTheme.plum,
-            ),
+            child: Icon(AppIcons.time, size: 16, color: CluvoTheme.plum),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -2144,8 +2136,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   'Details',
                   style: CluvoTheme.body(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: CluvoTheme.accent,
+                    fontWeight: FontWeight.w600,
+                    color: CluvoTheme.accentDeep,
                     height: 1.45,
                   ),
                 ),
@@ -2168,7 +2160,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2183,8 +2175,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: color,
                   ),
                 ),
@@ -2195,7 +2187,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       height: 1.3,
                       color: context.cluvoTextSecondary,
                     ),
@@ -2218,7 +2210,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (eventStatus == 'cancelled' || eventStatus == 'cancelling') {
       return _statusPanel(
         color: CluvoTheme.error,
-        icon: Icons.event_busy_outlined,
+        icon: AppIcons.eventBusy,
         title: 'Event cancelled',
         subtitle: _registrationStatus == 'confirmed'
             ? 'Any eligible refund will appear in your payments.'
@@ -2230,9 +2222,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       final attended = _registrationStatus == 'attended';
       return _statusPanel(
         color: attended ? CluvoTheme.success : CluvoTheme.neutral,
-        icon: attended
-            ? Icons.celebration_outlined
-            : Icons.event_available_outlined,
+        icon: attended ? AppIcons.celebrate : AppIcons.eventConfirmed,
         title: attended ? 'Thank you for attending!' : 'Event ended',
       );
     }
@@ -2257,7 +2247,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (lifecycle == EventLifecycle.closed) {
       return _statusPanel(
         color: CluvoTheme.neutral,
-        icon: Icons.event_available_outlined,
+        icon: AppIcons.eventConfirmed,
         title: 'Event closed',
         subtitle: 'This event is no longer taking bookings.',
       );
@@ -2266,7 +2256,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (_event?['cancellation_requested_at'] != null) {
       return _statusPanel(
         color: CluvoTheme.neutral,
-        icon: Icons.pause_circle_outline,
+        icon: AppIcons.pauseCircle,
         title: 'Bookings paused',
         subtitle: 'The organizer has paused bookings for this event.',
       );
@@ -2275,7 +2265,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (isFull && !_isRegistered) {
       return _statusPanel(
         color: CluvoTheme.neutral,
-        icon: Icons.confirmation_number_outlined,
+        icon: AppIcons.ticket,
         title: 'Event full',
         subtitle: 'All seats have been taken.',
       );
@@ -2284,7 +2274,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (_paidButUnconfirmed) {
       return _statusPanel(
         color: CluvoTheme.primary,
-        icon: Icons.hourglass_top,
+        icon: AppIcons.pending,
         title: 'Payment received',
         subtitle:
             'We are confirming your booking — you will not be charged twice.',
@@ -2303,7 +2293,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (_registrationStatus == 'pending' && !canContinue) {
       return _statusPanel(
         color: CluvoTheme.primary,
-        icon: Icons.hourglass_top,
+        icon: AppIcons.pending,
         title: 'Confirming your booking',
         subtitle:
             'We are verifying your payment. This usually takes a few minutes.',
@@ -2315,8 +2305,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     // say so, and unlock automatically via the 10s poll.
     if (_refundInFlight) {
       return _statusPanel(
-        color: const Color(0xFFF59E0B),
-        icon: Icons.replay_circle_filled_outlined,
+        color: CluvoTheme.warning,
+        icon: AppIcons.refund,
         title: 'Refund in progress',
         subtitle:
             'Your refund is being processed. Rebooking unlocks automatically once it completes — we\'ll notify you.',
@@ -2338,14 +2328,14 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     color: Colors.white,
                   ),
                 )
-              : const Icon(Icons.payment_rounded, size: 18),
+              : const Icon(AppIcons.card, size: 18),
           label: Text(
             busy
                 ? 'Processing…'
                 : canContinue
                 ? 'Continue payment'
                 : 'Pay ${formatRupees(price)}',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: CluvoTheme.primary,
@@ -2375,10 +2365,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   color: Colors.white,
                 ),
               )
-            : const Icon(Icons.event_rounded, size: 18),
+            : const Icon(AppIcons.events, size: 18),
         label: const Text(
           'Register',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: CluvoTheme.primary,
@@ -2413,25 +2403,25 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   }
 
   Widget _statusPill(bool isAttended) {
-    final color = isAttended ? const Color(0xFF2563EB) : CluvoTheme.success;
+    final color = isAttended ? CluvoTheme.plum : CluvoTheme.success;
     final label = isAttended ? 'Attended' : 'Registered';
-    final icon = isAttended ? Icons.verified_outlined : Icons.check_circle;
+    final icon = isAttended ? AppIcons.verified : AppIcons.checkCircle;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: color),
+          Icon(icon, size: 16, color: color),
           const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -2458,7 +2448,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       style: OutlinedButton.styleFrom(
         foregroundColor: CluvoTheme.error,
         minimumSize: const Size(0, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide(
           color: cancellationClosed || eventCancelled
               ? context.cluvoBorder
@@ -2534,10 +2524,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               children: [
                 FilledButton.icon(
                   onPressed: _openTicket,
-                  icon: const Icon(
-                    Icons.confirmation_number_outlined,
-                    size: 18,
-                  ),
+                  icon: const Icon(AppIcons.ticket, size: 18),
                   label: const Text('View ticket'),
                   style: FilledButton.styleFrom(
                     backgroundColor: CluvoTheme.primary,
@@ -2546,7 +2533,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
@@ -2554,7 +2541,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline, size: 14, color: CluvoTheme.error),
+                    Icon(AppIcons.info, size: 14, color: CluvoTheme.error),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -2562,7 +2549,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                         'Cancellation is disabled — any refund follows the '
                         'platform policy.',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           height: 1.35,
                           color: context.cluvoTextSecondary,
                         ),
@@ -2587,10 +2574,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _openTicket,
-                    icon: const Icon(
-                      Icons.confirmation_number_outlined,
-                      size: 18,
-                    ),
+                    icon: const Icon(AppIcons.ticket, size: 18),
                     label: const Text('View ticket'),
                     style: FilledButton.styleFrom(
                       backgroundColor: CluvoTheme.primary,
@@ -2599,7 +2583,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
@@ -2648,7 +2632,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           child: Align(
             alignment: Alignment.centerLeft,
             child: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(AppIcons.back),
               onPressed: _goBack,
             ),
           ),
@@ -2659,7 +2643,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             height: 300,
             decoration: BoxDecoration(
               color: context.cluvoChipFill,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
             ),
           ),
         ),
@@ -2679,7 +2663,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                         height: CluvoTheme.scaledMinHeight(context, 36),
                         decoration: BoxDecoration(
                           color: context.cluvoChipFill,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(24),
                         ),
                       ),
                     ),
@@ -2741,11 +2725,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 40,
-                color: context.cluvoTextSecondary,
-              ),
+              Icon(AppIcons.lock, size: 40, color: context.cluvoTextSecondary),
               const SizedBox(height: 12),
               Text(
                 'Sign in to join the discussion.',
@@ -2810,7 +2790,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final sections = _parseDescSections(description);
     final bodyStyle = CluvoTheme.body(
       color: CluvoTheme.muted,
-      fontSize: 14.5,
+      fontSize: 16,
       height: 1.55,
     );
     if (sections.isEmpty) {
@@ -2858,7 +2838,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 child: Text(
                   label,
                   style: CluvoTheme.body(
-                    fontSize: 14.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: selected ? CluvoTheme.ink : CluvoTheme.muted,
                     height: 1.25,
@@ -3046,7 +3026,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
               label,
               style: CluvoTheme.body(
                 fontSize: bold ? 16 : 13.5,
-                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
                 color: CluvoTheme.ink,
                 height: 1.3,
               ),
@@ -3057,7 +3037,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
             value,
             style: CluvoTheme.body(
               fontSize: bold ? 16 : 13.5,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: bold ? FontWeight.w600 : FontWeight.w600,
               color: CluvoTheme.ink,
               height: 1.3,
             ),
@@ -3124,12 +3104,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     return AppSheet(
       header: Text(
         'Book your ticket',
-        style: CluvoTheme.heading(
-          context: context,
-          fontSize: 26,
-          letterSpacing: -0.6,
-          height: 1.1,
-        ),
+        style: CluvoTheme.heading(context: context, fontSize: 24, height: 1.1),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3163,8 +3138,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: CluvoTheme.body(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.3,
                       ),
@@ -3176,7 +3151,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.35,
                         ),
@@ -3207,8 +3182,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
                         ),
@@ -3217,7 +3192,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                       Text(
                         'One ticket per booking',
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.35,
                         ),
@@ -3260,7 +3235,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: CluvoTheme.paper,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3268,8 +3243,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                 Text(
                   'Coupon code',
                   style: CluvoTheme.body(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                   ),
                 ),
@@ -3305,13 +3280,13 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                             vertical: 12,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(
                               color: CluvoTheme.line,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(
                               color: CluvoTheme.line,
                             ),
@@ -3361,7 +3336,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                       _quoteError!,
                       style: CluvoTheme.body(
                         fontSize: 12,
-                        color: Colors.red.shade700,
+                        color: CluvoTheme.error,
                       ),
                     ),
                   ),
@@ -3370,7 +3345,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                   'The platform fee is calculated on the original ticket price before any coupon discount. '
                   'A coupon counts as used once your booking is confirmed, even if the booking is cancelled later.',
                   style: CluvoTheme.body(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: CluvoTheme.muted,
                     height: 1.4,
                   ),
@@ -3384,18 +3359,14 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: CluvoTheme.lilac,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 1),
-                  child: Icon(
-                    Icons.access_time_rounded,
-                    size: 16,
-                    color: CluvoTheme.plum,
-                  ),
+                  child: Icon(AppIcons.time, size: 16, color: CluvoTheme.plum),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -3403,7 +3374,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                     'Cancel more than 24 hours before the event starts for '
                     'a ticket refund. The platform fee is not refunded.',
                     style: CluvoTheme.body(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       color: CluvoTheme.ink,
                       height: 1.4,
                     ),
@@ -3416,8 +3387,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           Text(
             'Cancellation and refund policy · v$transactionPolicyVersion',
             style: CluvoTheme.body(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
               color: CluvoTheme.ink,
               height: 1.3,
             ),
@@ -3426,7 +3397,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           Text(
             cancellationPolicyText,
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               color: CluvoTheme.muted,
               height: 1.5,
             ),
@@ -3448,7 +3419,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                   height: 22,
                   decoration: BoxDecoration(
                     color: _acknowledged ? CluvoTheme.ink : CluvoTheme.white,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: _acknowledged ? CluvoTheme.ink : CluvoTheme.line,
                       width: 1.5,
@@ -3456,8 +3427,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                   ),
                   child: _acknowledged
                       ? const Icon(
-                          Icons.check_rounded,
-                          size: 15,
+                          AppIcons.check,
+                          size: 16,
                           color: CluvoTheme.white,
                         )
                       : null,
@@ -3467,7 +3438,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                   child: Text(
                     'I understand the cancellation policy',
                     style: CluvoTheme.body(
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: CluvoTheme.ink,
                       height: 1.35,
@@ -3517,8 +3488,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                 ),
                 backgroundColor: CluvoTheme.ink,
                 foregroundColor: CluvoTheme.white,
-                disabledBackgroundColor: const Color(0xFFD9D5CE),
-                disabledForegroundColor: CluvoTheme.white,
+                disabledBackgroundColor: CluvoTheme.disabledFill,
+                disabledForegroundColor: CluvoTheme.muted,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
@@ -3528,7 +3499,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
               child: Text(
                 'Continue to payment · ${formatRupees(total)}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -3619,11 +3590,11 @@ class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
       dense: true,
       title: const Text(
         'I understand the cancellation and refund policy',
-        style: TextStyle(fontSize: 13),
+        style: TextStyle(fontSize: 14),
       ),
     );
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       insetPadding: EdgeInsets.symmetric(
         horizontal: 20,
         vertical: short ? 12 : 24,
@@ -3641,7 +3612,7 @@ class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.event_busy_outlined,
+              AppIcons.eventBusy,
               size: 20,
               color: CluvoTheme.error,
             ),
@@ -3696,7 +3667,7 @@ class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
                                 context,
                                 20,
                               ),
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: CluvoTheme.primary,
                             ),
                           ),
@@ -3717,13 +3688,13 @@ class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
                       'Cancellation and refund policy · v$transactionPolicyVersion',
                       style: const TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
                       cancellationPolicyText,
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: 12, color: CluvoTheme.muted),
                     ),
                   ],
                   if (short) tick,
@@ -3746,7 +3717,8 @@ class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
           style: FilledButton.styleFrom(
             backgroundColor: CluvoTheme.error,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: CluvoTheme.error.withValues(alpha: 0.4),
+            disabledBackgroundColor: CluvoTheme.disabledFill,
+            disabledForegroundColor: CluvoTheme.muted,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -3832,7 +3804,7 @@ class _HeroCircleButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, size: 19, color: CluvoTheme.ink),
+            child: Icon(icon, size: 20, color: CluvoTheme.ink),
           ),
         ),
       ),

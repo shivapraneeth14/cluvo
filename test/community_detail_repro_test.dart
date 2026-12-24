@@ -12,6 +12,7 @@ import 'package:mobile/widgets/events/event_grid_card.dart';
 import 'package:mobile/widgets/media/media_collection_screen.dart';
 import 'package:mobile/widgets/media/community_media_section.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:mobile/widgets/ui/app_icons.dart';
 
 class _FakeHttpOverrides extends HttpOverrides {
   @override
@@ -276,7 +277,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Grid -> List toggle changes the actual layout (and keeps the filter).
-    await tester.tap(find.byIcon(Icons.view_list_rounded));
+    await tester.tap(find.byIcon(AppIcons.list));
     await tester.pumpAndSettle();
     expect(find.text('Photo'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'after list toggle');
@@ -289,10 +290,10 @@ void main() {
     expect(find.text('1 video'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'after videos filter');
 
-    await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
+    await tester.ensureVisible(find.byIcon(AppIcons.play));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'after ensureVisible');
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.tap(find.byIcon(AppIcons.play));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull, reason: 'after opening player');
@@ -302,7 +303,7 @@ void main() {
     expect(find.text('Could not play this video.'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Retry'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(AppIcons.back).last);
     await tester.pumpAndSettle();
     expect(find.text('1 video'), findsOneWidget);
     expect(tester.takeException(), isNull, reason: 'after closing player');
@@ -325,7 +326,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
 
     expect(find.text('Sunrise Yoga Collective'), findsWidgets);
-    expect(find.byIcon(Icons.ios_share), findsOneWidget);
+    expect(find.byIcon(AppIcons.share), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

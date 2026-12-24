@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../utils/category_icons.dart';
 import 'community_image.dart';
 import 'community_join_button.dart';
+import '../ui/app_icons.dart';
 
 const double kCommunityCardWidth = 208;
 const double kCommunityCardHeight = 264;
@@ -31,7 +32,7 @@ class CommunityDiscoveryCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: context.cluvoBorder),
           boxShadow: [
             BoxShadow(
@@ -44,10 +45,10 @@ class CommunityDiscoveryCard extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             onTap: () => context.push('/communities/${community.id}'),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -88,7 +89,7 @@ class CommunityDiscoveryCard extends StatelessWidget {
                           children: [
                             Icon(
                               categoryIcon(community.category!),
-                              size: 11,
+                              size: 12,
                               color: Colors.white,
                             ),
                             const SizedBox(width: 4),
@@ -99,7 +100,7 @@ class CommunityDiscoveryCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -115,7 +116,7 @@ class CommunityDiscoveryCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Icon(Icons.people_outline, size: 14, color: muted),
+                        Icon(AppIcons.people, size: 14, color: muted),
                         const SizedBox(width: 4),
                         Text(
                           '${community.memberCount} members',
@@ -133,9 +134,9 @@ class CommunityDiscoveryCard extends StatelessWidget {
                                 textAlign: TextAlign.right,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 16,
                                   height: 1.2,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: foreground,
                                 ),
                               ),
@@ -187,7 +188,7 @@ class CommunityResultCard extends StatelessWidget {
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: CommunityImage(
                 community: community,
                 width: 64,
@@ -204,7 +205,7 @@ class CommunityResultCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: context.cluvoTextPrimary,
                     ),
@@ -240,7 +241,7 @@ class CommunityResultCard extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.people_outline,
+                        AppIcons.people,
                         size: 12,
                         color: context.cluvoTextSecondary,
                       ),

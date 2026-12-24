@@ -60,7 +60,7 @@ class CommunityListCard extends StatelessWidget {
                         32.0,
                         CluvoTheme.lineBoxHeight(
                           context,
-                          16.5,
+                          16,
                           1.3,
                           lines: 2,
                         ),
@@ -74,7 +74,7 @@ class CommunityListCard extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: CluvoTheme.body(
-                                fontSize: 16.5,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: CluvoTheme.ink,
                                 height: 1.3,
@@ -93,7 +93,7 @@ class CommunityListCard extends StatelessWidget {
                     SizedBox(
                       height: CluvoTheme.lineBoxHeight(
                         context,
-                        12.5,
+                        14,
                         1.45,
                         lines: 2,
                       ),
@@ -102,7 +102,7 @@ class CommunityListCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.45,
                         ),
@@ -128,7 +128,7 @@ class CommunityListCard extends StatelessWidget {
                         // same footer height as one that has a tag.
                         return SizedBox(
                           height:
-                              CluvoTheme.lineBoxHeight(context, 10.5, 1.3) + 6,
+                              CluvoTheme.lineBoxHeight(context, 12, 1.3) + 6,
                           child: Row(
                             children: [
                               if (category.isNotEmpty) ...[
@@ -142,7 +142,7 @@ class CommunityListCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: CluvoTheme.body(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     color: CluvoTheme.muted,
                                     height: 1.3,
                                   ),

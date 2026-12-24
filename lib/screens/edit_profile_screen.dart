@@ -11,6 +11,7 @@ import '../supabase_client.dart';
 import '../theme.dart';
 import '../services/cloudinary.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 // The database enforces the same rule when the name is saved.
 final _usernameRule = RegExp(r'^[A-Za-z0-9_.]{3,30}$');
@@ -237,7 +238,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Profile updated.'),
-          backgroundColor: Color(0xFF10B981),
+          backgroundColor: CluvoTheme.success,
         ),
       );
       if (Navigator.of(context).canPop()) {
@@ -261,7 +262,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   void _showError(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: Colors.red[700]),
+      SnackBar(content: Text(msg), backgroundColor: CluvoTheme.error),
     );
   }
 
@@ -324,7 +325,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 style: CluvoTheme.body(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: CluvoTheme.accent,
+                                  color: CluvoTheme.accentDeep,
                                   height: 1.3,
                                 ),
                               ),
@@ -377,7 +378,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             Text(
                               usernameError,
                               style: CluvoTheme.body(
-                                fontSize: 12.5,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: CluvoTheme.error,
                                 height: 1.35,
@@ -388,7 +389,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           Text(
                             'Usernames can use letters, numbers and underscores.',
                             style: CluvoTheme.body(
-                              fontSize: 12.5,
+                              fontSize: 14,
                               color: CluvoTheme.muted,
                               height: 1.4,
                             ),
@@ -419,7 +420,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: CluvoTheme.ink,
                               foregroundColor: CluvoTheme.white,
-                              disabledBackgroundColor: const Color(0xFFE1D8CB),
+                              disabledBackgroundColor: CluvoTheme.disabledFill,
                               disabledForegroundColor: CluvoTheme.muted,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -429,8 +430,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               ),
                               textStyle: const TextStyle(
                                 fontFamily: CluvoTheme.bodyFamily,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             child: _saving
@@ -460,18 +461,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget _topBar() {
     return PageHeader(
       title: 'Edit profile',
-      backIcon: Icons.arrow_back,
+      backIcon: AppIcons.back,
       onBack: _handleBack,
       trailing: TextButton(
         onPressed: _saving ? null : _save,
         style: TextButton.styleFrom(
-          foregroundColor: CluvoTheme.accent,
-          disabledForegroundColor: CluvoTheme.muted,
+          foregroundColor: CluvoTheme.accentDeep,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           textStyle: const TextStyle(
             fontFamily: CluvoTheme.bodyFamily,
-            fontSize: 14.5,
-            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
         child: const Text('Save'),
@@ -511,9 +511,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     initial,
                     style: CluvoTheme.heading(
                       context: context,
-                      fontSize: 38,
+                      fontSize: 32,
                       color: CluvoTheme.plum,
-                      letterSpacing: 0.5,
                     ),
                   ),
           ),
@@ -546,7 +545,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 color: CluvoTheme.accent,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.add, size: 22, color: CluvoTheme.white),
+              child: const Icon(AppIcons.add, size: 24, color: CluvoTheme.white),
             ),
           ),
         ],
@@ -555,7 +554,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   TextStyle get _inputStyle => CluvoTheme.body(
-    fontSize: 15,
+    fontSize: 16,
     color: CluvoTheme.ink,
     height: 1.3,
   );
@@ -564,7 +563,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     return Text(
       text,
       style: CluvoTheme.body(
-        fontSize: 13.5,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
         color: CluvoTheme.muted,
         height: 1.3,
@@ -573,7 +572,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   InputDecoration _inputDecoration() {
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(18);
     return InputDecoration(
       filled: true,
       fillColor: CluvoTheme.white,

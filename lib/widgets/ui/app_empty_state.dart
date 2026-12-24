@@ -40,7 +40,7 @@ class AppEmptyState extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              size: 30,
+              size: 32,
               color: iconColor ?? CluvoTheme.plum,
             ),
           ),
@@ -48,7 +48,7 @@ class AppEmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
+            style: CluvoTheme.heading(context: context, fontSize: 18),
           ),
           if (body != null) ...[
             const SizedBox(height: 6),
@@ -56,7 +56,7 @@ class AppEmptyState extends StatelessWidget {
               body!,
               textAlign: TextAlign.center,
               style: CluvoTheme.body(
-                fontSize: 13,
+                fontSize: 14,
                 color: CluvoTheme.muted,
                 height: 1.5,
               ),

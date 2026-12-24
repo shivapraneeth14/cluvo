@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'app_icons.dart';
 
 /// Full-width pill button shown under a compact preview when more items exist
 /// (e.g. "See all 18 events"). Opens the dedicated full-screen list.
@@ -35,8 +36,8 @@ class SeeAllButton extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: CluvoTheme.body(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         color: CluvoTheme.primary,
                         height: 1.25,
                       ),
@@ -44,7 +45,7 @@ class SeeAllButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   const Icon(
-                    Icons.arrow_forward_rounded,
+                    AppIcons.forward,
                     size: 18,
                     color: CluvoTheme.primary,
                   ),

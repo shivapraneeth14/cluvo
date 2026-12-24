@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../utils.dart';
 import 'dotted_divider.dart';
+import 'ui/app_icons.dart';
 
 class PaymentReceipt extends StatelessWidget {
   final String status;
@@ -84,12 +85,12 @@ class PaymentReceipt extends StatelessWidget {
         ? CluvoTheme.dangerTint
         : CluvoTheme.warningTint;
     final icon = _refundProcessed
-        ? Icons.replay_circle_filled_outlined
+        ? AppIcons.refund
         : _isSuccess
-        ? Icons.check_circle
+        ? AppIcons.checkCircle
         : status == 'failed' || _refundFailed
-        ? Icons.cancel
-        : Icons.schedule;
+        ? AppIcons.cancel
+        : AppIcons.time;
     // A refunded row whose refund FAILED must never read "Refunded" — that
     // told customers money was coming back when the provider had refused it.
     final title = _refundProcessed
@@ -133,7 +134,7 @@ class PaymentReceipt extends StatelessWidget {
               Text(
                 title,
                 style: CluvoTheme.body(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: CluvoTheme.muted,
                   height: 1.3,
@@ -144,9 +145,8 @@ class PaymentReceipt extends StatelessWidget {
                 formatRupees(headlineAmount),
                 style: CluvoTheme.heading(
                   context: context,
-                  fontSize: 34,
+                  fontSize: 32,
                   height: 1.1,
-                  letterSpacing: -0.8,
                 ),
               ),
               if (refundStatus != null) ...[
@@ -156,7 +156,7 @@ class PaymentReceipt extends StatelessWidget {
                       ? 'Refunded to you'
                       : (_refunding ? 'Refund in progress' : 'Refund failed'),
                   style: CluvoTheme.body(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.35,
                   ),
@@ -187,7 +187,7 @@ class PaymentReceipt extends StatelessWidget {
               children: [
                 Text(
                   'Activity',
-                  style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
+                  style: CluvoTheme.heading(context: context, fontSize: 18),
                 ),
                 const SizedBox(height: 14),
                 _activity(context),
@@ -210,7 +210,7 @@ class PaymentReceipt extends StatelessWidget {
     return Row(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           child: SizedBox(
             width: 48,
             height: 48,
@@ -235,7 +235,7 @@ class PaymentReceipt extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: CluvoTheme.body(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: CluvoTheme.ink,
                   height: 1.3,
@@ -246,7 +246,7 @@ class PaymentReceipt extends StatelessWidget {
                 Text(
                   eventDateText!,
                   style: CluvoTheme.body(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.35,
                   ),
@@ -264,9 +264,9 @@ class PaymentReceipt extends StatelessWidget {
       color: CluvoTheme.lilac,
       alignment: Alignment.center,
       child: const Icon(
-        Icons.local_activity_rounded,
+        AppIcons.ticket,
         color: CluvoTheme.plum,
-        size: 22,
+        size: 24,
       ),
     );
   }
@@ -349,7 +349,7 @@ class PaymentReceipt extends StatelessWidget {
             label,
             style: CluvoTheme.body(
               fontSize: bold ? 16 : 13.5,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
               color: muted ? CluvoTheme.muted : CluvoTheme.ink,
               height: 1.3,
             ),
@@ -359,7 +359,7 @@ class PaymentReceipt extends StatelessWidget {
           value,
           style: CluvoTheme.body(
             fontSize: bold ? 16 : 13.5,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
             color: muted ? CluvoTheme.muted : CluvoTheme.ink,
             height: 1.3,
           ),
@@ -416,7 +416,7 @@ class PaymentReceipt extends StatelessWidget {
           child: Text(
             label,
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               color: CluvoTheme.muted,
               height: 1.35,
             ),
@@ -427,7 +427,7 @@ class PaymentReceipt extends StatelessWidget {
             value,
             textAlign: TextAlign.right,
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: CluvoTheme.ink,
               height: 1.35,
@@ -453,7 +453,7 @@ class PaymentReceipt extends StatelessWidget {
           child: Text(
             label,
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               color: CluvoTheme.muted,
               height: 1.35,
             ),
@@ -466,12 +466,12 @@ class PaymentReceipt extends StatelessWidget {
             children: [
               Icon(
                 _refundProcessed
-                    ? Icons.replay
+                    ? AppIcons.refund
                     : _isSuccess
-                    ? Icons.check_circle
+                    ? AppIcons.checkCircle
                     : status == 'failed'
-                    ? Icons.cancel
-                    : Icons.schedule,
+                    ? AppIcons.cancel
+                    : AppIcons.time,
                 size: 14,
                 color: color,
               ),
@@ -479,7 +479,7 @@ class PaymentReceipt extends StatelessWidget {
               Text(
                 value,
                 style: CluvoTheme.body(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: color,
                   height: 1.35,
@@ -554,7 +554,7 @@ class PaymentReceipt extends StatelessWidget {
                   Text(
                     body,
                     style: CluvoTheme.body(
-                      fontSize: 13.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: CluvoTheme.ink,
                       height: 1.4,
@@ -565,7 +565,7 @@ class PaymentReceipt extends StatelessWidget {
                     Text(
                       formatDateTime(safeParseDate(rawDate)),
                       style: CluvoTheme.body(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: CluvoTheme.muted,
                         height: 1.3,
                       ),

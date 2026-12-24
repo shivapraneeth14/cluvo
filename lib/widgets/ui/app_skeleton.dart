@@ -52,7 +52,7 @@ class _AppSkeletonState extends State<AppSkeleton>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: const Color(0xFFE3DDD4).withValues(alpha: opacity),
+        color: CluvoTheme.line.withValues(alpha: opacity),
         borderRadius: BorderRadius.circular(widget.radius),
       ),
     );

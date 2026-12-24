@@ -14,6 +14,7 @@ import '../communities/community_join_button.dart';
 import '../ui/app_chip.dart';
 import '../ui/heart_button.dart';
 import 'mood_cards.dart';
+import '../ui/app_icons.dart';
 
 // ---------------------------------------------------------------------------
 // Home (redesign) building blocks.
@@ -48,7 +49,7 @@ class HomeHeader extends ConsumerWidget {
             clipBehavior: Clip.none,
             children: [
               Icon(
-                Icons.notifications_outlined,
+                AppIcons.notifications,
                 size: 20,
                 color: CluvoTheme.ink,
                 semanticLabel: unread > 0
@@ -148,8 +149,8 @@ class _Avatar extends StatelessWidget {
     return Text(
       _initials,
       style: CluvoTheme.body(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
         color: CluvoTheme.plum,
         height: 1,
       ),
@@ -186,7 +187,7 @@ class HomeMoodGrid extends StatelessWidget {
     CluvoTheme.lilac,
     CluvoTheme.mint,
     CluvoTheme.accentTint,
-    Color(0xFFE9EDF7),
+    CluvoTheme.lilac,
   ];
 
   static const double _cardWidth = 172;
@@ -292,13 +293,13 @@ class _MoodTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(mood.icon, size: 22, color: CluvoTheme.ink),
+          Icon(mood.icon, size: 24, color: CluvoTheme.ink),
           const Spacer(),
           Text(
             mood.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: CluvoTheme.heading(fontSize: 15, letterSpacing: -0.3),
+            style: CluvoTheme.heading(fontSize: 16),
           ),
           const SizedBox(height: 2),
           Text(
@@ -306,7 +307,7 @@ class _MoodTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: CluvoTheme.body(
-              fontSize: 11.5,
+              fontSize: 12,
               color: CluvoTheme.muted,
               height: 1.3,
             ),
@@ -363,9 +364,8 @@ class _MoodTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.heading(
-                    fontSize: 15,
+                    fontSize: 16,
                     color: CluvoTheme.white,
-                    letterSpacing: -0.3,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -374,7 +374,7 @@ class _MoodTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: CluvoTheme.white.withValues(alpha: 0.9),
                     height: 1.3,
                   ),
@@ -427,7 +427,7 @@ class HomeEventCard extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           child: hasImage
                               ? CachedNetworkImage(
                                   imageUrl: event.imageUrl!,
@@ -463,10 +463,9 @@ class HomeEventCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: CluvoTheme.accent,
-                          letterSpacing: 0.5,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.accentDeep,
                           height: 1.3,
                         ),
                       ),
@@ -476,7 +475,7 @@ class HomeEventCard extends StatelessWidget {
                       SizedBox(
                         height: CluvoTheme.lineBoxHeight(
                           context,
-                          15,
+                          16,
                           1.28,
                           lines: 2,
                         ),
@@ -485,7 +484,7 @@ class HomeEventCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: CluvoTheme.ink,
                             height: 1.28,
@@ -513,8 +512,8 @@ class HomeEventCard extends StatelessWidget {
                             : 'Free',
                         maxLines: 1,
                         style: CluvoTheme.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
                         ),
@@ -603,7 +602,7 @@ class HomeCommunityCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: CluvoTheme.body(
-                                  fontSize: 15.5,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: CluvoTheme.ink,
                                   height: 1.3,
@@ -658,7 +657,7 @@ class HomeCommunityCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: CluvoTheme.body(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: CluvoTheme.muted,
                               height: 1.3,
                             ),

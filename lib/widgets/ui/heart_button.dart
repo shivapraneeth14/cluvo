@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../supabase_client.dart';
 import '../../theme.dart';
+import 'app_icons.dart';
 
 /// White circular heart that writes to the existing wishlist provider.
 ///
@@ -47,10 +48,12 @@ class AppHeartButton extends ConsumerWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(
-              saved ? Icons.favorite : Icons.favorite_border,
-              size: size * 0.5,
-              color: saved ? CluvoTheme.accent : CluvoTheme.ink,
+            child: Center(
+              child: SaveHeart(
+                saved: saved,
+                size: size * 0.5,
+                color: saved ? CluvoTheme.accent : CluvoTheme.ink,
+              ),
             ),
           ),
         ),

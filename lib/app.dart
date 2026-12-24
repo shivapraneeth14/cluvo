@@ -32,6 +32,7 @@ import 'screens/payment_detail_screen.dart';
 import 'screens/ticket_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'providers/location_provider.dart';
+import 'widgets/ui/app_icons.dart';
 
 class CluvoApp extends ConsumerStatefulWidget {
   const CluvoApp({super.key});
@@ -60,7 +61,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.link_off,
+                    AppIcons.linkBroken,
                     size: 48,
                     color: context.cluvoTextSecondary,
                   ),
@@ -381,7 +382,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.error_outline,
+                      AppIcons.alert,
                       size: 48,
                       color: context.cluvoTextSecondary,
                     ),
@@ -401,16 +402,10 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
           ),
         );
 
-        // Resolve the app-wide text scale:
-        // * A non-default OS font setting (Large text, smaller text) is the
-        //   user's choice and is respected, only capped at maxTextScale.
-        // * At normal OS size, narrow screens shrink every text slightly so
-        //   it does not dominate the viewport.
+        // The customer's own text size is respected, only capped at
+        // maxTextScale. Narrow screens never shrink it.
         final media = MediaQuery.of(context);
-        final resolvedScaler = CluvoTheme.resolveTextScaler(
-          media.textScaler,
-          media.size.width,
-        );
+        final resolvedScaler = CluvoTheme.resolveTextScaler(media.textScaler);
         return MediaQuery(
           data: media.copyWith(textScaler: resolvedScaler),
           child: child ?? const SizedBox.shrink(),

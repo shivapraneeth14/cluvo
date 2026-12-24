@@ -9,18 +9,19 @@ import '../utils/cancellation_terms.dart';
 import '../widgets/events/rescheduled_banner.dart';
 import '../utils.dart';
 import '../widgets/ui/app_empty_state.dart';
+import '../widgets/ui/app_icons.dart';
 
 // Warm dashboard palette used by the chigzo-web ticket surfaces.
-const _ink = Color(0xFF171717);
-const _muted = Color(0xFF77736F);
-const _line = Color(0xFFE9E7E5);
-const _page = Color(0xFFFAF9F8);
-const _soft = Color(0xFFF5F1F2);
-const _pink = Color(0xFFE91E73);
-const _green = Color(0xFF17734B);
-const _greenBg = Color(0xFFEAF7EF);
-const _danger = Color(0xFFC72E56);
-const _dangerBg = Color(0xFFFBE9EF);
+const _ink = CluvoTheme.ink;
+const _muted = CluvoTheme.muted;
+const _line = CluvoTheme.line;
+const _page = CluvoTheme.paper;
+const _soft = CluvoTheme.milkyFill;
+const _accent = CluvoTheme.accentDeep;
+const _green = CluvoTheme.success;
+const _greenBg = CluvoTheme.successTint;
+const _danger = CluvoTheme.error;
+const _dangerBg = CluvoTheme.dangerTint;
 
 enum _BadgeTone { green, danger, neutral }
 
@@ -161,7 +162,7 @@ class _TicketScreenState extends State<TicketScreen> {
     if (_error != null) {
       return Center(
         child: AppEmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Could not load your ticket',
           body: _error!,
           actionLabel: 'Retry',
@@ -178,7 +179,7 @@ class _TicketScreenState extends State<TicketScreen> {
     if (_registration == null) {
       return const Center(
         child: AppEmptyState(
-          icon: Icons.confirmation_number_outlined,
+          icon: AppIcons.ticket,
           title: 'Ticket not found',
           body: 'This booking may have been removed.',
         ),
@@ -342,7 +343,7 @@ class _TicketScreenState extends State<TicketScreen> {
   Widget _intro() {
     final titleSize = CluvoTheme.responsiveHeadingSize(
       context,
-      MediaQuery.sizeOf(context).width >= 1024 ? 46 : 36,
+      MediaQuery.sizeOf(context).width >= 1024 ? 44 : 32,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,18 +352,13 @@ class _TicketScreenState extends State<TicketScreen> {
           TextSpan(
             children: [
               const TextSpan(text: 'Your ticket'),
-              TextSpan(
-                text: '.',
-                style: TextStyle(color: _pink, fontSize: titleSize),
-              ),
             ],
           ),
           style: TextStyle(
             fontFamily: CluvoTheme.bodyFamily,
             fontSize: titleSize,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             height: 1.12,
-            letterSpacing: -2.0,
             color: _ink,
           ),
         ),
@@ -407,7 +403,7 @@ class _TicketScreenState extends State<TicketScreen> {
         children: [
           const _Eyebrow('Event', bottomGap: 14),
           ClipRRect(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
             child: AspectRatio(
               aspectRatio: 16 / 9,
               child: Container(
@@ -431,9 +427,8 @@ class _TicketScreenState extends State<TicketScreen> {
             title,
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.15,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
               height: 1.3,
               color: _ink,
             ),
@@ -461,10 +456,10 @@ class _TicketScreenState extends State<TicketScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _metaRow(Icons.calendar_today_outlined, '$day · $time'),
+                _metaRow(AppIcons.events, '$day · $time'),
                 const SizedBox(height: 8),
                 _metaRow(
-                  Icons.location_on_outlined,
+                  AppIcons.place,
                   (location != null && location.isNotEmpty)
                       ? location
                       : 'Venue TBA',
@@ -511,24 +506,24 @@ class _TicketScreenState extends State<TicketScreen> {
   Widget _secondaryButton(String label, VoidCallback onTap) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFD9D5D2)),
-            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: CluvoTheme.line),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             label,
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: _ink,
             ),
           ),
@@ -582,7 +577,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   border: Border.all(color: _line),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: QrImageView(
                   data: qrCode!,
@@ -651,33 +646,28 @@ class _TicketScreenState extends State<TicketScreen> {
       'attended' => (
         _greenBg,
         _green,
-        Icons.check_circle_outline_rounded,
+        AppIcons.checkCircle,
         'Checked in — thanks for coming!',
       ),
       'cancelled' => (
         _dangerBg,
         _danger,
-        Icons.cancel_outlined,
+        AppIcons.cancel,
         'This ticket was cancelled.',
       ),
       'confirmed' => (
         _soft,
         _muted,
-        Icons.access_time_rounded,
+        AppIcons.time,
         "Your QR code isn't ready yet.",
       ),
-      _ => (
-        _soft,
-        _muted,
-        Icons.access_time_rounded,
-        'Payment is still being confirmed.',
-      ),
+      _ => (_soft, _muted, AppIcons.time, 'Payment is still being confirmed.'),
     };
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -688,7 +678,7 @@ class _TicketScreenState extends State<TicketScreen> {
               text,
               style: const TextStyle(
                 fontFamily: CluvoTheme.bodyFamily,
-                fontSize: 12.5,
+                fontSize: 14,
                 height: 1.5,
                 color: _ink,
               ),
@@ -718,7 +708,7 @@ class _TicketScreenState extends State<TicketScreen> {
             label,
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
-              fontSize: 13,
+              fontSize: 14,
               height: 1.5,
               color: _muted,
             ),
@@ -730,7 +720,7 @@ class _TicketScreenState extends State<TicketScreen> {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontFamily: CluvoTheme.bodyFamily,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 height: 1.5,
                 letterSpacing: tabular ? 0.04 * 13 : null,
@@ -756,28 +746,28 @@ class _BackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             border: Border.all(color: _line),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.arrow_back_rounded, size: 14, color: _ink),
+              Icon(AppIcons.back, size: 14, color: _ink),
               SizedBox(width: 8),
               Text(
                 'Back to tickets',
                 style: TextStyle(
                   fontFamily: CluvoTheme.bodyFamily,
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: _ink,
                 ),
               ),
@@ -800,12 +790,11 @@ class _Eyebrow extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: bottomGap),
       child: Text(
-        text.toUpperCase(),
+        text,
         style: const TextStyle(
           fontFamily: CluvoTheme.bodyFamily,
           fontSize: 12,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.3,
+          fontWeight: FontWeight.w600,
           height: 1.3,
           color: _ink,
         ),
@@ -819,11 +808,7 @@ class _PinkTicketIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Icon(
-      Icons.confirmation_number_outlined,
-      size: 28,
-      color: _pink,
-    );
+    return const Icon(AppIcons.ticket, size: 28, color: _accent);
   }
 }
 
@@ -843,15 +828,14 @@ class _TicketBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        badge.label.toUpperCase(),
+        badge.label,
         style: TextStyle(
           fontFamily: CluvoTheme.bodyFamily,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.45,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
           height: 1.3,
           color: fg,
         ),

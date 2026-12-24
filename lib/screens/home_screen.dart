@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/home/home_discovery.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -145,9 +146,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       'Good plans start here.',
                       style: CluvoTheme.heading(
                         context: context,
-                        fontSize: isDesktop ? 40 : 30,
+                        fontSize: isDesktop ? 56 : 36,
                         height: 1.1,
-                        letterSpacing: isDesktop ? -1.2 : -0.9,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -193,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: Text(
                           'No upcoming events yet. Check back soon.',
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                           ),
                         ),
@@ -230,7 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: Text(
                           'No communities to show yet.',
                           style: CluvoTheme.body(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                           ),
                         ),
@@ -269,7 +269,7 @@ class _LocationLine extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text.rich(
@@ -278,7 +278,7 @@ class _LocationLine extends StatelessWidget {
                 TextSpan(
                   text: city,
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
@@ -287,7 +287,7 @@ class _LocationLine extends StatelessWidget {
                 TextSpan(
                   text: ' · Change',
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.3,
                   ),
@@ -320,8 +320,8 @@ class _SearchPill extends StatelessWidget {
           child: Row(
             children: [
               const Icon(
-                Icons.search_rounded,
-                size: 21,
+                AppIcons.search,
+                size: 20,
                 color: CluvoTheme.muted,
               ),
               const SizedBox(width: 12),
@@ -331,14 +331,14 @@ class _SearchPill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 14.5,
+                    fontSize: 16,
                     color: CluvoTheme.muted,
                     height: 1.3,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.tune_rounded, size: 20, color: CluvoTheme.ink),
+              const Icon(AppIcons.filters, size: 20, color: CluvoTheme.ink),
             ],
           ),
         ),

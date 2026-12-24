@@ -57,7 +57,7 @@ class AppChip extends StatelessWidget {
               Text(
                 label,
                 style: CluvoTheme.body(
-                  fontSize: 12.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: fg,
                   height: 1.2,
@@ -68,7 +68,7 @@ class AppChip extends StatelessWidget {
                 Text(
                   '$count',
                   style: CluvoTheme.body(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: selected ? CluvoTheme.white : CluvoTheme.muted,
                     height: 1.2,
@@ -106,7 +106,7 @@ class AppSegmented extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFEAE2),
+        color: CluvoTheme.milkyFill,
         borderRadius: radius,
       ),
       // Inner height must be explicit: the active pill uses alignment to fill
@@ -137,7 +137,7 @@ class AppSegmented extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: CluvoTheme.body(
-                      fontSize: 12.5,
+                      fontSize: 14,
                       fontWeight: i == selectedIndex
                           ? FontWeight.w600
                           : FontWeight.w500,
@@ -175,7 +175,7 @@ class AppTag extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1EDE6),
+          color: CluvoTheme.milkyFill,
           borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
         ),
         child: Text(
@@ -184,7 +184,7 @@ class AppTag extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           softWrap: false,
           style: CluvoTheme.body(
-            fontSize: 10.5,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: CluvoTheme.ink,
             height: 1.3,

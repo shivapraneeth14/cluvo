@@ -17,6 +17,7 @@ import '../widgets/search/search_segmented_tabs.dart';
 import '../widgets/ui/app_chip.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
 
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
@@ -130,11 +131,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                     segments: const [
                       SearchSegment(
                         label: 'Events',
-                        icon: Icons.event_outlined,
+                        icon: AppIcons.events,
                       ),
                       SearchSegment(
                         label: 'Communities',
-                        icon: Icons.groups_outlined,
+                        icon: AppIcons.people,
                       ),
                     ],
                   ),
@@ -180,7 +181,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                 width: 40,
                 height: 40,
                 child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
+                  AppIcons.back,
                   size: 16,
                   color: CluvoTheme.ink,
                 ),
@@ -202,7 +203,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                           padding: const EdgeInsets.only(right: 4),
                           child: IconButton(
                             onPressed: _clear,
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(AppIcons.close, size: 18),
                             color: CluvoTheme.muted,
                             splashRadius: 20,
                             constraints: const BoxConstraints(
@@ -252,7 +253,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
         const AppEmptyState(
-          icon: Icons.travel_explore_rounded,
+          icon: AppIcons.explore,
           title: 'Search the city',
           body: 'Find events, communities and the people who run them.',
         ),
@@ -262,7 +263,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
             padding: const EdgeInsets.only(left: 4, bottom: 12),
             child: Text(
               'Popular right now',
-              style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
+              style: CluvoTheme.heading(context: context, fontSize: 18),
             ),
           ),
           Wrap(
@@ -378,10 +379,9 @@ class _EventRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: CluvoTheme.accent,
-                    letterSpacing: 0.4,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: CluvoTheme.accentDeep,
                     height: 1.3,
                   ),
                 ),
@@ -391,7 +391,7 @@ class _EventRow extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 14.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
@@ -421,7 +421,7 @@ class _EventRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: CluvoTheme.muted,
                           height: 1.3,
                         ),
@@ -431,8 +431,8 @@ class _EventRow extends StatelessWidget {
                     Text(
                       event.price > 0 ? formatRupees(event.price) : 'Free',
                       style: CluvoTheme.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.3,
                       ),
@@ -470,7 +470,7 @@ class _CommunityRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
@@ -488,7 +488,7 @@ class _CommunityRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: CluvoTheme.muted,
                     height: 1.3,
                   ),
@@ -497,15 +497,15 @@ class _CommunityRow extends StatelessWidget {
                 Row(
                   children: [
                     const Icon(
-                      Icons.people_outline_rounded,
-                      size: 13,
+                      AppIcons.people,
+                      size: 14,
                       color: CluvoTheme.muted,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '${formatMemberCount(community.memberCount)} members',
                       style: CluvoTheme.body(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: CluvoTheme.muted,
                         height: 1.3,
                       ),
@@ -554,7 +554,7 @@ class _Thumb extends StatelessWidget {
           label.isNotEmpty ? label[0].toUpperCase() : '?',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: 22,
+            fontSize: 24,
             color: CluvoTheme.plum,
           ),
         ),
@@ -570,7 +570,7 @@ class _NoResults extends StatelessWidget {
   Widget build(BuildContext context) {
     return const SingleChildScrollView(
       child: AppEmptyState(
-        icon: Icons.search_off_rounded,
+        icon: AppIcons.searchNone,
         title: 'No matches yet',
         body: 'Try a different word, or browse by mood on Home.',
       ),
@@ -588,7 +588,7 @@ class _ResultsError extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: AppEmptyState(
-        icon: Icons.cloud_off_rounded,
+        icon: AppIcons.offline,
         title: 'Could not load results',
         body: message?.isNotEmpty == true ? message : 'Check your connection.',
         actionLabel: 'Retry',

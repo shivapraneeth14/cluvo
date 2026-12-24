@@ -14,6 +14,7 @@ import '../widgets/communities/community_list_card.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
 
 class CommunitiesScreen extends ConsumerStatefulWidget {
   const CommunitiesScreen({super.key});
@@ -97,9 +98,8 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                 'Communities',
                 style: CluvoTheme.heading(
                   context: context,
-                  fontSize: isDesktop ? 36 : 30,
+                  fontSize: isDesktop ? 44 : 32,
                   height: 1.1,
-                  letterSpacing: -0.9,
                 ),
               ),
               const SizedBox(height: 14),
@@ -107,7 +107,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
               const SizedBox(height: 24),
               AppSectionHeader(
                 title: 'Find your circle',
-                fontSize: isDesktop ? 22 : 20,
+                fontSize: isDesktop ? 28 : 24,
               ),
               if (categories.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -148,7 +148,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     if (state.error != null && state.items.isEmpty) {
       return [
         AppEmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Could not load communities',
           body: 'Check your connection and try again.',
           actionLabel: 'Retry',
@@ -160,7 +160,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     if (state.items.isEmpty) {
       return [
         AppEmptyState(
-          icon: Icons.groups_2_outlined,
+          icon: AppIcons.people,
           title: _selectedCategory == null
               ? 'No communities yet'
               : 'No $_selectedCategory communities yet',
@@ -213,8 +213,8 @@ class _SearchPill extends StatelessWidget {
           child: Row(
             children: [
               const Icon(
-                Icons.search_rounded,
-                size: 21,
+                AppIcons.search,
+                size: 20,
                 color: CluvoTheme.muted,
               ),
               const SizedBox(width: 12),

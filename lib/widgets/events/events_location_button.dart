@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../providers/location_provider.dart';
 import '../../theme.dart';
+import '../ui/app_icons.dart';
 
 /// Compact city chip. The city only *prioritises* the feed (matching items
 /// first) — it never hides anything. Tapping opens the full picker at
@@ -29,11 +30,7 @@ class EventsLocationButton extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.location_on_rounded,
-                size: 15,
-                color: CluvoTheme.accent,
-              ),
+              const Icon(AppIcons.place, size: 16, color: CluvoTheme.accent),
               const SizedBox(width: 5),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 130),
@@ -42,7 +39,7 @@ class EventsLocationButton extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 12.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.2,
@@ -51,8 +48,8 @@ class EventsLocationButton extends ConsumerWidget {
               ),
               const SizedBox(width: 2),
               const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 17,
+                AppIcons.chevronDown,
+                size: 16,
                 color: CluvoTheme.muted,
               ),
             ],

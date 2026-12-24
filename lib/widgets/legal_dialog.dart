@@ -28,13 +28,13 @@ Future<void> showLegalDialog(
                   section.title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    fontSize: 15,
+                    fontSize: 16,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   section.body,
-                  style: const TextStyle(fontSize: 13.5, height: 1.45),
+                  style: const TextStyle(fontSize: 14, height: 1.45),
                 ),
               ],
             );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'ui/page_header.dart';
+import 'ui/app_icons.dart';
 
 /// Common layout for full-bleed list pages (My Communities / Registrations /
 /// Payments / Wishlist): a cream page with a circular back control, a centred
@@ -51,7 +52,7 @@ class ListPageScaffold extends StatelessWidget {
               children: [
                 PageHeader(
                   title: title,
-                  backIcon: Icons.arrow_back,
+                  backIcon: AppIcons.back,
                   onBack: () => Navigator.of(context).maybePop(),
                 ),
                 Expanded(
@@ -118,7 +119,7 @@ class ActivityCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
@@ -131,7 +132,7 @@ class ActivityCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 12.5,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.4,
                           ),
@@ -144,7 +145,7 @@ class ActivityCard extends StatelessWidget {
                 if (onTap != null) ...[
                   const SizedBox(width: 4),
                   const Icon(
-                    Icons.chevron_right_rounded,
+                    AppIcons.chevronRight,
                     size: 20,
                     color: CluvoTheme.muted,
                   ),
@@ -180,7 +181,7 @@ class EmptyState extends StatelessWidget {
                 color: CluvoTheme.lilac,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 30, color: CluvoTheme.accent),
+              child: Icon(icon, size: 32, color: CluvoTheme.accent),
             ),
             const SizedBox(height: 16),
             Text(
@@ -188,7 +189,7 @@ class EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: CluvoTheme.body(
                 color: CluvoTheme.muted,
-                fontSize: 13.5,
+                fontSize: 14,
                 height: 1.5,
               ),
             ),

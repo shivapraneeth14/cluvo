@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Where a notification leads, or null when there is nothing to open.
 String? notificationRoute(Map<String, dynamic>? payload) {
@@ -74,7 +75,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
                           AppEmptyState(
-                            icon: Icons.cloud_off_rounded,
+                            icon: AppIcons.offline,
                             title: 'Could not load notifications',
                             body: e.toString(),
                             actionLabel: 'Retry',
@@ -113,7 +114,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
               Text(
                 summary,
                 style: CluvoTheme.body(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: CluvoTheme.muted,
                   height: 1.35,
@@ -153,8 +154,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
               children: [
                 AppEmptyState(
                   icon: unreadOnly
-                      ? Icons.mark_email_read_outlined
-                      : Icons.notifications_none_rounded,
+                      ? AppIcons.mailRead
+                      : AppIcons.notifications,
                   iconColor: CluvoTheme.accent,
                   title: unreadOnly
                       ? 'You’re all caught up'
@@ -187,7 +188,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFEAE2),
+        color: CluvoTheme.milkyFill,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
       // Explicit inner height so the active white pill fills the segment.
@@ -231,7 +232,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
                                 child: Text(
                                   labels[i],
                                   style: CluvoTheme.body(
-                                    fontSize: 13.5,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: (value - i).abs() < 0.5
                                         ? CluvoTheme.ink
@@ -257,22 +258,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   (IconData, Color) _iconForType(String type) {
     switch (type) {
       case 'new_event':
-        return (Icons.confirmation_number_rounded, CluvoTheme.accent);
+        return (AppIcons.ticket, CluvoTheme.accent);
       case 'new_media':
-        return (Icons.photo_library_rounded, CluvoTheme.accent);
+        return (AppIcons.photos, CluvoTheme.accent);
       case 'registration_confirmed':
-        return (Icons.confirmation_number_rounded, CluvoTheme.accent);
+        return (AppIcons.ticket, CluvoTheme.accent);
       case 'event_cancelled':
-        return (Icons.close_rounded, CluvoTheme.muted);
+        return (AppIcons.close, CluvoTheme.muted);
       case 'event_updated':
-        return (Icons.access_time_filled_rounded, CluvoTheme.muted);
+        return (AppIcons.time, CluvoTheme.muted);
       case 'refund_initiated':
       case 'refund_completed':
-        return (Icons.credit_card_rounded, CluvoTheme.accent);
+        return (AppIcons.card, CluvoTheme.accent);
       case 'removed_from_community':
-        return (Icons.person_remove_rounded, CluvoTheme.muted);
+        return (AppIcons.personRemove, CluvoTheme.muted);
       default:
-        return (Icons.groups_rounded, CluvoTheme.muted);
+        return (AppIcons.people, CluvoTheme.muted);
     }
   }
 
@@ -384,8 +385,8 @@ class _NotificationCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: unread
                         ? CluvoTheme.accent.withValues(alpha: 0.16)
-                        : const Color(0xFFF1EDE6),
-                    borderRadius: BorderRadius.circular(14),
+                        : CluvoTheme.milkyFill,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(iconData, size: 20, color: iconColor),
                 ),
@@ -403,9 +404,9 @@ class _NotificationCard extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: CluvoTheme.body(
-                                fontSize: 14.5,
+                                fontSize: 16,
                                 fontWeight: unread
-                                    ? FontWeight.w700
+                                    ? FontWeight.w600
                                     : FontWeight.w600,
                                 color: CluvoTheme.ink,
                                 height: 1.3,
@@ -416,7 +417,7 @@ class _NotificationCard extends StatelessWidget {
                           Text(
                             timeLabel,
                             style: CluvoTheme.body(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: CluvoTheme.muted,
                               height: 1.3,
                             ),
@@ -430,7 +431,7 @@ class _NotificationCard extends StatelessWidget {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 12.5,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.45,
                           ),

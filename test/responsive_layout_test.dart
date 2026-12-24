@@ -479,80 +479,17 @@ void main() {
   });
 
   group('responsive typography', () {
-    test('width factor applies only at normal OS font scale', () {
-      expect(CluvoTheme.widthTextFactor(320), 0.94);
-      expect(CluvoTheme.widthTextFactor(350), 0.97);
-      expect(CluvoTheme.widthTextFactor(411), 1.0);
-      expect(CluvoTheme.widthTextFactor(800), 1.0);
+    test('text follows the customer setting and is never shrunk by width', () {
+      double resolved(double os) =>
+          CluvoTheme.resolveTextScaler(TextScaler.linear(os)).scale(1);
 
-      const normal = TextScaler.linear(1.0);
-      // Normal OS size: narrow widths shrink everything.
-      expect(
-        CluvoTheme.resolveTextScaler(normal, 320).scale(1),
-        closeTo(0.94, 0.0001),
-      );
-      expect(
-        CluvoTheme.resolveTextScaler(normal, 350).scale(1),
-        closeTo(0.97, 0.0001),
-      );
-      expect(CluvoTheme.resolveTextScaler(normal, 411).scale(1), 1.0);
-
-      // User picked Large text: respected on narrow screens, never shrunk.
-      expect(
-        CluvoTheme.resolveTextScaler(const TextScaler.linear(1.2), 320).scale(1),
-        closeTo(1.2, 0.0001),
-      );
-      // Largest setting still capped at maxTextScale.
-      expect(
-        CluvoTheme.resolveTextScaler(const TextScaler.linear(1.6), 320).scale(1),
-        closeTo(CluvoTheme.maxTextScale, 0.0001),
-      );
-      // User picked smaller text: respected as-is, not combined with width.
-      expect(
-        CluvoTheme.resolveTextScaler(
-          const TextScaler.linear(0.85),
-          320,
-        ).scale(1),
-        closeTo(0.85, 0.0001),
-      );
+      expect(resolved(1), 1);
+      expect(resolved(1.2), closeTo(1.2, 0.0001));
+      expect(resolved(0.85), closeTo(0.85, 0.0001));
+      expect(resolved(1.6), closeTo(CluvoTheme.maxTextScale, 0.0001));
     });
 
-    testWidgets('global scaler shrinks text at normal OS size only', (
-      tester,
-    ) async {
-      Future<Size> renderedSize(TextScaler os, double width) async {
-        final resolved = CluvoTheme.resolveTextScaler(os, width);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(
-                size: Size(width, 900),
-                textScaler: resolved,
-              ),
-              child: Center(
-                child: Text(
-                  'Sample body copy',
-                  style: CluvoTheme.body(fontSize: 14),
-                ),
-              ),
-            ),
-          ),
-        );
-        return tester.getSize(find.text('Sample body copy'));
-      }
-
-      const normal = TextScaler.linear(1.0);
-      final normal320 = await renderedSize(normal, 320);
-      final normal411 = await renderedSize(normal, 411);
-      expect(normal320.height, lessThan(normal411.height));
-
-      const large = TextScaler.linear(1.2);
-      final large320 = await renderedSize(large, 320);
-      final large411 = await renderedSize(large, 411);
-      expect(large320.height, large411.height);
-    });
-
-    testWidgets('AppSectionHeader keeps base size; global scaler shrinks it', (
+    testWidgets('AppSectionHeader keeps its size on narrow screens', (
       tester,
     ) async {
       Future<double> titleSizeAt(double width) async {
@@ -574,8 +511,8 @@ void main() {
         return text.style!.fontSize!;
       }
 
-      expect(await titleSizeAt(320), 17);
-      expect(await titleSizeAt(411), 17);
+      expect(await titleSizeAt(320), 24);
+      expect(await titleSizeAt(411), 24);
     });
   });
 
@@ -887,7 +824,6 @@ void main() {
                 final media = MediaQuery.of(context);
                 final resolved = CluvoTheme.resolveTextScaler(
                   TextScaler.linear(osScale),
-                  media.size.width,
                 );
                 return MediaQuery(
                   data: media.copyWith(textScaler: resolved),

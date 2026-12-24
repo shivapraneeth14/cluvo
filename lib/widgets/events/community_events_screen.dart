@@ -14,6 +14,7 @@ import '../../models/models.dart';
 import '../../theme.dart';
 import '../ui/page_header.dart';
 import 'event_grid_card.dart';
+import '../ui/app_icons.dart';
 
 /// Number of event cards shown in the Community Detail preview before the
 /// "See all" button appears.
@@ -139,7 +140,7 @@ Future<void> showCommunityEventFilterMenu({
     position: position,
     elevation: 8,
     color: context.cluvoSurface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     items: [
       PopupMenuItem<String>(
         value: 'all',
@@ -180,14 +181,14 @@ Widget _filterMenuItem(String label, String option, bool selected) {
     children: [
       Icon(
         selected
-            ? Icons.check
+            ? AppIcons.check
             : option == 'date'
-            ? Icons.calendar_today_outlined
+            ? AppIcons.events
             : option == 'free'
-            ? Icons.volunteer_activism_outlined
+            ? AppIcons.free
             : option == 'all'
-            ? Icons.filter_list
-            : Icons.currency_rupee,
+            ? AppIcons.filters
+            : AppIcons.rupee,
         size: 16,
         color: selected ? CluvoTheme.primary : CluvoTheme.textSecondaryColor,
       ),
@@ -244,12 +245,12 @@ class CommunityEventFilterChips extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
           decoration: BoxDecoration(
             color: isSelected ? CluvoTheme.primary : context.cluvoChipFill,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: isSelected ? Colors.white : context.cluvoTextPrimary,
             ),
@@ -279,7 +280,7 @@ class CommunityEventFilterButton extends StatelessWidget {
       key: anchorKey,
       child: IconButton(
         onPressed: onTap,
-        icon: const Icon(Icons.filter_list),
+        icon: const Icon(AppIcons.filters),
         style: IconButton.styleFrom(
           backgroundColor: active
               ? CluvoTheme.primary.withValues(alpha: 0.12)
@@ -378,7 +379,7 @@ class _CommunityEventsScreenState extends State<CommunityEventsScreen> {
             PageHeader(
               title: name.isNotEmpty ? name : 'Events',
               onBack: () => Navigator.of(context).maybePop(),
-              backIcon: Icons.arrow_back,
+              backIcon: AppIcons.back,
             ),
             Expanded(
               child: LayoutBuilder(
@@ -443,8 +444,8 @@ class _CommunityEventsScreenState extends State<CommunityEventsScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.event_busy_outlined,
-                                    size: 36,
+                                    AppIcons.eventBusy,
+                                    size: 32,
                                     color: context.cluvoTextSecondary,
                                   ),
                                   const SizedBox(height: 10),
@@ -457,7 +458,7 @@ class _CommunityEventsScreenState extends State<CommunityEventsScreen> {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: context.cluvoTextSecondary,
-                                      fontSize: 13.5,
+                                      fontSize: 14,
                                     ),
                                   ),
                                 ],

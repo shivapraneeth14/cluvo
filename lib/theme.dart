@@ -85,23 +85,30 @@ class CluvoTheme {
   static const Color white = Color(0xFFFFFFFF);
 
   static const Color accent = Color(0xFFFF5B2E);
+  /// Orange for words, and behind white words: readable where [accent] is not.
+  static const Color accentDeep = Color(0xFFB8330F);
   static const Color accentTint = Color(0xFFFFE7DE);
   static const Color lilac = Color(0xFFECE6FA);
   static const Color mint = Color(0xFFE3F1E9);
   static const Color plum = Color(0xFF3E2470);
 
-  static const Color success = Color(0xFF1E8A5A);
+  static const Color success = Color(0xFF17734B);
   static const Color successTint = Color(0xFFE7F5EE);
-  static const Color error = Color(0xFFD92D20);
+  static const Color error = Color(0xFFB42318);
   static const Color dangerTint = Color(0xFFFDE8E8);
-  static const Color warning = Color(0xFFA35F00);
+  static const Color warning = Color(0xFF8A5000);
   static const Color warningTint = Color(0xFFFDF0D5);
 
   /// Secondary / muted type.
-  static const Color muted = Color(0xFF6E6A75);
+  static const Color muted = Color(0xFF5F5B66);
 
   /// Hairline used for dividers and card outlines.
-  static const Color line = Color(0xFFE7E2DB);
+  static const Color line = Color(0xFFE0DAD1);
+
+  /// Outline of fields and unticked boxes.
+  static const Color field = Color(0xFFB9B2A8);
+  static const Color disabledFill = Color(0xFFE8E2D9);
+  static const Color neutralStrong = Color(0xFF3A3740);
 
   // Legacy names kept so the rest of the codebase keeps compiling. Each now
   // points at the redesign's equivalent.
@@ -134,29 +141,17 @@ class CluvoTheme {
   // ---------------------------------------------------------------------------
   // Typography
   // ---------------------------------------------------------------------------
-  static const String bodyFamily = 'Inter';
-  static const String headingFamily = 'Montserrat';
+  static const String bodyFamily = 'Figtree';
+  static const String headingFamily = 'Figtree';
 
-  /// Text factor applied on narrow screens **only when the OS font scale is
-  /// at its normal (1.0) setting**. A user who turned on Large text keeps it.
-  static double widthTextFactor(double width) {
-    if (width <= 320) return 0.94;
-    if (width < 360) return 0.97;
-    return 1.0;
-  }
+  /// The `chigzo.` lettering only.
+  static const String logoFamily = 'Montserrat';
 
-  /// Resolves the final [TextScaler] for the whole app.
-  ///
-  /// * OS scale != 1.0 -> the user's explicit size wins, capped at
-  ///   [maxTextScale] (never shrunk by narrow width).
-  /// * OS scale == 1.0 -> narrow screens shrink all text by [widthTextFactor].
-  static TextScaler resolveTextScaler(TextScaler osScaler, double width) {
-    final os = osScaler.scale(1.0);
-    if ((os - 1.0).abs() > 0.001) {
-      return TextScaler.linear(os.clamp(0.8, maxTextScale));
-    }
-    return TextScaler.linear(widthTextFactor(width));
-  }
+  /// Resolves the final [TextScaler] for the whole app: the customer's own
+  /// text size, capped at [maxTextScale]. Narrow screens reflow; they never
+  /// make the text smaller.
+  static TextScaler resolveTextScaler(TextScaler osScaler) =>
+      TextScaler.linear(osScaler.scale(1.0).clamp(0.8, maxTextScale));
 
   /// Display headings are scaled globally by [resolveTextScaler], so no
   /// separate width factor is applied here (that would double-shrink them).
@@ -164,14 +159,14 @@ class CluvoTheme {
     return base;
   }
 
-  /// Montserrat headings. Sizes are supplied per call site.
+  /// Headings. Tracking tightens with size: -2% from 32, -1% from 24.
   static TextStyle heading({
     BuildContext? context,
     double fontSize = 28,
-    FontWeight fontWeight = FontWeight.w700,
+    FontWeight fontWeight = FontWeight.w600,
     Color color = ink,
     double height = 1.16,
-    double letterSpacing = -0.6,
+    double? letterSpacing,
   }) {
     return TextStyle(
       fontFamily: headingFamily,
@@ -179,11 +174,13 @@ class CluvoTheme {
       fontWeight: fontWeight,
       color: color,
       height: height,
-      letterSpacing: letterSpacing,
+      letterSpacing:
+          letterSpacing ??
+          fontSize * (fontSize >= 32 ? -0.02 : (fontSize >= 24 ? -0.01 : 0)),
     );
   }
 
-  /// Inter body copy — 14 on a 1.55 leading by default.
+  /// Body copy.
   static TextStyle body({
     double fontSize = 14,
     FontWeight fontWeight = FontWeight.w400,
@@ -201,14 +198,13 @@ class CluvoTheme {
     );
   }
 
-  /// 12px uppercase caption with wide tracking.
+  /// Small label above a value or a section.
   static TextStyle caption({Color color = muted}) {
     return TextStyle(
       fontFamily: bodyFamily,
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
       color: color,
-      letterSpacing: 1.1,
       height: 1.3,
     );
   }
@@ -305,7 +301,7 @@ class CluvoTheme {
   static const double sectionSpacing = 24;
   static const double radiusSm = 8;
   static const double radiusMd = 12;
-  static const double radiusLg = 14;
+  static const double radiusLg = 12;
   static const double radiusXl = 18;
   static const double radiusCard = 18;
   static const double radiusSheet = 24;
@@ -345,7 +341,7 @@ class CluvoTheme {
         scrolledUnderElevation: 0,
         centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
-        iconTheme: const IconThemeData(color: ink, size: 22),
+        iconTheme: const IconThemeData(color: ink, size: 24),
         titleTextStyle: body(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -369,15 +365,15 @@ class CluvoTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return body(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? accent : muted,
+            color: selected ? ink : muted,
             height: 1.2,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return IconThemeData(color: selected ? accent : muted, size: 22);
+          return IconThemeData(color: selected ? accent : muted, size: 24);
         }),
       ),
       dividerTheme: const DividerThemeData(
@@ -394,11 +390,11 @@ class CluvoTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          borderSide: const BorderSide(color: line),
+          borderSide: const BorderSide(color: field),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          borderSide: const BorderSide(color: line),
+          borderSide: const BorderSide(color: field),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMd),
@@ -412,8 +408,8 @@ class CluvoTheme {
           borderRadius: BorderRadius.circular(radiusMd),
           borderSide: const BorderSide(color: error, width: 1.5),
         ),
-        labelStyle: body(fontSize: 13, color: muted),
-        hintStyle: body(fontSize: 14, color: muted),
+        labelStyle: body(fontSize: 14, color: muted),
+        hintStyle: body(fontSize: 16, color: muted),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -425,7 +421,7 @@ class CluvoTheme {
             borderRadius: BorderRadius.circular(radiusPill),
           ),
           textStyle: body(
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: white,
           ),
@@ -441,7 +437,7 @@ class CluvoTheme {
             borderRadius: BorderRadius.circular(radiusPill),
           ),
           textStyle: body(
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: white,
           ),
@@ -452,12 +448,12 @@ class CluvoTheme {
           backgroundColor: white,
           foregroundColor: ink,
           minimumSize: const Size(0, buttonHeight),
-          side: const BorderSide(color: ink),
+          side: const BorderSide(color: line),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusPill),
           ),
           textStyle: body(
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             color: ink,
           ),
@@ -465,17 +461,17 @@ class CluvoTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: accent,
+          foregroundColor: accentDeep,
           textStyle: body(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: accent,
+            color: accentDeep,
           ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: ink,
-        contentTextStyle: body(fontSize: 13, color: white),
+        contentTextStyle: body(fontSize: 14, color: white),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusMd),

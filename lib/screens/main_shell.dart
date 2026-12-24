@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/app_card.dart';
+import '../widgets/ui/app_icons.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -122,21 +123,20 @@ class _MainShellState extends ConsumerState<MainShell> {
 // ---------------------------------------------------------------------------
 
 class _NavItem {
-  const _NavItem(this.icon, this.selectedIcon, this.label);
+  const _NavItem(this.icon, this.label);
 
   final IconData icon;
-  final IconData selectedIcon;
   final String label;
 }
 
 // Design order: Home · Events · Communities · Dine · Profile.
 // The branch order in app.dart matches these indices.
 const _navItems = <_NavItem>[
-  _NavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
-  _NavItem(Icons.calendar_today_outlined, Icons.calendar_today, 'Events'),
-  _NavItem(Icons.people_outline, Icons.people, 'Communities'),
-  _NavItem(Icons.restaurant_outlined, Icons.restaurant, 'Dine'),
-  _NavItem(Icons.person_outline, Icons.person, 'Profile'),
+  _NavItem(AppIcons.home, 'Home'),
+  _NavItem(AppIcons.events, 'Events'),
+  _NavItem(AppIcons.people, 'Communities'),
+  _NavItem(AppIcons.dine, 'Dine'),
+  _NavItem(AppIcons.profile, 'Profile'),
 ];
 
 class _BottomNavBar extends StatelessWidget {
@@ -187,7 +187,7 @@ class _BottomNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? CluvoTheme.accent : CluvoTheme.muted;
+    final iconColor = selected ? CluvoTheme.accent : CluvoTheme.muted;
     return InkWell(
       onTap: onTap,
       hoverColor: Colors.black.withValues(alpha: 0.03),
@@ -204,9 +204,9 @@ class _BottomNavItem extends StatelessWidget {
               borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
             ),
             child: Icon(
-              selected ? item.selectedIcon : item.icon,
+              item.icon,
               size: 20,
-              color: color,
+              color: iconColor,
             ),
           ),
           const SizedBox(height: 3),
@@ -220,9 +220,9 @@ class _BottomNavItem extends StatelessWidget {
                 item.label,
                 maxLines: 1,
                 style: CluvoTheme.body(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: color,
+                  color: selected ? CluvoTheme.ink : CluvoTheme.muted,
                   height: 1.2,
                 ),
               ),
@@ -300,7 +300,7 @@ class _DesktopNavLink extends StatelessWidget {
         child: Text(
           label,
           style: CluvoTheme.body(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? CluvoTheme.ink : CluvoTheme.muted,
             height: 1.2,
@@ -362,8 +362,8 @@ class _DeletionGraceDialog extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        Icons.schedule_rounded,
-                        size: 38,
+                        AppIcons.time,
+                        size: 40,
                         color: CluvoTheme.accent,
                       ),
                     ),
@@ -376,7 +376,6 @@ class _DeletionGraceDialog extends StatelessWidget {
                       context: context,
                       fontSize: 24,
                       height: 1.2,
-                      letterSpacing: -0.6,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -386,7 +385,7 @@ class _DeletionGraceDialog extends StatelessWidget {
                     'delete it now.',
                     textAlign: TextAlign.center,
                     style: CluvoTheme.body(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: CluvoTheme.muted,
                       height: 1.5,
                     ),
@@ -398,14 +397,14 @@ class _DeletionGraceDialog extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SCHEDULED DELETION DATE',
+                          'Scheduled deletion date',
                           style: CluvoTheme.caption(),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _dueLabel,
                           style: CluvoTheme.body(
-                            fontSize: 17,
+                            fontSize: 18,
                             fontWeight: FontWeight.w600,
                             color: CluvoTheme.ink,
                           ),
@@ -441,7 +440,7 @@ class _DeletionGraceDialog extends StatelessWidget {
                     'Personal data is removed when the grace period ends.',
                     textAlign: TextAlign.center,
                     style: CluvoTheme.body(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: CluvoTheme.muted,
                       height: 1.4,
                     ),

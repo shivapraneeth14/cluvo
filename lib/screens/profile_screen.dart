@@ -20,6 +20,7 @@ import '../widgets/deletion_banner.dart';
 import '../widgets/notification_bell.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Profile tab (p35 + p36): identity, counters, joined communities, shortcuts
 /// into tickets and wishlist, and the full Account & settings section inline.
@@ -94,7 +95,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         children: [
                           Expanded(
                             child: _ShortcutCard(
-                              icon: Icons.confirmation_number_outlined,
+                              icon: AppIcons.ticket,
                               title: 'Your tickets',
                               subtitle: _upcomingLabel(),
                               onTap: () =>
@@ -104,7 +105,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _ShortcutCard(
-                              icon: Icons.favorite_rounded,
+                              icon: AppIcons.save,
                               title: 'Wishlist',
                               subtitle: _savedLabel(),
                               onTap: () => context.push('/profile/wishlist'),
@@ -118,7 +119,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         style: CluvoTheme.heading(
                           context: context,
                           fontSize: 20,
-                          letterSpacing: -0.4,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -128,7 +128,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         'Your data stays with Chigzo. Deleting your account '
                         'starts a 30-day grace period.',
                         style: CluvoTheme.body(
-                          fontSize: 13,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.5,
                         ),
@@ -144,7 +144,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           loading: () => const _ProfileSkeleton(),
           error: (e, _) => Center(
             child: AppEmptyState(
-              icon: Icons.cloud_off_rounded,
+              icon: AppIcons.offline,
               title: 'Could not load your profile',
               body: 'Check your connection and try again.',
               actionLabel: 'Retry',
@@ -163,9 +163,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           'Profile',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: isDesktop ? 36 : 30,
+            fontSize: isDesktop ? 44 : 32,
             height: 1.1,
-            letterSpacing: -0.9,
           ),
         ),
         const Spacer(),
@@ -218,9 +217,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     initials,
                     style: CluvoTheme.heading(
                       context: context,
-                      fontSize: 26,
+                      fontSize: 24,
                       color: CluvoTheme.plum,
-                      letterSpacing: 0.4,
                     ),
                   ),
                 )
@@ -228,9 +226,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   initials,
                   style: CluvoTheme.heading(
                     context: context,
-                    fontSize: 26,
+                    fontSize: 24,
                     color: CluvoTheme.plum,
-                    letterSpacing: 0.4,
                   ),
                 ),
         ),
@@ -245,9 +242,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: CluvoTheme.heading(
                   context: context,
-                  fontSize: 22,
+                  fontSize: 24,
                   height: 1.15,
-                  letterSpacing: -0.4,
                 ),
               ),
               if (email.isNotEmpty) ...[
@@ -257,7 +253,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.35,
                   ),
@@ -270,7 +266,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CluvoTheme.body(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CluvoTheme.muted,
                     height: 1.35,
                   ),
@@ -346,19 +342,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          count,
-          style: CluvoTheme.heading(
-            context: context,
-            fontSize: 24,
-            letterSpacing: -0.5,
-          ),
-        ),
+        Text(count, style: CluvoTheme.heading(context: context, fontSize: 24)),
         const SizedBox(height: 2),
         Text(
           label,
           style: CluvoTheme.body(
-            fontSize: 12.5,
+            fontSize: 14,
             color: CluvoTheme.muted,
             height: 1.3,
           ),
@@ -377,11 +366,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       const SizedBox(height: 26),
       Text(
         'Your communities',
-        style: CluvoTheme.heading(
-          context: context,
-          fontSize: 20,
-          letterSpacing: -0.4,
-        ),
+        style: CluvoTheme.heading(context: context, fontSize: 24),
       ),
       const SizedBox(height: 12),
       SizedBox(
@@ -429,15 +414,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Column(
         children: [
           _SettingsRow(
-            icon: Icons.notifications_outlined,
+            icon: AppIcons.notifications,
             title: 'Notifications',
             trailing: unread > 0
                 ? Text(
                     '$unread new',
                     style: CluvoTheme.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: CluvoTheme.accent,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: CluvoTheme.accentDeep,
                       height: 1.3,
                     ),
                   )
@@ -446,25 +431,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.credit_card_outlined,
+            icon: AppIcons.card,
             title: 'Payment history',
             onTap: () => context.push('/profile/payments'),
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.description_outlined,
+            icon: AppIcons.document,
             title: 'Terms and conditions',
             onTap: () => context.push('/legal/terms'),
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.lock_outline_rounded,
+            icon: AppIcons.lock,
             title: 'Privacy policy',
             onTap: () => context.push('/legal/privacy'),
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.logout_rounded,
+            icon: AppIcons.signOut,
             title: 'Sign out',
             onTap: () async {
               await ref.read(authProvider.notifier).signOut();
@@ -473,7 +458,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const _RowDivider(),
           _SettingsRow(
-            icon: Icons.delete_outline,
+            icon: AppIcons.delete,
             title: 'Delete account',
             danger: true,
             onTap: () => _confirmDeleteAccount(context, ref),
@@ -500,9 +485,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Text(
         'Questions? chigzo.app@gmail.com',
         style: CluvoTheme.body(
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: CluvoTheme.accent,
+          color: CluvoTheme.accentDeep,
           height: 1.4,
         ),
       ),
@@ -562,19 +547,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: CluvoTheme.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(
           'Account not deleted',
           style: CluvoTheme.heading(context: context, fontSize: 18),
         ),
         content: Text(
           message,
-          style: CluvoTheme.body(fontSize: 13.5, color: CluvoTheme.muted),
+          style: CluvoTheme.body(fontSize: 14, color: CluvoTheme.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            style: TextButton.styleFrom(foregroundColor: CluvoTheme.accent),
+            style: TextButton.styleFrom(foregroundColor: CluvoTheme.accentDeep),
             child: const Text('OK'),
           ),
         ],
@@ -625,7 +610,7 @@ class _CommunityTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
-                fontSize: 12.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: CluvoTheme.ink,
                 height: 1.25,
@@ -680,13 +665,13 @@ class _ShortcutCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 22, color: CluvoTheme.ink),
+              Icon(icon, size: 24, color: CluvoTheme.ink),
               const SizedBox(height: 12),
               Text(
                 title,
                 style: CluvoTheme.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: CluvoTheme.ink,
                   height: 1.25,
                 ),
@@ -695,7 +680,7 @@ class _ShortcutCard extends StatelessWidget {
               Text(
                 subtitle,
                 style: CluvoTheme.body(
-                  fontSize: 12.5,
+                  fontSize: 14,
                   color: CluvoTheme.muted,
                   height: 1.3,
                 ),
@@ -761,7 +746,7 @@ class _RowDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(horizontal: 18),
-      child: Divider(height: 1, thickness: 1, color: Color(0xFFF1EDE6)),
+      child: Divider(height: 1, thickness: 1, color: CluvoTheme.milkyFill),
     );
   }
 }
@@ -802,8 +787,8 @@ class _SettingsRow extends StatelessWidget {
                 child: Text(
                   title,
                   style: CluvoTheme.body(
-                    fontSize: 15,
-                    fontWeight: danger ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 16,
+                    fontWeight: danger ? FontWeight.w600 : FontWeight.w500,
                     color: fg,
                     height: 1.3,
                   ),
@@ -811,7 +796,7 @@ class _SettingsRow extends StatelessWidget {
               ),
               if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
               Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.chevronRight,
                 size: 20,
                 color: danger ? CluvoTheme.error : CluvoTheme.muted,
               ),
@@ -841,12 +826,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
     return AppSheet(
       header: Text(
         'Delete account',
-        style: CluvoTheme.heading(
-          context: context,
-          fontSize: 28,
-          height: 1.1,
-          letterSpacing: -0.7,
-        ),
+        style: CluvoTheme.heading(context: context, fontSize: 24, height: 1.2),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -855,7 +835,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
             "Deleting your account starts a 30-day grace period. "
             "You'll be signed out now.",
             style: CluvoTheme.body(
-              fontSize: 14.5,
+              fontSize: 16,
               color: CluvoTheme.ink,
               height: 1.5,
             ),
@@ -903,7 +883,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
           Text(
             'Deletion policy version v$deletionPolicyVersion',
             style: CluvoTheme.body(
-              fontSize: 12.5,
+              fontSize: 14,
               color: CluvoTheme.muted,
               height: 1.3,
             ),
@@ -912,7 +892,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
           Text(
             deletionPolicyText,
             style: CluvoTheme.body(
-              fontSize: 12.5,
+              fontSize: 14,
               color: CluvoTheme.muted,
               height: 1.5,
             ),
@@ -921,9 +901,9 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
           Text(
             'Questions? chigzo.app@gmail.com',
             style: CluvoTheme.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: CluvoTheme.accent,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: CluvoTheme.accentDeep,
               height: 1.3,
             ),
           ),
@@ -937,13 +917,13 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
         dense: true,
         activeColor: CluvoTheme.ink,
         checkColor: CluvoTheme.white,
-        side: const BorderSide(color: Color(0xFFDDD5C8), width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: const BorderSide(color: CluvoTheme.field, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: Text(
           'I understand the 30-day deletion terms.',
           style: CluvoTheme.body(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
             color: CluvoTheme.ink,
             height: 1.35,
           ),
@@ -959,7 +939,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                 minimumSize: const Size(0, 52),
                 backgroundColor: CluvoTheme.error,
                 foregroundColor: CluvoTheme.white,
-                disabledBackgroundColor: const Color(0xFFE9E1D5),
+                disabledBackgroundColor: CluvoTheme.disabledFill,
                 disabledForegroundColor: CluvoTheme.muted,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -967,8 +947,8 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                 ),
                 textStyle: const TextStyle(
                   fontFamily: CluvoTheme.bodyFamily,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               onPressed: _acknowledged
@@ -986,7 +966,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                 minimumSize: const Size(0, 44),
                 textStyle: const TextStyle(
                   fontFamily: CluvoTheme.bodyFamily,
-                  fontSize: 14.5,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),

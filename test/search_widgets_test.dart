@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/theme.dart';
 import 'package:mobile/widgets/search/search_bar_pill.dart';
 import 'package:mobile/widgets/search/search_segmented_tabs.dart';
+import 'package:mobile/widgets/ui/app_icons.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   theme: CluvoTheme.lightTheme,
@@ -37,8 +38,8 @@ class _SegmentedHostState extends State<_SegmentedHost>
     return SearchSegmentedTabs(
       controller: controller,
       segments: const [
-        SearchSegment(label: 'Events', icon: Icons.event_outlined),
-        SearchSegment(label: 'Communities', icon: Icons.groups_outlined),
+        SearchSegment(label: 'Events', icon: AppIcons.events),
+        SearchSegment(label: 'Communities', icon: AppIcons.people),
       ],
     );
   }
@@ -51,7 +52,7 @@ void main() {
       _wrap(
         SearchBarPill(
           trailing: IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(AppIcons.close),
             onPressed: () => cleared = true,
           ),
           child: const Text('hint'),
@@ -60,8 +61,8 @@ void main() {
     );
 
     expect(find.text('hint'), findsOneWidget);
-    expect(find.byIcon(Icons.search), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
+    expect(find.byIcon(AppIcons.search), findsOneWidget);
+    await tester.tap(find.byIcon(AppIcons.close));
     expect(cleared, isTrue);
   });
 

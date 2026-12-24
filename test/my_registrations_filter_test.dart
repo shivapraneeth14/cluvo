@@ -64,7 +64,8 @@ void main() {
     await tester.tap(find.text('Cancelled'));
     await tester.pumpAndSettle();
     expect(find.text('Refunded Fest'), findsOneWidget);
-    expect(find.text('CANCELLED'), findsOneWidget);
+    // The tab and the booking's own badge.
+    expect(find.text('Cancelled'), findsNWidgets(2));
     expect(find.text('₹500'), findsOneWidget);
   });
 

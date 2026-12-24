@@ -8,6 +8,7 @@ import '../../theme.dart';
 import '../../utils.dart';
 import '../event_status_chip.dart';
 import '../ui/heart_button.dart';
+import '../ui/app_icons.dart';
 
 /// White photo card used by every event grid (Events, community detail,
 /// search). Inset image, accent date line, title, venue and price — matching
@@ -41,8 +42,8 @@ class EventGridCard extends StatelessWidget {
     // OS font size) so cells shrink along with the smaller text.
     final s = CluvoTheme.effectiveTextScale(context);
     // Outer padding 16 + text block padding 16 + gaps 13 + two-line title,
-    // date, venue and price lines (82 * scale) + 2 safety.
-    return cellWidth * 0.72 + 47.0 + 82.0 * s;
+    // date, venue and price lines (88 * scale) + 2 safety.
+    return cellWidth * 0.72 + 47.0 + 88.0 * s;
   }
 
   @override
@@ -78,7 +79,7 @@ class EventGridCard extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           child: imageUrl != null && imageUrl.isNotEmpty
                               ? CachedNetworkImage(
                                   imageUrl: imageUrl,
@@ -97,7 +98,7 @@ class EventGridCard extends StatelessWidget {
                         child: AppHeartButton(
                           type: wishlistEvent,
                           id: event.id,
-                          size: 30,
+                          size: 32,
                         ),
                       ),
                       if (lifecycle != EventLifecycle.active)
@@ -125,15 +126,15 @@ class EventGridCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.near_me_outlined,
-                                  size: 11,
+                                  AppIcons.directions,
+                                  size: 12,
                                   color: CluvoTheme.ink,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   formatDistance(distanceKm!),
                                   style: CluvoTheme.body(
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: CluvoTheme.ink,
                                     height: 1.2,
@@ -156,10 +157,9 @@ class EventGridCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: CluvoTheme.accent,
-                          letterSpacing: 0.4,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.accentDeep,
                           height: 1.3,
                         ),
                       ),
@@ -170,7 +170,7 @@ class EventGridCard extends StatelessWidget {
                       SizedBox(
                         height: CluvoTheme.lineBoxHeight(
                           context,
-                          14.5,
+                          16,
                           1.28,
                           lines: 2,
                         ),
@@ -179,7 +179,7 @@ class EventGridCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 14.5,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             height: 1.28,
                             color: CluvoTheme.ink,
@@ -188,13 +188,13 @@ class EventGridCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       SizedBox(
-                        height: CluvoTheme.lineBoxHeight(context, 11.5, 1.3),
+                        height: CluvoTheme.lineBoxHeight(context, 12, 1.3),
                         child: Text(
                           venue,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color: CluvoTheme.muted,
                             height: 1.3,
                           ),
@@ -206,8 +206,8 @@ class EventGridCard extends StatelessWidget {
                             ? formatRupees(event.price)
                             : 'Free',
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
                         ),
