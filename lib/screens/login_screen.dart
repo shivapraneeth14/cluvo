@@ -212,7 +212,7 @@ class _LoginHero extends StatelessWidget {
                         height: 1.12,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: CluvoTheme.gap(context, 14)),
                     Text(
                       'Find your people. Find your plans.',
                       style: CluvoTheme.body(
@@ -221,7 +221,7 @@ class _LoginHero extends StatelessWidget {
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 40),
+                    SizedBox(height: CluvoTheme.gap(context, 40)),
                   ],
                 ],
               ),
@@ -278,7 +278,7 @@ class _LoginForm extends StatelessWidget {
           ),
         ),
         if (error != null) ...[
-          const SizedBox(height: 20),
+          SizedBox(height: CluvoTheme.gap(context, 20)),
           _LoginError(message: error!),
         ],
       ],
@@ -288,7 +288,7 @@ class _LoginForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _GoogleButton(loading: loading, onPressed: onGoogle),
-        const SizedBox(height: 20),
+        SizedBox(height: CluvoTheme.gap(context, 20)),
         BrandLegalLine(onTerms: onTerms, onPrivacy: onPrivacy),
       ],
     );
@@ -296,7 +296,11 @@ class _LoginForm extends StatelessWidget {
     if (!fillHeight) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [header, const SizedBox(height: 28), actions],
+        children: [
+          header,
+          SizedBox(height: CluvoTheme.gap(context, 28)),
+          actions,
+        ],
       );
     }
 
@@ -386,7 +390,7 @@ class _LoginError extends StatelessWidget {
     final suspended = lower.contains('suspended') && lower.contains('support');
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
       decoration: BoxDecoration(
         color: CluvoTheme.dangerTint,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusLg),

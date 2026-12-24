@@ -32,6 +32,7 @@ import 'screens/payment_detail_screen.dart';
 import 'screens/ticket_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'providers/location_provider.dart';
+import 'widgets/launch_splash.dart';
 import 'widgets/ui/app_icons.dart';
 
 class CluvoApp extends ConsumerStatefulWidget {
@@ -347,6 +348,12 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
     return null;
   }
 
+  /// Sign-in, consent and link rules above have picked a page.
+  bool _pastSplash() {
+    final path = _router.routerDelegate.currentConfiguration.uri.path;
+    return path.isNotEmpty && path != '/' && path != '/splash';
+  }
+
   bool _isSharePath(String location) =>
       location.startsWith('/communities') || location.startsWith('/events');
 
@@ -408,7 +415,10 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
         final resolvedScaler = CluvoTheme.resolveTextScaler(media.textScaler);
         return MediaQuery(
           data: media.copyWith(textScaler: resolvedScaler),
-          child: child ?? const SizedBox.shrink(),
+          child: LaunchSplash(
+            arrived: _pastSplash,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       routerConfig: _router,

@@ -376,7 +376,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
             // ── Section body (events or media gallery) ───────────────────
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+              padding: CluvoTheme.inset(
+                context,
+                const EdgeInsets.fromLTRB(20, 18, 20, 32),
+              ),
               sliver: _selectedSection == 'photos'
                   ? SliverToBoxAdapter(
                       child: CommunityMediaSection(
@@ -408,7 +411,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          ),
           child: Row(
             children: [
               Expanded(
@@ -519,7 +525,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         : ((avatarUrl != null && avatarUrl.isNotEmpty) ? avatarUrl : null);
     final name = (c['name'] as String?) ?? '';
     final media = MediaQuery.of(context);
-    final height = (media.size.height * 0.34).clamp(260.0, 380.0);
+    final height = (media.size.height * CluvoTheme.fit(context, 0.28, 0.34))
+        .clamp(CluvoTheme.fit(context, 190, 260), 380.0);
 
     return SizedBox(
       height: height,
@@ -625,7 +632,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
     return Container(
       color: CluvoTheme.paper,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -682,7 +692,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   ),
                 ),
                 _buildSocialRow(c),
-                const SizedBox(height: 18),
+                SizedBox(height: CluvoTheme.gap(context, 18)),
                 const Divider(height: 1, color: CluvoTheme.line),
               ],
             ),
@@ -848,7 +858,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          ),
           child: Container(
             width: double.infinity,
             decoration: const BoxDecoration(
@@ -867,7 +880,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          ),
           child: content,
         ),
       ],
@@ -891,7 +907,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
   Widget _buildTabs() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      ),
       child: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
@@ -1054,7 +1073,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _buildEventsGrid(),
         ],
       ),
@@ -1147,7 +1166,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ),
             if (filtered.length > kEventsPreviewLimit) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               SeeAllButton(
                 label: 'See all ${filtered.length} events',
                 onTap: _openEventsScreen,
@@ -1177,7 +1196,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       ),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: CluvoTheme.inset(context, const EdgeInsets.all(32)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1188,7 +1207,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 textAlign: TextAlign.center,
                 style: TextStyle(color: context.cluvoTextSecondary),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               OutlinedButton.icon(
                 onPressed: () {
                   setState(() => _loading = true);
@@ -1229,7 +1248,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           },
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1253,7 +1275,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         ),
         // Tabs
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          ),
           child: Column(
             children: [
               Row(
@@ -1291,7 +1316,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         ),
         // Media heading + chips + grid placeholders
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 18, 16, 32),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1317,7 +1345,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               Row(
                 children: List.generate(
                   3,
@@ -1334,7 +1362,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -1594,7 +1622,10 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.symmetric(vertical: 40),
+      ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

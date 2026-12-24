@@ -114,10 +114,10 @@ class PaymentReceipt extends StatelessWidget {
         : amountPaise;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(16)),
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(18, 24, 18, 20)),
           decoration: _cardDecoration(context),
           child: Column(
             children: [
@@ -130,7 +130,7 @@ class PaymentReceipt extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 28),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               Text(
                 title,
                 style: CluvoTheme.body(
@@ -162,25 +162,25 @@ class PaymentReceipt extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 18),
+              SizedBox(height: CluvoTheme.gap(context, 18)),
               const DottedDivider(color: CluvoTheme.line),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               _eventRow(context),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               const DottedDivider(color: CluvoTheme.line),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               _breakup(context),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               const DottedDivider(color: CluvoTheme.line),
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               _details(context),
             ],
           ),
         ),
         if (timeline.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          SizedBox(height: CluvoTheme.gap(context, 14)),
           Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(18, 16, 18, 8)),
             decoration: _cardDecoration(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +189,7 @@ class PaymentReceipt extends StatelessWidget {
                   'Activity',
                   style: CluvoTheme.heading(context: context, fontSize: 18),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: CluvoTheme.gap(context, 14)),
                 _activity(context),
               ],
             ),

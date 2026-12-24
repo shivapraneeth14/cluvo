@@ -311,7 +311,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 24)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -331,7 +331,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 26),
+                          SizedBox(height: CluvoTheme.gap(context, 26)),
                           _buildLabel('First name'),
                           const SizedBox(height: 8),
                           TextField(
@@ -339,7 +339,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             style: _inputStyle,
                             decoration: _inputDecoration(),
                           ),
-                          const SizedBox(height: 18),
+                          SizedBox(height: CluvoTheme.gap(context, 18)),
                           _buildLabel('Last name'),
                           const SizedBox(height: 8),
                           TextField(
@@ -347,7 +347,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             style: _inputStyle,
                             decoration: _inputDecoration(),
                           ),
-                          const SizedBox(height: 18),
+                          SizedBox(height: CluvoTheme.gap(context, 18)),
                           _buildLabel('Username'),
                           const SizedBox(height: 8),
                           TextField(
@@ -411,10 +411,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                        padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 14, 20, 12)),
                         child: SizedBox(
                           width: double.infinity,
-                          height: 52,
+                          height: CluvoTheme.control(context),
                           child: ElevatedButton(
                             onPressed: _saving ? null : _save,
                             style: ElevatedButton.styleFrom(

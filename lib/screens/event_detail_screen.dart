@@ -1150,7 +1150,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     color: context.cluvoTextSecondary,
                   ),
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: CluvoTheme.gap(context, 18)),
                 Text(
                   "We couldn't load this event",
                   textAlign: TextAlign.center,
@@ -1183,7 +1183,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     ),
                   ),
                 ],
-                const SizedBox(height: 22),
+                SizedBox(height: CluvoTheme.gap(context, 22)),
                 FilledButton.icon(
                   onPressed: () => setState(() {
                     _loading = true;
@@ -1254,7 +1254,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
 
                   // ── Section body ───────────────────────────────────────
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                    padding: CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                    ),
                     sliver: _selectedSection == 'photos'
                         ? SliverToBoxAdapter(
                             child: _readable(
@@ -1294,7 +1297,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                         )
                       else
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          padding: CluvoTheme.inset(
+                            context,
+                            const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
@@ -1324,7 +1330,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                       if (showRefundNote && !oneLineBar) ...[
                         const SizedBox(height: 8),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          padding: CluvoTheme.inset(
+                            context,
+                            const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          ),
                           child: _buildRefundDisclosure(),
                         ),
                       ],
@@ -1377,7 +1386,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     // On a landscape phone the photo leaves room for the title below it.
     final height = media.size.height < 500
         ? media.size.height * 0.5
-        : (media.size.height * 0.44).clamp(320.0, 460.0);
+        : (media.size.height * CluvoTheme.fit(context, 0.36, 0.44)).clamp(
+            CluvoTheme.fit(context, 220, 320),
+            460.0,
+          );
 
     // Reset the failure flag whenever the hero video URL changes so a newly
     // added/replaced video gets a fresh attempt.
@@ -1625,7 +1637,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     return Container(
       decoration: const BoxDecoration(color: CluvoTheme.paper),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+        padding: CluvoTheme.inset(
+          context,
+          const EdgeInsets.fromLTRB(20, 18, 20, 0),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1650,7 +1665,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 height: 1.12,
               ),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: CluvoTheme.gap(context, 18)),
             if (start != null)
               Builder(
                 builder: (context) {
@@ -1723,7 +1738,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 },
               ),
             if (showLocation) ...[
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               Builder(
                 builder: (context) {
                   final locValue = (location != null && location.isNotEmpty)
@@ -1786,7 +1801,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               ),
             ],
             if (hasCommunity) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: CluvoTheme.gap(context, 16)),
               AppCard(
                 padding: const EdgeInsets.all(12),
                 onTap: communityId == null
@@ -1876,7 +1891,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             if (capacity != null) ...[
               const SizedBox(height: 12),
               AppCard(
-                padding: const EdgeInsets.all(14),
+                padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
                 child: Builder(
                   builder: (context) {
                     final isSoldOut = booked >= capacity && capacity > 0;
@@ -1919,10 +1934,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               ),
             ],
             if (description != null) ...[
-              const SizedBox(height: 20),
+              SizedBox(height: CluvoTheme.gap(context, 20)),
               ..._buildDescSection(description),
             ],
-            const SizedBox(height: 20),
+            SizedBox(height: CluvoTheme.gap(context, 20)),
             _buildSegmentedControl(),
           ],
         ),
@@ -1957,7 +1972,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             ),
             const SizedBox(height: 8),
             labelSheet,
-            const SizedBox(height: 20),
+            SizedBox(height: CluvoTheme.gap(context, 20)),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -2068,7 +2083,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 color: CluvoTheme.ink,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: CluvoTheme.gap(context, 16)),
             SizedBox(
               width: double.infinity,
               child: TextButton(
@@ -2316,7 +2331,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (price > 0) {
       final busy = _registering || _processingPayment;
       return SizedBox(
-        height: 52,
+        height: CluvoTheme.control(context),
         child: ElevatedButton.icon(
           onPressed: busy ? null : _payForEvent,
           icon: busy
@@ -2353,7 +2368,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     }
 
     return SizedBox(
-      height: 52,
+      height: CluvoTheme.control(context),
       child: ElevatedButton.icon(
         onPressed: _registering ? null : _register,
         icon: _registering
@@ -2498,7 +2513,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       children: [
         if (!oneRow) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            ),
             child: Row(
               children: [_statusPill(isAttended), const Spacer(), ticketPrice],
             ),
@@ -2510,7 +2528,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         ],
         if (_rescheduled && !eventCancelled)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            ),
             child: RescheduledBanner(
               terms: _cancellationTerms!,
               paid: price > 0,
@@ -2518,7 +2539,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ),
         if (eventCancelled) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2627,7 +2651,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       physics: const NeverScrollableScrollPhysics(),
       children: [
         Container(
-          height: 52,
+          height: CluvoTheme.control(context),
           color: context.cluvoBackground,
           child: Align(
             alignment: Alignment.centerLeft,
@@ -2638,7 +2662,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          ),
           child: Container(
             height: 300,
             decoration: BoxDecoration(
@@ -2648,7 +2675,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 20, 16, 24),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2670,7 +2700,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   ],
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: CluvoTheme.gap(context, 20)),
               Container(
                 height: 14,
                 width: double.infinity,
@@ -2694,7 +2724,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: CluvoTheme.gap(context, 24)),
               ...List.generate(
                 4,
                 (_) => Padding(
@@ -2720,7 +2750,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final session = supabase.auth.currentSession;
     if (session == null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
+        padding: CluvoTheme.inset(
+          context,
+          const EdgeInsets.symmetric(vertical: 40),
+        ),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2801,7 +2834,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     }
     return [
       _buildDescTabBar(sections),
-      const SizedBox(height: 16),
+      SizedBox(height: CluvoTheme.gap(context, 16)),
       Text(
         sections[_descTabIndex.clamp(0, sections.length - 1)].value,
         style: bodyStyle,
@@ -3115,7 +3148,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                 borderRadius: BorderRadius.circular(12),
                 child: SizedBox(
                   width: 52,
-                  height: 52,
+                  height: CluvoTheme.control(context),
                   child: imageUrl != null && imageUrl.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: imageUrl,
@@ -3162,10 +3195,10 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             decoration: BoxDecoration(
               color: CluvoTheme.paper,
               borderRadius: BorderRadius.circular(18),
@@ -3353,7 +3386,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: CluvoTheme.gap(context, 14)),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -3383,7 +3416,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: CluvoTheme.gap(context, 14)),
           Text(
             'Cancellation and refund policy · v$transactionPolicyVersion',
             style: CluvoTheme.body(

@@ -107,7 +107,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 0)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -125,7 +125,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: CluvoTheme.gap(context, 14)),
         // Two swipeable pages: All (index 0) and Unread (index 1).
         Expanded(
           child: TabBarView(
@@ -150,7 +150,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
       child: visible.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 24)),
               children: [
                 AppEmptyState(
                   icon: unreadOnly
@@ -169,7 +169,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
             )
           : ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
               children: [
                 for (final n in visible)
                   _NotificationCard(
@@ -375,7 +375,7 @@ class _NotificationCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -472,12 +472,12 @@ class _NotificationsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 24)),
       children: [
         const AppSkeleton(width: 180, height: 14, radius: 6),
-        const SizedBox(height: 14),
+        SizedBox(height: CluvoTheme.gap(context, 14)),
         const AppSkeleton(width: double.infinity, height: 48, radius: 999),
-        const SizedBox(height: 14),
+        SizedBox(height: CluvoTheme.gap(context, 14)),
         for (var i = 0; i < 5; i++) ...[
           const AppSkeleton(
             width: double.infinity,

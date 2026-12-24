@@ -90,13 +90,16 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    padding: CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    ),
                     children: [
                       _SearchField(
                         controller: _search,
                         onClear: () => _search.clear(),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: CluvoTheme.gap(context, 16)),
                       _CurrentLocationCard(
                         selected: _useGps,
                         onTap: () => setState(() {
@@ -104,7 +107,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                           if (_useGps) _selected = null;
                         }),
                       ),
-                      const SizedBox(height: 28),
+                      SizedBox(height: CluvoTheme.gap(context, 28)),
                       Text(
                         'Popular cities',
                         style: CluvoTheme.body(
@@ -135,7 +138,10 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                         ),
                       if (cities.isEmpty && query.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
+                          padding: CluvoTheme.inset(
+                            context,
+                            const EdgeInsets.symmetric(vertical: 28),
+                          ),
                           child: Text(
                             'No cities match “${_search.text.trim()}”.',
                             textAlign: TextAlign.center,
@@ -146,7 +152,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                             ),
                           ),
                         ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: CluvoTheme.gap(context, 20)),
                       Text(
                         'Your pick only changes what we show first — nothing '
                         'is hidden.',
@@ -172,7 +178,10 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                      padding: CluvoTheme.inset(
+                        context,
+                        const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                      ),
                       child: AppButton(
                         label: 'Apply location',
                         loading: _applying,
@@ -210,7 +219,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 52,
+      height: CluvoTheme.control(context),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
         color: CluvoTheme.white,
@@ -281,7 +290,10 @@ class _CurrentLocationCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          ),
           child: Row(
             children: [
               Container(
@@ -355,7 +367,10 @@ class _CityRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.symmetric(vertical: 14),
+          ),
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: CluvoTheme.line)),
           ),

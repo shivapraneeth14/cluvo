@@ -75,22 +75,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    padding: CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    ),
                     children: [
                       _header(isDesktop),
-                      const SizedBox(height: 22),
+                      SizedBox(height: CluvoTheme.gap(context, 22)),
                       _identity(data, email),
-                      const SizedBox(height: 18),
+                      SizedBox(height: CluvoTheme.gap(context, 18)),
                       _editButton(),
                       if (data != null &&
                           data.deletionGraceStartedAt != null) ...[
-                        const SizedBox(height: 16),
+                        SizedBox(height: CluvoTheme.gap(context, 16)),
                         DeletionBanner(profile: data),
                       ],
-                      const SizedBox(height: 18),
+                      SizedBox(height: CluvoTheme.gap(context, 18)),
                       _stats(),
                       ..._yourCommunitiesSection(),
-                      const SizedBox(height: 20),
+                      SizedBox(height: CluvoTheme.gap(context, 20)),
                       Row(
                         children: [
                           Expanded(
@@ -113,7 +116,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      SizedBox(height: CluvoTheme.gap(context, 24)),
                       Text(
                         'Account & settings',
                         style: CluvoTheme.heading(
@@ -123,7 +126,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                       const SizedBox(height: 12),
                       _settingsCard(),
-                      const SizedBox(height: 16),
+                      SizedBox(height: CluvoTheme.gap(context, 16)),
                       Text(
                         'Your data stays with Chigzo. Deleting your account '
                         'starts a 30-day grace period.',
@@ -199,8 +202,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Row(
       children: [
         Container(
-          width: 84,
-          height: 84,
+          width: CluvoTheme.fit(context, 64, 84),
+          height: CluvoTheme.fit(context, 64, 84),
           decoration: const BoxDecoration(
             color: CluvoTheme.lilac,
             shape: BoxShape.circle,
@@ -211,8 +214,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ? CachedNetworkImage(
                   imageUrl: avatarUrl,
                   fit: BoxFit.cover,
-                  width: 84,
-                  height: 84,
+                  width: CluvoTheme.fit(context, 64, 84),
+                  height: CluvoTheme.fit(context, 64, 84),
                   errorWidget: (_, _, _) => Text(
                     initials,
                     style: CluvoTheme.heading(
@@ -321,7 +324,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.symmetric(vertical: 18),
+      ),
       child: IntrinsicHeight(
         child: Row(
           children: [
@@ -363,7 +369,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ref.watch(myMembershipsProvider).valueOrNull ?? const [];
     if (memberships.isEmpty) return const [];
     return [
-      const SizedBox(height: 26),
+      SizedBox(height: CluvoTheme.gap(context, 26)),
       Text(
         'Your communities',
         style: CluvoTheme.heading(context: context, fontSize: 24),
@@ -661,7 +667,7 @@ class _ShortcutCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: CluvoTheme.inset(context, const EdgeInsets.all(16)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -700,7 +706,10 @@ class _ProfileSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      ),
       children: const [
         AppSkeleton(width: 140, height: 32, radius: 10),
         SizedBox(height: 24),
@@ -774,7 +783,10 @@ class _SettingsRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+          ),
           child: Row(
             children: [
               Icon(

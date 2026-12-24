@@ -41,7 +41,7 @@ class MyPaymentsScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SummaryCard(payments: payments),
-              const SizedBox(height: 18),
+              SizedBox(height: CluvoTheme.gap(context, 18)),
               for (final p in payments) _buildPayCard(context, p),
             ],
           );
@@ -120,7 +120,7 @@ class MyPaymentsScreen extends ConsumerWidget {
               ? () => context.push(isHistory ? '/refunds/$paymentId' : '/payments/$paymentId')
               : null,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             child: Row(
               children: [
                 Expanded(
@@ -259,7 +259,7 @@ class _SummaryCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(18)),
       decoration: BoxDecoration(
         color: CluvoTheme.ink,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
@@ -307,7 +307,7 @@ class _PaymentsSkeleton extends StatelessWidget {
           radius: CluvoTheme.radiusCard,
           width: double.infinity,
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: CluvoTheme.gap(context, 18)),
         for (var i = 0; i < 4; i++) ...[
           const AppSkeleton(
             height: 112,

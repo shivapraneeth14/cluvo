@@ -162,7 +162,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
 
   Widget _header() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 20, 4),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(12, 8, 20, 4)),
       child: Row(
         children: [
           Material(
@@ -250,7 +250,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
   Widget _emptyState(BuildContext context) {
     final trending = ref.watch(trendingProvider).valueOrNull ?? const [];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 24)),
       children: [
         const AppEmptyState(
           icon: AppIcons.explore,
@@ -300,7 +300,7 @@ class _EventsResults extends ConsumerWidget {
       data: (events) {
         if (events.isEmpty) return const _NoResults();
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 24)),
           itemCount: events.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => _EventRow(event: events[i]),
@@ -327,7 +327,7 @@ class _CommunitiesResults extends ConsumerWidget {
       data: (communities) {
         if (communities.isEmpty) return const _NoResults();
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 24)),
           itemCount: communities.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, i) => _CommunityRow(community: communities[i]),
@@ -604,7 +604,7 @@ class _ResultsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 8, 20, 24)),
       itemCount: 6,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, _) => const AppSkeleton(

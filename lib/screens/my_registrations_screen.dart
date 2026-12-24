@@ -142,7 +142,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: CluvoTheme.gap(context, 22)),
                     Text.rich(
                       TextSpan(
                         children: [
@@ -167,7 +167,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                         color: _muted,
                       ),
                     ),
-                    const SizedBox(height: 35),
+                    SizedBox(height: CluvoTheme.gap(context, 35)),
                     if (wide)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,7 +188,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                       )
                     else ...[
                       _summaryCard(visible.length, counts),
-                      const SizedBox(height: 18),
+                      SizedBox(height: CluvoTheme.gap(context, 18)),
                       _mainCard(visible: current, counts: counts, wide: wide),
                     ],
                   ],
@@ -205,7 +205,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
           ),
           error: (e, _) => Center(
             child: Padding(
-              padding: const EdgeInsets.all(32),
+              padding: CluvoTheme.inset(context, const EdgeInsets.all(32)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -230,7 +230,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                       color: _muted,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: CluvoTheme.gap(context, 16)),
                   _inkButton(
                     'Retry',
                     () => ref.invalidate(myRegistrationsProvider),
@@ -246,7 +246,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
 
   Widget _summaryCard(int total, Map<_TicketTab, int> counts) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 25),
+      padding: CluvoTheme.inset(context, const EdgeInsets.symmetric(horizontal: 24, vertical: 25)),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: _line),
@@ -303,9 +303,9 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               color: _muted,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _whiteButton('Browse events', () => context.go('/events')),
-          const SizedBox(height: 24),
+          SizedBox(height: CluvoTheme.gap(context, 24)),
           Container(
             padding: const EdgeInsets.only(top: 20),
             decoration: const BoxDecoration(
@@ -398,7 +398,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: CluvoTheme.gap(context, 22)),
           Wrap(
             spacing: 3,
             runSpacing: 3,
@@ -408,7 +408,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               _tabChip('Cancelled', _TicketTab.cancelled, counts),
             ],
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: CluvoTheme.gap(context, 22)),
           if (visible.isEmpty)
             _emptyState(emptyTitle, emptyBody)
           else
@@ -472,7 +472,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
   Widget _emptyState(String title, String body) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      padding: CluvoTheme.inset(context, const EdgeInsets.symmetric(horizontal: 24, vertical: 40)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: CluvoTheme.line),
@@ -509,7 +509,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               color: _muted,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _inkButton('Explore events', () => context.go('/events')),
         ],
       ),
@@ -613,7 +613,7 @@ class _TicketRow extends StatelessWidget {
         onTap: () => context.push('/ticket/${registration['id']}'),
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
           decoration: BoxDecoration(
             border: Border.all(color: _line),
             borderRadius: BorderRadius.circular(12),

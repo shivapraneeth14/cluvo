@@ -34,9 +34,9 @@ class DineScreen extends StatelessWidget {
               ),
               children: [
                 const Align(alignment: Alignment.centerLeft, child: ChigzoWordmark()),
-                const SizedBox(height: 28),
+                SizedBox(height: CluvoTheme.gap(context, 28)),
                 const _DineIllustration(),
-                const SizedBox(height: 28),
+                SizedBox(height: CluvoTheme.gap(context, 28)),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
@@ -81,9 +81,9 @@ class DineScreen extends StatelessWidget {
                     height: 1.55,
                   ),
                 ),
-                const SizedBox(height: 22),
+                SizedBox(height: CluvoTheme.gap(context, 22)),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
                   decoration: BoxDecoration(
                     color: CluvoTheme.lilac,
                     borderRadius: BorderRadius.circular(12),
@@ -114,7 +114,7 @@ class DineScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: CluvoTheme.gap(context, 24)),
                 AppButton(
                   label: 'Explore events',
                   onPressed: () => context.go('/events'),

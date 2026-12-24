@@ -43,8 +43,8 @@ class CommunityListCard extends StatelessWidget {
             children: [
               CommunityImage(
                 community: community,
-                width: 96,
-                height: 96,
+                width: CluvoTheme.fit(context, 72, 96),
+                height: CluvoTheme.fit(context, 72, 96),
                 borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
               ),
               const SizedBox(width: 12),

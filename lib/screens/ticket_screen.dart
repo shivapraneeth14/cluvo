@@ -241,9 +241,9 @@ class _TicketScreenState extends State<TicketScreen> {
                   alignment: Alignment.centerLeft,
                   child: _BackButton(onTap: _backToTickets),
                 ),
-                const SizedBox(height: 22),
+                SizedBox(height: CluvoTheme.gap(context, 22)),
                 _intro(),
-                const SizedBox(height: 35),
+                SizedBox(height: CluvoTheme.gap(context, 35)),
                 if (_terms != null &&
                     _terms!.rescheduled &&
                     eventStatus == 'published' &&
@@ -263,7 +263,7 @@ class _TicketScreenState extends State<TicketScreen> {
                         ? () => context.push('/events/$eventId')
                         : null,
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: CluvoTheme.gap(context, 20)),
                 ],
                 if (wide)
                   Row(
@@ -318,7 +318,7 @@ class _TicketScreenState extends State<TicketScreen> {
                     bookingId: bookingId,
                     wide: wide,
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: CluvoTheme.gap(context, 18)),
                   _eventSummary(
                     title: title,
                     communityName: communityName,
@@ -422,7 +422,7 @@ class _TicketScreenState extends State<TicketScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: CluvoTheme.gap(context, 14)),
           Text(
             title,
             style: const TextStyle(
@@ -447,7 +447,7 @@ class _TicketScreenState extends State<TicketScreen> {
           ],
           const SizedBox(height: 10),
           _TicketBadge(badge),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           Container(
             padding: const EdgeInsets.only(top: 14),
             decoration: const BoxDecoration(
@@ -468,7 +468,7 @@ class _TicketScreenState extends State<TicketScreen> {
             ),
           ),
           if (eventId != null && eventId.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: CluvoTheme.gap(context, 16)),
             _secondaryButton(
               'View event',
               () => context.push('/events/$eventId'),
@@ -546,7 +546,7 @@ class _TicketScreenState extends State<TicketScreen> {
     required String bookingId,
     required bool wide,
   }) {
-    final qrSize = wide ? 224.0 : 204.0;
+    final qrSize = wide ? 224.0 : CluvoTheme.fit(context, 184, 204);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: wide ? 30 : 16,
@@ -568,7 +568,7 @@ class _TicketScreenState extends State<TicketScreen> {
             ],
           ),
           if (showQr) ...[
-            const SizedBox(height: 22),
+            SizedBox(height: CluvoTheme.gap(context, 22)),
             Center(
               child: Container(
                 width: qrSize,
@@ -607,10 +607,10 @@ class _TicketScreenState extends State<TicketScreen> {
               ),
             ),
           ] else ...[
-            const SizedBox(height: 22),
+            SizedBox(height: CluvoTheme.gap(context, 22)),
             _statusNote(status),
           ],
-          const SizedBox(height: 18),
+          SizedBox(height: CluvoTheme.gap(context, 18)),
           Container(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: _line)),
@@ -664,7 +664,7 @@ class _TicketScreenState extends State<TicketScreen> {
       _ => (_soft, _muted, AppIcons.time, 'Payment is still being confirmed.'),
     };
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(18)),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12),

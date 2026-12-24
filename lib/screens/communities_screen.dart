@@ -102,9 +102,9 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                   height: 1.1,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               const _SearchPill(),
-              const SizedBox(height: 24),
+              SizedBox(height: CluvoTheme.gap(context, 24)),
               AppSectionHeader(
                 title: 'Find your circle',
                 fontSize: isDesktop ? 28 : 24,
@@ -118,7 +118,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                   padding: EdgeInsets.zero,
                 ),
               ],
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               ..._content(state, cardWidth, isDesktop),
             ],
           ),
@@ -208,7 +208,7 @@ class _SearchPill extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push('/search'),
         child: Container(
-          height: 52,
+          height: CluvoTheme.control(context),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             children: [

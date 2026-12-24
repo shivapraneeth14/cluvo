@@ -489,7 +489,7 @@ void main() {
       expect(resolved(1.6), closeTo(CluvoTheme.maxTextScale, 0.0001));
     });
 
-    testWidgets('AppSectionHeader keeps its size on narrow screens', (
+    testWidgets('AppSectionHeader eases down on narrow phones', (
       tester,
     ) async {
       Future<double> titleSizeAt(double width) async {
@@ -511,8 +511,8 @@ void main() {
         return text.style!.fontSize!;
       }
 
-      expect(await titleSizeAt(320), 24);
-      expect(await titleSizeAt(411), 24);
+      expect(await titleSizeAt(320), closeTo(20.4, 0.01));
+      expect(await titleSizeAt(480), 24);
     });
   });
 

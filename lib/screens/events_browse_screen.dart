@@ -150,7 +150,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
             if (!widget.embedded) _buildTopBar(context),
             _buildHeading(isDesktop),
             _buildSearchRow(),
-            const SizedBox(height: 14),
+            SizedBox(height: CluvoTheme.gap(context, 14)),
             _buildCategoryChips(),
             _buildCountLine(state),
             Expanded(
@@ -183,7 +183,10 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
 
   Widget _buildHeading(bool isDesktop) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      ),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
@@ -200,7 +203,10 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
 
   Widget _buildSearchRow() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -272,7 +278,10 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
     final suffix = state.hasMore ? '+' : '';
     final where = (city == null || city.isEmpty) ? 'your area' : city;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      ),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
@@ -319,7 +328,10 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    padding: CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    ),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
                         final columns = CluvoTheme.gridColumns(
@@ -407,7 +419,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   Widget _buildError(String errorMsg) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: CluvoTheme.inset(context, const EdgeInsets.all(32)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -418,7 +430,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(color: context.cluvoTextSecondary),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: CluvoTheme.gap(context, 16)),
             OutlinedButton.icon(
               onPressed: () => ref.read(eventsProvider.notifier).refresh(),
               icon: const Icon(AppIcons.refresh, size: 16),
@@ -646,7 +658,7 @@ class EventFilterSheet extends ConsumerWidget {
               () => _apply(ref, freeOnly: false, paidOnly: true),
             ),
           ]),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _sectionLabel(context, 'Sort by'),
           _chipRow([
             _sheetChip(
@@ -682,7 +694,7 @@ class EventFilterSheet extends ConsumerWidget {
                   _apply(ref, distanceSort: 'farToNear', clearPriceSort: true),
             ),
           ]),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _sectionLabel(context, 'Date'),
           _chipRow([
             _sheetChip(
@@ -717,7 +729,7 @@ class EventFilterSheet extends ConsumerWidget {
                 () => _apply(ref, clearDate: true),
               ),
           ]),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _sectionLabel(context, 'Category'),
           _chipRow([
             _sheetChip(

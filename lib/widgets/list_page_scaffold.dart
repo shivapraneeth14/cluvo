@@ -35,7 +35,10 @@ class ListPageScaffold extends StatelessWidget {
     final body = scrollable
         ? ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+            padding: CluvoTheme.inset(
+              context,
+              const EdgeInsets.fromLTRB(20, 4, 20, 32),
+            ),
             children: [child],
           )
         : child;
@@ -105,7 +108,7 @@ class ActivityCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             child: Row(
               children: [
                 leading,
@@ -169,7 +172,10 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 20),
+      padding: CluvoTheme.inset(
+        context,
+        const EdgeInsets.symmetric(vertical: 56, horizontal: 20),
+      ),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -183,7 +189,7 @@ class EmptyState extends StatelessWidget {
               ),
               child: Icon(icon, size: 32, color: CluvoTheme.accent),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: CluvoTheme.gap(context, 16)),
             Text(
               message,
               textAlign: TextAlign.center,

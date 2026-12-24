@@ -78,7 +78,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 0)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -130,12 +130,12 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: CluvoTheme.gap(context, 16)),
                       _segmented(eventCount, communityCount),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: CluvoTheme.gap(context, 14)),
                 Expanded(
                   child: RefreshIndicator(
                     color: CluvoTheme.accent,
@@ -224,7 +224,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         if (items.isEmpty) {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
             children: [
               const SizedBox(height: 12),
               AppEmptyState(
@@ -240,7 +240,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         }
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
             for (final e in items) _WishEventCard(event: e),
             const SizedBox(height: 6),
@@ -281,7 +281,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         if (items.isEmpty) {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
             children: [
               const SizedBox(height: 12),
               AppEmptyState(
@@ -298,7 +298,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         }
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
             for (final c in items) ...[
               CommunityListCard(community: c),
@@ -348,8 +348,8 @@ class _WishEventCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
                   child: SizedBox(
-                    width: 84,
-                    height: 84,
+                    width: CluvoTheme.fit(context, 72, 84),
+                    height: CluvoTheme.fit(context, 72, 84),
                     child: event.imageUrl != null && event.imageUrl!.isNotEmpty
                         ? CachedNetworkImage(
                             imageUrl: event.imageUrl!,
@@ -459,7 +459,7 @@ class _WishlistSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
       children: [
         for (var i = 0; i < 4; i++) ...[
           const AppSkeleton(

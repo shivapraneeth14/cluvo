@@ -212,7 +212,10 @@ class HomeMoodGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (columns <= 1) {
       return SizedBox(
-        height: CluvoTheme.scaledMinHeight(context, _height),
+        height: CluvoTheme.scaledMinHeight(
+          context,
+          CluvoTheme.fit(context, 88, _height),
+        ),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -220,7 +223,7 @@ class HomeMoodGrid extends StatelessWidget {
           itemCount: moods.length,
           separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (context, i) => SizedBox(
-            width: _cardWidth,
+            width: CluvoTheme.fit(context, 148, _cardWidth),
             child: _MoodTile(
               mood: moods[i],
               tint: _tints[i % _tints.length],
@@ -289,7 +292,7 @@ class _MoodTile extends StatelessWidget {
   Widget _flatTile(BuildContext context) {
     return Container(
       height: CluvoTheme.scaledMinHeight(context, 104),
-      padding: const EdgeInsets.all(16),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -345,7 +348,7 @@ class _MoodTile extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -570,8 +573,8 @@ class HomeCommunityCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
                   child: SizedBox(
-                    width: 84,
-                    height: 84,
+                    width: CluvoTheme.fit(context, 64, 84),
+                    height: CluvoTheme.fit(context, 64, 84),
                     child: image.isNotEmpty
                         ? CachedNetworkImage(
                             imageUrl: image,

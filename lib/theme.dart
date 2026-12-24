@@ -153,11 +153,37 @@ class CluvoTheme {
   static TextScaler resolveTextScaler(TextScaler osScaler) =>
       TextScaler.linear(osScaler.scale(1.0).clamp(0.8, maxTextScale));
 
-  /// Display headings are scaled globally by [resolveTextScaler], so no
-  /// separate width factor is applied here (that would double-shrink them).
-  static double responsiveHeadingSize(BuildContext context, double base) {
-    return base;
+  // Phones: sizes ease from [compactWidth] up to [regularWidth] and then stop,
+  // so tablets and desktops always get the regular value. Small text (16 and
+  // under) and anything tappable keep their size.
+  static const double compactWidth = 320;
+  static const double regularWidth = 480;
+
+  /// [compact] on the narrowest phones, [regular] from [regularWidth] up.
+  static double fit(BuildContext context, double compact, double regular) {
+    final width = MediaQuery.sizeOf(context).width;
+    final t = ((width - compactWidth) / (regularWidth - compactWidth)).clamp(
+      0.0,
+      1.0,
+    );
+    return compact + (regular - compact) * t;
   }
+
+  /// Space between blocks, up to 30% tighter on narrow phones.
+  static double gap(BuildContext context, double regular) =>
+      fit(context, regular * 0.7, regular);
+
+  /// Padding inside pages and cards, up to 20% tighter on narrow phones.
+  static EdgeInsets inset(BuildContext context, EdgeInsets regular) =>
+      regular * fit(context, 0.8, 1);
+
+  /// Height of main buttons and search fields; never under [minTouchTarget].
+  static double control(BuildContext context) =>
+      fit(context, minTouchTarget, buttonHeight);
+
+  /// Headings lose more the larger they are, so the order of importance stays.
+  static double responsiveHeadingSize(BuildContext context, double base) =>
+      base <= 16 ? base : fit(context, 16 + (base - 16) * 0.55, base);
 
   /// Headings. Tracking tightens with size: -2% from 32, -1% from 24.
   static TextStyle heading({
@@ -168,6 +194,7 @@ class CluvoTheme {
     double height = 1.16,
     double? letterSpacing,
   }) {
+    if (context != null) fontSize = responsiveHeadingSize(context, fontSize);
     return TextStyle(
       fontFamily: headingFamily,
       fontSize: fontSize,
