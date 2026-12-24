@@ -288,16 +288,16 @@ class PaymentReceipt extends StatelessWidget {
             muted: true,
           ),
         );
+        rows.add(const SizedBox(height: 10));
+        rows.add(
+          _amountRow(
+            context,
+            'Discounted ticket',
+            formatRupees(customerTicket),
+            muted: true,
+          ),
+        );
       }
-      rows.add(const SizedBox(height: 10));
-      rows.add(
-        _amountRow(
-          context,
-          'Discounted ticket',
-          formatRupees(customerTicket),
-          muted: true,
-        ),
-      );
       rows.add(const SizedBox(height: 10));
       rows.add(
         _amountRow(

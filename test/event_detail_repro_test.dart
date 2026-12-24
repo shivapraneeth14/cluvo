@@ -218,6 +218,39 @@ void main() {
     });
   }
 
+  testWidgets('seats left are shown only while the event is on offer', (
+    tester,
+  ) async {
+    final original = Map<String, dynamic>.of(_fakeEvent);
+    addTearDown(() => _fakeEvent = original);
+    for (final (change, shown) in [
+      (<String, dynamic>{}, true),
+      ({'status': 'cancelled'}, false),
+      (
+        {
+          'start_date': '2020-01-01T10:00:00.000Z',
+          'end_date': '2020-01-01T12:00:00.000Z',
+        },
+        false,
+      ),
+    ]) {
+      _fakeEvent = {...original, ...change};
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          theme: CluvoTheme.lightTheme,
+          home: EventDetailScreen(id: 'evt-1'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('10 of 10 tickets left', skipOffstage: false),
+        shown ? findsOneWidget : findsNothing,
+        reason: '$change',
+      );
+    }
+  });
+
   testWidgets(
     'Photos tab previews 6 event media and See all opens lazy screen',
     (tester) async {

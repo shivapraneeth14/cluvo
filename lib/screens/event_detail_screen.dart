@@ -1682,7 +1682,12 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final hasCommunity = communityName != null && communityName.isNotEmpty;
 
     final remaining = capacity == null ? null : capacity - booked;
+    // A cancelled or finished event has no tickets on offer.
+    final lifecycle = _lifecycleOf(e);
+    final onSale =
+        lifecycle == EventLifecycle.active || lifecycle == EventLifecycle.live;
     final sellingFast =
+        onSale &&
         capacity != null &&
         capacity > 0 &&
         remaining! > 0 &&
@@ -1945,7 +1950,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 ),
               ),
             ],
-            if (capacity != null) ...[
+            if (capacity != null && onSale) ...[
               const SizedBox(height: 12),
               AppCard(
                 padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
@@ -2370,9 +2375,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       return _statusPanel(
         color: CluvoTheme.primary,
         icon: AppIcons.pending,
-        title: 'Confirming your booking',
+        title: 'Checking your payment',
         subtitle:
-            'We are verifying your payment. This usually takes a few minutes.',
+            'We are checking with Razorpay whether a payment went through. '
+            'This usually takes a few minutes. If you paid, your booking is confirmed automatically. '
+            'If not, you can book again after that.',
       );
     }
 
