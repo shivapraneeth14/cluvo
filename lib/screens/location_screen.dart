@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/location_feedback.dart';
 import '../widgets/ui/app_button.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
 
 /// Full-page city picker (p11). The chosen city only prioritises the feed —
 /// it never hides events — so this screen is a preference, not a filter.
@@ -89,13 +90,16 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    padding: CluvoTheme.inset(
+                      context,
+                      const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    ),
                     children: [
                       _SearchField(
                         controller: _search,
                         onClear: () => _search.clear(),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: CluvoTheme.gap(context, 16)),
                       _CurrentLocationCard(
                         selected: _useGps,
                         onTap: () => setState(() {
@@ -103,12 +107,12 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                           if (_useGps) _selected = null;
                         }),
                       ),
-                      const SizedBox(height: 28),
+                      SizedBox(height: CluvoTheme.gap(context, 28)),
                       Text(
-                        'Popular cities',
+                        'Cities',
                         style: CluvoTheme.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.muted,
                           height: 1.3,
                         ),
@@ -134,23 +138,26 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                         ),
                       if (cities.isEmpty && query.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
+                          padding: CluvoTheme.inset(
+                            context,
+                            const EdgeInsets.symmetric(vertical: 28),
+                          ),
                           child: Text(
                             'No cities match “${_search.text.trim()}”.',
                             textAlign: TextAlign.center,
                             style: CluvoTheme.body(
-                              fontSize: 13,
+                              fontSize: 14,
                               color: CluvoTheme.muted,
                               height: 1.5,
                             ),
                           ),
                         ),
-                      const SizedBox(height: 20),
+                      SizedBox(height: CluvoTheme.gap(context, 20)),
                       Text(
                         'Your pick only changes what we show first — nothing '
                         'is hidden.',
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.55,
                         ),
@@ -171,7 +178,10 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                      padding: CluvoTheme.inset(
+                        context,
+                        const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                      ),
                       child: AppButton(
                         label: 'Apply location',
                         loading: _applying,
@@ -209,7 +219,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 52,
+      height: CluvoTheme.control(context),
       padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
         color: CluvoTheme.white,
@@ -240,25 +250,13 @@ class _SearchField extends StatelessWidget {
             GestureDetector(
               onTap: onClear,
               child: const Icon(
-                Icons.close_rounded,
+                AppIcons.close,
                 size: 18,
                 color: CluvoTheme.muted,
               ),
             )
           else
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: CluvoTheme.accent,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.search_rounded,
-                size: 15,
-                color: CluvoTheme.white,
-              ),
-            ),
+            const Icon(AppIcons.search, size: 20, color: CluvoTheme.muted),
         ],
       ),
     );
@@ -280,7 +278,10 @@ class _CurrentLocationCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          ),
           child: Row(
             children: [
               Container(
@@ -295,8 +296,8 @@ class _CurrentLocationCard extends StatelessWidget {
                   ),
                 ),
                 child: Icon(
-                  Icons.my_location_rounded,
-                  size: 17,
+                  AppIcons.myLocation,
+                  size: 16,
                   color: selected ? CluvoTheme.white : CluvoTheme.accent,
                 ),
               ),
@@ -308,8 +309,8 @@ class _CurrentLocationCard extends StatelessWidget {
                     Text(
                       'Use current location',
                       style: CluvoTheme.body(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.3,
                       ),
@@ -318,7 +319,7 @@ class _CurrentLocationCard extends StatelessWidget {
                     Text(
                       'Allow access to find events near you',
                       style: CluvoTheme.body(
-                        fontSize: 12.5,
+                        fontSize: 14,
                         color: CluvoTheme.muted,
                         height: 1.4,
                       ),
@@ -354,7 +355,10 @@ class _CityRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: CluvoTheme.inset(
+            context,
+            const EdgeInsets.symmetric(vertical: 14),
+          ),
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: CluvoTheme.line)),
           ),
@@ -367,7 +371,7 @@ class _CityRow extends StatelessWidget {
                     Text(
                       title,
                       style: CluvoTheme.body(
-                        fontSize: 16.5,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: CluvoTheme.ink,
                         height: 1.3,
@@ -378,7 +382,7 @@ class _CityRow extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           color: CluvoTheme.muted,
                           height: 1.4,
                         ),

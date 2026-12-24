@@ -3,21 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../providers/activity_provider.dart';
 import '../theme.dart';
 import '../utils.dart';
+import '../widgets/ui/app_icons.dart';
 
 // Warm dashboard palette shared with the chigzo-web tickets surfaces.
-const _ink = Color(0xFF171717);
-const _muted = Color(0xFF77736F);
-const _line = Color(0xFFE9E7E5);
-const _page = Color(0xFFFAF9F8);
-const _soft = Color(0xFFF5F1F2);
-const _pink = Color(0xFFE91E73);
-const _green = Color(0xFF17734B);
-const _greenBg = Color(0xFFEAF7EF);
-const _danger = Color(0xFFC72E56);
-const _dangerBg = Color(0xFFFBE9EF);
+const _ink = CluvoTheme.ink;
+const _muted = CluvoTheme.muted;
+const _line = CluvoTheme.line;
+const _page = CluvoTheme.paper;
+const _soft = CluvoTheme.milkyFill;
+const _accent = CluvoTheme.accentDeep;
+const _green = CluvoTheme.success;
+const _greenBg = CluvoTheme.successTint;
+const _danger = CluvoTheme.error;
+const _dangerBg = CluvoTheme.dangerTint;
 
 enum _Tone { green, danger, neutral }
 
@@ -92,7 +95,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
     final async = ref.watch(myRegistrationsProvider);
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 760;
-    final titleSize = CluvoTheme.responsiveHeadingSize(context, wide ? 46 : 36);
+    final titleSize = CluvoTheme.responsiveHeadingSize(context, wide ? 44 : 32);
 
     return Scaffold(
       backgroundColor: _page,
@@ -141,23 +144,18 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    SizedBox(height: CluvoTheme.gap(context, 22)),
                     Text.rich(
                       TextSpan(
                         children: [
                           const TextSpan(text: 'Your tickets'),
-                          TextSpan(
-                            text: '.',
-                            style: TextStyle(color: _pink, fontSize: titleSize),
-                          ),
                         ],
                       ),
                       style: TextStyle(
                         fontFamily: CluvoTheme.bodyFamily,
                         fontSize: titleSize,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         height: 1.12,
-                        letterSpacing: -2.0,
                         color: _ink,
                       ),
                     ),
@@ -171,7 +169,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                         color: _muted,
                       ),
                     ),
-                    const SizedBox(height: 35),
+                    SizedBox(height: CluvoTheme.gap(context, 35)),
                     if (wide)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +190,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                       )
                     else ...[
                       _summaryCard(visible.length, counts),
-                      const SizedBox(height: 18),
+                      SizedBox(height: CluvoTheme.gap(context, 18)),
                       _mainCard(visible: current, counts: counts, wide: wide),
                     ],
                   ],
@@ -208,39 +206,12 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             ),
           ),
           error: (e, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.cloud_off_rounded, size: 40, color: _muted),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Could not load your tickets.',
-                    style: TextStyle(
-                      fontFamily: CluvoTheme.bodyFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: _ink,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '$e',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: CluvoTheme.bodyFamily,
-                      fontSize: 12,
-                      color: _muted,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _inkButton(
-                    'Retry',
-                    () => ref.invalidate(myRegistrationsProvider),
-                  ),
-                ],
-              ),
+            child: AppEmptyState(
+              icon: AppIcons.offline,
+              title: 'Could not load your tickets',
+              body: loadErrorText(e),
+              actionLabel: 'Retry',
+              onAction: () => ref.invalidate(myRegistrationsProvider),
             ),
           ),
         ),
@@ -250,7 +221,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
 
   Widget _summaryCard(int total, Map<_TicketTab, int> counts) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 25),
+      padding: CluvoTheme.inset(context, const EdgeInsets.symmetric(horizontal: 24, vertical: 25)),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: _line),
@@ -260,12 +231,11 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'TICKETS',
+            'Tickets',
             style: TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
               fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.3,
+              fontWeight: FontWeight.w600,
               height: 1.3,
               color: _ink,
             ),
@@ -277,18 +247,16 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                 TextSpan(
                   text: '${counts[_TicketTab.upcoming]}',
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.7,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
                     color: _ink,
                   ),
                 ),
                 const TextSpan(
                   text: '  upcoming',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    letterSpacing: 0,
                     color: _muted,
                   ),
                 ),
@@ -305,14 +273,14 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             '${counts[_TicketTab.cancelled]} cancelled',
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
-              fontSize: 11,
+              fontSize: 12,
               height: 1.5,
               color: _muted,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _whiteButton('Browse events', () => context.go('/events')),
-          const SizedBox(height: 24),
+          SizedBox(height: CluvoTheme.gap(context, 24)),
           Container(
             padding: const EdgeInsets.only(top: 20),
             decoration: const BoxDecoration(
@@ -325,7 +293,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                   'Total tickets',
                   style: TextStyle(
                     fontFamily: CluvoTheme.bodyFamily,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: _muted,
                   ),
@@ -334,8 +302,8 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
                   '$total',
                   style: const TextStyle(
                     fontFamily: CluvoTheme.bodyFamily,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: _ink,
                   ),
                 ),
@@ -384,12 +352,11 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
           Row(
             children: [
               const Text(
-                'YOUR TICKETS',
+                'Your tickets',
                 style: TextStyle(
                   fontFamily: CluvoTheme.bodyFamily,
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.3,
+                  fontWeight: FontWeight.w600,
                   height: 1.3,
                   color: _ink,
                 ),
@@ -406,7 +373,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: CluvoTheme.gap(context, 22)),
           Wrap(
             spacing: 3,
             runSpacing: 3,
@@ -416,7 +383,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               _tabChip('Cancelled', _TicketTab.cancelled, counts),
             ],
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: CluvoTheme.gap(context, 22)),
           if (visible.isEmpty)
             _emptyState(emptyTitle, emptyBody)
           else
@@ -455,7 +422,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               style: TextStyle(
                 fontFamily: CluvoTheme.bodyFamily,
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: active ? Colors.white : _muted,
               ),
             ),
@@ -464,7 +431,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
               '${counts[tab]}',
               style: TextStyle(
                 fontFamily: CluvoTheme.bodyFamily,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: active
                     ? Colors.white.withValues(alpha: 0.72)
@@ -480,10 +447,10 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
   Widget _emptyState(String title, String body) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      padding: CluvoTheme.inset(context, const EdgeInsets.symmetric(horizontal: 24, vertical: 40)),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFFE2E2DE)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: CluvoTheme.line),
       ),
       child: Column(
         children: [
@@ -491,14 +458,10 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF0F6),
+              color: CluvoTheme.accentTint,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
-              Icons.confirmation_number_outlined,
-              size: 22,
-              color: _pink,
-            ),
+            child: const Icon(AppIcons.ticket, size: 24, color: _accent),
           ),
           const SizedBox(height: 10),
           Text(
@@ -506,7 +469,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: _ink,
             ),
           ),
@@ -516,12 +479,12 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
-              fontSize: 12.5,
+              fontSize: 14,
               height: 1.5,
               color: _muted,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           _inkButton('Explore events', () => context.go('/events')),
         ],
       ),
@@ -531,10 +494,10 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
   Widget _inkButton(String label, VoidCallback onTap) {
     return Material(
       color: _ink,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -544,7 +507,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: Colors.white,
             ),
           ),
@@ -556,24 +519,24 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
   Widget _whiteButton(String label, VoidCallback onTap) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFD9D5D2)),
-            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: CluvoTheme.line),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             label,
             style: const TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: _ink,
             ),
           ),
@@ -620,20 +583,20 @@ class _TicketRow extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(13),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () => context.push('/ticket/${registration['id']}'),
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
           decoration: BoxDecoration(
             border: Border.all(color: _line),
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(12),
                 child: Container(
                   width: 60,
                   height: 60,
@@ -646,21 +609,17 @@ class _TicketRow extends StatelessWidget {
                           width: 60,
                           height: 60,
                           placeholder: (_, _) => const Icon(
-                            Icons.confirmation_number_outlined,
-                            size: 26,
-                            color: _pink,
+                            AppIcons.ticket,
+                            size: 24,
+                            color: _accent,
                           ),
                           errorWidget: (_, _, _) => const Icon(
-                            Icons.confirmation_number_outlined,
-                            size: 26,
-                            color: _pink,
+                            AppIcons.ticket,
+                            size: 24,
+                            color: _accent,
                           ),
                         )
-                      : const Icon(
-                          Icons.confirmation_number_outlined,
-                          size: 26,
-                          color: _pink,
-                        ),
+                      : const Icon(AppIcons.ticket, size: 24, color: _accent),
                 ),
               ),
               const SizedBox(width: 14),
@@ -675,8 +634,7 @@ class _TicketRow extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: CluvoTheme.bodyFamily,
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.15,
+                        fontWeight: FontWeight.w600,
                         height: 1.3,
                         color: _ink,
                       ),
@@ -698,11 +656,7 @@ class _TicketRow extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 13,
-                          color: _muted,
-                        ),
+                        const Icon(AppIcons.place, size: 14, color: _muted),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -732,8 +686,8 @@ class _TicketRow extends StatelessWidget {
                           maxLines: 1,
                           style: const TextStyle(
                             fontFamily: CluvoTheme.bodyFamily,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                             color: _ink,
                           ),
                         ),
@@ -744,9 +698,9 @@ class _TicketRow extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               const Icon(
-                Icons.chevron_right,
-                size: 19,
-                color: Color(0xFF9A9490),
+                AppIcons.chevronRight,
+                size: 20,
+                color: CluvoTheme.muted,
               ),
             ],
           ),
@@ -772,17 +726,16 @@ class _ListBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        badge.label.toUpperCase(),
+        badge.label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: CluvoTheme.bodyFamily,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.45,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
           height: 1.3,
           color: fg,
         ),
@@ -800,28 +753,28 @@ class _BackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             border: Border.all(color: _line),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.arrow_back_rounded, size: 14, color: _ink),
+              Icon(AppIcons.back, size: 14, color: _ink),
               SizedBox(width: 8),
               Text(
                 'Back',
                 style: TextStyle(
                   fontFamily: CluvoTheme.bodyFamily,
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: _ink,
                 ),
               ),

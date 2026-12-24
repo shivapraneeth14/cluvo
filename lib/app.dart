@@ -32,6 +32,9 @@ import 'screens/payment_detail_screen.dart';
 import 'screens/ticket_screen.dart';
 import 'screens/wishlist_screen.dart';
 import 'providers/location_provider.dart';
+import 'widgets/launch_splash.dart';
+import 'widgets/ui/app_icons.dart';
+import 'widgets/ui/motion.dart';
 
 class CluvoApp extends ConsumerStatefulWidget {
   const CluvoApp({super.key});
@@ -41,6 +44,7 @@ class CluvoApp extends ConsumerStatefulWidget {
 }
 
 class _CluvoAppState extends ConsumerState<CluvoApp> {
+  final _openingOver = Completer<void>();
   late GoRouter _router;
 
   @override
@@ -60,7 +64,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.link_off,
+                    AppIcons.linkBroken,
                     size: 48,
                     color: context.cluvoTextSecondary,
                   ),
@@ -205,7 +209,8 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
               routes: [
                 GoRoute(
                   path: '/home',
-                  builder: (context, state) => const HomeScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: HomeScreen()),
                 ),
               ],
             ),
@@ -213,11 +218,13 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
               routes: [
                 GoRoute(
                   path: '/events',
-                  builder: (context, state) => const EventsScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: EventsScreen()),
                 ),
                 GoRoute(
                   path: '/events/all',
-                  builder: (context, state) => const EventsBrowseScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: EventsBrowseScreen()),
                 ),
               ],
             ),
@@ -225,7 +232,8 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
               routes: [
                 GoRoute(
                   path: '/communities',
-                  builder: (context, state) => const CommunitiesScreen(),
+                  builder: (context, state) =>
+                      const RiseGroup(child: CommunitiesScreen()),
                 ),
               ],
             ),
@@ -254,7 +262,8 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                     ),
                     GoRoute(
                       path: 'wishlist',
-                      builder: (context, state) => const WishlistScreen(),
+                      builder: (context, state) =>
+                          const RiseGroup(child: WishlistScreen()),
                     ),
                   ],
                 ),
@@ -275,8 +284,17 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
         // `/events/:id` vs `/events/all`).
         GoRoute(
           path: '/events/:id',
-          builder: (context, state) =>
-              EventDetailScreen(id: state.pathParameters['id']!),
+          pageBuilder: (context, state) => PosterPage<void>(
+            key: state.pageKey,
+            name: state.name ?? state.path,
+            arguments: <String, String>{
+              ...state.pathParameters,
+              ...state.uri.queryParameters,
+            },
+            restorationId: state.pageKey.value,
+            eventId: state.pathParameters['id']!,
+            child: EventDetailScreen(id: state.pathParameters['id']!),
+          ),
         ),
         GoRoute(
           path: '/communities/:id',
@@ -287,7 +305,9 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(locationControllerProvider.notifier).detectOnLaunch();
+      ref
+          .read(locationControllerProvider.notifier)
+          .detectOnLaunch(openingOver: _openingOver.future);
     });
   }
 
@@ -346,6 +366,12 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
     return null;
   }
 
+  /// Sign-in, consent and link rules above have picked a page.
+  bool _pastSplash() {
+    final path = _router.routerDelegate.currentConfiguration.uri.path;
+    return path.isNotEmpty && path != '/' && path != '/splash';
+  }
+
   bool _isSharePath(String location) =>
       location.startsWith('/communities') || location.startsWith('/events');
 
@@ -381,7 +407,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.error_outline,
+                      AppIcons.alert,
                       size: 48,
                       color: context.cluvoTextSecondary,
                     ),
@@ -401,19 +427,17 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
           ),
         );
 
-        // Resolve the app-wide text scale:
-        // * A non-default OS font setting (Large text, smaller text) is the
-        //   user's choice and is respected, only capped at maxTextScale.
-        // * At normal OS size, narrow screens shrink every text slightly so
-        //   it does not dominate the viewport.
+        // The customer's own text size is respected, only capped at
+        // maxTextScale. Narrow screens never shrink it.
         final media = MediaQuery.of(context);
-        final resolvedScaler = CluvoTheme.resolveTextScaler(
-          media.textScaler,
-          media.size.width,
-        );
+        final resolvedScaler = CluvoTheme.resolveTextScaler(media.textScaler);
         return MediaQuery(
           data: media.copyWith(textScaler: resolvedScaler),
-          child: child ?? const SizedBox.shrink(),
+          child: LaunchSplash(
+            arrived: _pastSplash,
+            onFinished: _openingOver.complete,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       routerConfig: _router,

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../providers/activity_provider.dart';
+import '../widgets/ui/app_icons.dart';
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../supabase_client.dart';
 import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
@@ -93,7 +97,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
         final res = await supabase
             .from('payment_refund_history')
             .select(
-              '*, registrations!inner(*, events(title, start_date, image_url, status))',
+              '$refundHistoryColumns, registrations!inner(*, events(title, start_date, image_url, status))',
             )
             .eq('id', widget.historyId!)
             .single();
@@ -116,7 +120,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
         payment = await supabase
             .from('payments')
             .select(
-              '*, registrations!inner(*, events(title, start_date, image_url, status))',
+              '$paymentColumns, registrations!inner(*, events(title, start_date, image_url, status))',
             )
             .eq('id', widget.paymentId!)
             .single();
@@ -132,7 +136,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = isMissing(e) ? null : loadErrorText(e);
         _loading = false;
       });
     }
@@ -177,17 +181,31 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     }
     if (_error != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            _error!,
-            style: const TextStyle(color: Colors.red, fontSize: 13),
+        child: SingleChildScrollView(
+          child: AppEmptyState(
+            icon: AppIcons.offline,
+            title: 'Could not load this payment',
+            body: _error!,
+            actionLabel: 'Retry',
+            onAction: () {
+              setState(() {
+                _loading = true;
+                _error = null;
+              });
+              _load();
+            },
           ),
         ),
       );
     }
     if (_payment == null) {
-      return const Center(child: Text('Payment not found'));
+      return const Center(
+        child: AppEmptyState(
+          icon: AppIcons.card,
+          title: 'Payment not found',
+          body: 'We could not find this payment on your account.',
+        ),
+      );
     }
 
     final reg = _payment!['registrations'] as Map<String, dynamic>?;

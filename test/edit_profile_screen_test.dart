@@ -7,6 +7,7 @@ import 'package:mobile/models/models.dart';
 import 'package:mobile/providers/profile_provider.dart';
 import 'package:mobile/screens/edit_profile_screen.dart';
 import 'package:mobile/theme.dart';
+import 'package:mobile/widgets/ui/app_icons.dart';
 
 const List<int> _kTransparentImage = <int>[
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49,
@@ -180,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap Back with no changes - should pop cleanly without dialog
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(AppIcons.back));
     await tester.pumpAndSettle();
 
     // Zero dialogs presented
@@ -198,7 +199,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap Back with changes - should prompt discard confirmation
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byIcon(AppIcons.back));
     await tester.pumpAndSettle();
 
     expect(find.text('Discard changes?'), findsOneWidget);

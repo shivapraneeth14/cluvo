@@ -1,45 +1,45 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/utils/category_icons.dart';
+import 'package:mobile/widgets/ui/app_icons.dart';
 
 void main() {
   group('categoryIcon (unified vocabulary)', () {
     test('maps every event preset', () {
-      expect(categoryIcon('Music'), Icons.music_note);
-      expect(categoryIcon('Technology'), Icons.memory);
-      expect(categoryIcon('Comedy'), Icons.theater_comedy);
-      expect(categoryIcon('Workshops'), Icons.handyman_outlined);
-      expect(categoryIcon('Wellness'), Icons.spa_outlined);
-      expect(categoryIcon('Art & Culture'), Icons.palette);
-      expect(categoryIcon('Sports & Fitness'), Icons.sports_basketball);
-      expect(categoryIcon('Food & Drink'), Icons.restaurant);
-      expect(categoryIcon('Business & Finance'), Icons.work_outline);
-      expect(categoryIcon('Education'), Icons.school_outlined);
-      expect(categoryIcon('Social & Community'), Icons.groups_outlined);
-      expect(categoryIcon('Other'), Icons.local_activity_outlined);
+      expect(categoryIcon('Music'), AppIcons.music);
+      expect(categoryIcon('Technology'), AppIcons.tech);
+      expect(categoryIcon('Comedy'), AppIcons.comedy);
+      expect(categoryIcon('Workshops'), AppIcons.workshop);
+      expect(categoryIcon('Wellness'), AppIcons.wellness);
+      expect(categoryIcon('Art & Culture'), AppIcons.arts);
+      expect(categoryIcon('Sports & Fitness'), AppIcons.sports);
+      expect(categoryIcon('Food & Drink'), AppIcons.dine);
+      expect(categoryIcon('Business & Finance'), AppIcons.business);
+      expect(categoryIcon('Education'), AppIcons.education);
+      expect(categoryIcon('Social & Community'), AppIcons.people);
+      expect(categoryIcon('Other'), AppIcons.ticket);
     });
 
     test('maps every community preset', () {
-      expect(categoryIcon('Music & Arts'), Icons.music_note);
-      expect(categoryIcon('Health & Wellness'), Icons.spa_outlined);
-      expect(categoryIcon('Travel & Outdoors'), Icons.terrain);
-      expect(categoryIcon('Gaming'), Icons.sports_esports);
-      expect(categoryIcon('Photography'), Icons.photo_camera_outlined);
+      expect(categoryIcon('Music & Arts'), AppIcons.music);
+      expect(categoryIcon('Health & Wellness'), AppIcons.wellness);
+      expect(categoryIcon('Travel & Outdoors'), AppIcons.outdoors);
+      expect(categoryIcon('Gaming'), AppIcons.gaming);
+      expect(categoryIcon('Photography'), AppIcons.camera);
     });
 
     test('is case-insensitive and tolerant of spelling', () {
-      expect(categoryIcon('music'), Icons.music_note);
-      expect(categoryIcon('HIKE'), Icons.terrain);
-      expect(categoryIcon('photography club'), Icons.photo_camera_outlined);
+      expect(categoryIcon('music'), AppIcons.music);
+      expect(categoryIcon('HIKE'), AppIcons.outdoors);
+      expect(categoryIcon('photography club'), AppIcons.camera);
     });
 
     test('falls back for unknown categories', () {
-      expect(categoryIcon('Something Random'), Icons.local_activity_outlined);
-      expect(categoryIcon(''), Icons.local_activity_outlined);
+      expect(categoryIcon('Something Random'), AppIcons.ticket);
+      expect(categoryIcon(''), AppIcons.ticket);
     });
 
     test('exposes an All icon', () {
-      expect(kAllCategoriesIcon, Icons.apps);
+      expect(kAllCategoriesIcon, AppIcons.grid);
     });
   });
 }

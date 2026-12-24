@@ -4,6 +4,7 @@ import 'package:mobile/theme.dart';
 import 'package:mobile/widgets/media/media_collection_screen.dart';
 import 'package:mobile/widgets/media/community_media_section.dart';
 import 'package:mobile/widgets/media/media_gallery_screen.dart';
+import 'package:mobile/widgets/ui/app_icons.dart';
 
 /// Records shaped like real `media` rows (id, type, url, thumbnail_url,
 /// caption, created_at). Empty URLs keep image loading out of the test.
@@ -55,7 +56,7 @@ void main() {
 
       expect(find.text('3 items'), findsOneWidget);
       // One play badge for the single video tile.
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.play), findsOneWidget);
     });
 
     testWidgets('Photos hides videos and updates the real count', (
@@ -71,7 +72,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('2 photos'), findsOneWidget);
-      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+      expect(find.byIcon(AppIcons.play), findsNothing);
     });
 
     testWidgets('Videos shows only video records', (tester) async {
@@ -85,7 +86,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1 video'), findsOneWidget);
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.play), findsOneWidget);
     });
   });
 
@@ -103,13 +104,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 video'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.view_list_rounded));
+      await tester.tap(find.byIcon(AppIcons.list));
       await tester.pumpAndSettle();
 
       // Filter preserved after the layout change.
       expect(find.text('1 video'), findsOneWidget);
       // List rows render a chevron for photos / play glyph for videos.
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.play), findsOneWidget);
     });
 
     testWidgets('list layout renders chevrons for photo rows', (tester) async {
@@ -117,10 +118,10 @@ void main() {
         _wrap(CommunityMediaSection(media: [_image('1'), _image('2')])),
       );
 
-      await tester.tap(find.byIcon(Icons.view_list_rounded));
+      await tester.tap(find.byIcon(AppIcons.list));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(2));
+      expect(find.byIcon(AppIcons.chevronRight), findsNWidgets(2));
       expect(find.text('Photo'), findsNWidgets(2));
     });
   });
@@ -133,8 +134,8 @@ void main() {
 
       expect(find.text('No media yet.'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
-      expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.view_list_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.grid), findsOneWidget);
+      expect(find.byIcon(AppIcons.list), findsOneWidget);
     });
 
     testWidgets('empty Photos / Videos filters show their own message', (
@@ -150,7 +151,7 @@ void main() {
 
       await tester.tap(_chip('Photos'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+      expect(find.byIcon(AppIcons.play), findsNothing);
     });
   });
 
@@ -354,7 +355,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.byIcon(AppIcons.back), findsOneWidget);
       expect(find.text('1 / 2'), findsOneWidget);
 
       for (final icon in [
@@ -362,10 +363,10 @@ void main() {
         Icons.download_outlined,
         Icons.save_alt,
         Icons.delete,
-        Icons.delete_outline,
+        AppIcons.delete,
         Icons.edit,
         Icons.share,
-        Icons.share_outlined,
+        AppIcons.share,
         Icons.more_vert,
       ]) {
         expect(

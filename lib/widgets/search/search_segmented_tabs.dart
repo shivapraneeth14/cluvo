@@ -88,7 +88,7 @@ class SearchSegmentedTabs extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(segment.icon, size: 17, color: color),
+          Icon(segment.icon, size: 16, color: color),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -96,7 +96,7 @@ class SearchSegmentedTabs extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
-                fontSize: 13.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: color,
                 height: 1.2,

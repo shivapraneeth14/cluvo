@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'widgets/ui/app_icons.dart';
 
 /// Removes characters that would break a PostgREST `or(...)` filter string.
 String sanitizeSearchQuery(String q) => q
@@ -207,51 +208,51 @@ bool isAbandonedCheckout({
 Color regStatusColor(BuildContext context, String status) {
   switch (status) {
     case 'confirmed':
-      return Colors.green;
+      return CluvoTheme.success;
     case 'attended':
-      return Colors.blue;
+      return CluvoTheme.plum;
     case 'cancelled':
       return context.cluvoTextSecondary;
     default:
-      return Colors.orange;
+      return CluvoTheme.warning;
   }
 }
 
 IconData regStatusIcon(String status) {
   switch (status) {
     case 'confirmed':
-      return Icons.check_circle_outline;
+      return AppIcons.checkCircle;
     case 'attended':
-      return Icons.star_outline;
+      return AppIcons.star;
     case 'cancelled':
-      return Icons.cancel_outlined;
+      return AppIcons.cancel;
     default:
-      return Icons.schedule;
+      return AppIcons.time;
   }
 }
 
 Color payStatusColor(String status) {
   switch (status) {
     case 'success':
-      return Colors.green;
+      return CluvoTheme.success;
     case 'refunded':
-      return Colors.orange;
+      return CluvoTheme.warning;
     case 'failed':
-      return Colors.red;
+      return CluvoTheme.error;
     default:
-      return Colors.orange;
+      return CluvoTheme.warning;
   }
 }
 
 IconData payStatusIcon(String status) {
   switch (status) {
     case 'success':
-      return Icons.check_circle_outline;
+      return AppIcons.checkCircle;
     case 'refunded':
-      return Icons.replay_outlined;
+      return AppIcons.refund;
     case 'failed':
-      return Icons.error_outline;
+      return AppIcons.alert;
     default:
-      return Icons.schedule;
+      return AppIcons.time;
   }
 }

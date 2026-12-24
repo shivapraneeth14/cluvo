@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/community_provider.dart';
 import '../providers/location_provider.dart';
@@ -14,6 +15,8 @@ import '../widgets/communities/community_list_card.dart';
 import '../widgets/ui/app_card.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class CommunitiesScreen extends ConsumerStatefulWidget {
   const CommunitiesScreen({super.key});
@@ -97,17 +100,16 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                 'Communities',
                 style: CluvoTheme.heading(
                   context: context,
-                  fontSize: isDesktop ? 36 : 30,
+                  fontSize: isDesktop ? 44 : 32,
                   height: 1.1,
-                  letterSpacing: -0.9,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               const _SearchPill(),
-              const SizedBox(height: 24),
+              SizedBox(height: CluvoTheme.gap(context, 24)),
               AppSectionHeader(
                 title: 'Find your circle',
-                fontSize: isDesktop ? 22 : 20,
+                fontSize: isDesktop ? 28 : 24,
               ),
               if (categories.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -118,7 +120,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                   padding: EdgeInsets.zero,
                 ),
               ],
-              const SizedBox(height: 14),
+              SizedBox(height: CluvoTheme.gap(context, 14)),
               ..._content(state, cardWidth, isDesktop),
             ],
           ),
@@ -148,9 +150,9 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     if (state.error != null && state.items.isEmpty) {
       return [
         AppEmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Could not load communities',
-          body: 'Check your connection and try again.',
+          body: loadErrorText(state.error!),
           actionLabel: 'Retry',
           onAction: () => ref.read(communitiesProvider.notifier).refresh(),
         ),
@@ -160,7 +162,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     if (state.items.isEmpty) {
       return [
         AppEmptyState(
-          icon: Icons.groups_2_outlined,
+          icon: AppIcons.people,
           title: _selectedCategory == null
               ? 'No communities yet'
               : 'No $_selectedCategory communities yet',
@@ -174,10 +176,10 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
         spacing: 12,
         runSpacing: 10,
         children: [
-          for (final community in state.items)
+          for (final (i, community) in state.items.indexed)
             SizedBox(
               width: cardWidth,
-              child: CommunityListCard(community: community),
+              child: RiseIn(index: i, child: CommunityListCard(community: community)),
             ),
         ],
       ),
@@ -208,13 +210,13 @@ class _SearchPill extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push('/search'),
         child: Container(
-          height: 52,
+          height: CluvoTheme.control(context),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             children: [
               const Icon(
-                Icons.search_rounded,
-                size: 21,
+                AppIcons.search,
+                size: 20,
                 color: CluvoTheme.muted,
               ),
               const SizedBox(width: 12),

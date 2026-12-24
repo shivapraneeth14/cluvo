@@ -105,7 +105,7 @@ class _CommunityJoinButtonState extends ConsumerState<CommunityJoinButton> {
         : Text(
             isMember ? 'Joined' : 'Join',
             style: CluvoTheme.body(
-              fontSize: 12.5,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: fg,
               height: 1.2,

@@ -7,6 +7,7 @@ import '../providers/profile_provider.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
 import '../utils.dart';
+import 'ui/app_icons.dart';
 
 /// Warning shown while an account is in its 30-day deletion grace period,
 /// with the one-tap "Keep my account" restore action.
@@ -30,7 +31,7 @@ class DeletionBanner extends ConsumerWidget {
           Row(
             children: [
               const Icon(
-                Icons.warning_amber_rounded,
+                AppIcons.warning,
                 color: CluvoTheme.warning,
                 size: 20,
               ),
@@ -39,8 +40,8 @@ class DeletionBanner extends ConsumerWidget {
                 child: Text(
                   'Account scheduled for deletion',
                   style: CluvoTheme.body(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: CluvoTheme.ink,
                     height: 1.3,
                   ),
@@ -56,7 +57,7 @@ class DeletionBanner extends ConsumerWidget {
                       'Log in any time before then to cancel.'
                 : 'Your account is scheduled for permanent deletion.',
             style: CluvoTheme.body(
-              fontSize: 13,
+              fontSize: 14,
               color: CluvoTheme.muted,
               height: 1.5,
             ),
@@ -75,7 +76,7 @@ class DeletionBanner extends ConsumerWidget {
                 ),
               ),
               onPressed: () => _cancelAccountDeletion(context, ref),
-              icon: const Icon(Icons.favorite_border, size: 16),
+              icon: const Icon(AppIcons.save, size: 16),
               label: const Text('Keep my account'),
             ),
           ),

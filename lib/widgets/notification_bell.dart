@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/notification_provider.dart';
+import 'ui/app_icons.dart';
+import '../theme.dart';
 
 class NotificationBell extends ConsumerWidget {
   const NotificationBell({super.key});
@@ -15,19 +17,19 @@ class NotificationBell extends ConsumerWidget {
       children: [
         IconButton(
           tooltip: 'Notifications',
-          icon: const Icon(Icons.notifications_outlined),
+          icon: const Icon(AppIcons.notifications),
           onPressed: () => context.push('/notifications'),
         ),
         unread.when(
           data: (count) => count > 0
               ? Positioned(
-                  right: 6,
-                  top: 6,
+                  right: 0,
+                  top: 0,
                   child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: CluvoTheme.error,
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     constraints: const BoxConstraints(
                       minWidth: 18,
@@ -37,8 +39,9 @@ class NotificationBell extends ConsumerWidget {
                       count > 99 ? '99+' : '$count',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        height: 1.5,
                       ),
                       textAlign: TextAlign.center,
                     ),

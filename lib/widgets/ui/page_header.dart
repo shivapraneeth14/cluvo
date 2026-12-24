@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'app_icons.dart';
 
 /// Shared page header used by every full-screen sub-page.
 ///
@@ -13,7 +14,7 @@ class PageHeader extends StatelessWidget {
     this.title,
     this.titleWidget,
     this.onBack,
-    this.backIcon = Icons.arrow_back_ios_new_rounded,
+    this.backIcon = AppIcons.back,
     this.trailing,
     this.backgroundColor,
   }) : assert(
@@ -86,7 +87,7 @@ class PageHeader extends StatelessWidget {
     String? title,
     Widget? titleWidget,
     VoidCallback? onBack,
-    IconData backIcon = Icons.arrow_back_ios_new_rounded,
+    IconData backIcon = AppIcons.back,
   }) {
     final height = CluvoTheme.scaledMinHeight(context, CluvoTheme.appBarHeight);
     return PreferredSize(

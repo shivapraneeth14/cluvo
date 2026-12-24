@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ draws this at 288dp, so the dot is the same 22dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:fillColor="@color/chigzo_dot"
+        android:pathData="M133,144a11,11 0,1 0,22 0a11,11 0,1 0,-22 0" />
+</vector>
