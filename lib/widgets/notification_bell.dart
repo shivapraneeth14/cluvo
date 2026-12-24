@@ -14,6 +14,7 @@ class NotificationBell extends ConsumerWidget {
       clipBehavior: Clip.none,
       children: [
         IconButton(
+          tooltip: 'Notifications',
           icon: const Icon(Icons.notifications_outlined),
           onPressed: () => context.push('/notifications'),
         ),
