@@ -119,16 +119,6 @@ class DineScreen extends StatelessWidget {
                   label: 'Explore events',
                   onPressed: () => context.go('/events'),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'Dine is not available to book in this version of Chigzo.',
-                  textAlign: TextAlign.center,
-                  style: CluvoTheme.body(
-                    fontSize: 14,
-                    color: CluvoTheme.muted,
-                    height: 1.4,
-                  ),
-                ),
               ],
             ),
           ),
@@ -145,13 +135,23 @@ class _DineIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: 1.18,
+      // Shorter on tablets and sideways, so the button stays in view.
+      aspectRatio: switch (MediaQuery.sizeOf(context)) {
+        Size(width: < 600) => 1.18,
+        Size(height: < 500) => 4,
+        _ => 2.2,
+      },
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: CluvoTheme.lilac,
           borderRadius: BorderRadius.circular(24),
         ),
-        child: CustomPaint(painter: _PlatePainter()),
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: 1.18,
+            child: CustomPaint(painter: _PlatePainter()),
+          ),
+        ),
       ),
     );
   }

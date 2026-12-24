@@ -158,19 +158,13 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-/// Mood tiles — a horizontal scroller on phones, a 4-up grid on desktop.
-///
-/// A tile borrows the first matching event photo (title / category /
-/// description against the mood's match keys) from the events already loaded
-/// on Home. When nothing matches or an image is missing it falls back to the
-/// flat tinted icon tile.
+/// Mood shortcuts on Home: one icon on a plain tint, so every name is readable.
 class HomeMoodGrid extends StatelessWidget {
   const HomeMoodGrid({
     super.key,
     required this.moods,
     required this.columns,
     required this.onTap,
-    this.events = const [],
   });
 
   final List<Mood> moods;
@@ -178,10 +172,6 @@ class HomeMoodGrid extends StatelessWidget {
   /// Grid columns from 1024px up. `1` means the phone's horizontal scroller.
   final int columns;
   final ValueChanged<Mood> onTap;
-
-  /// Events already loaded for the Popular nearby section; used only as a
-  /// source of mood cover photos (never fetched separately).
-  final List<Event> events;
 
   static const _tints = <Color>[
     CluvoTheme.lilac,
@@ -192,21 +182,6 @@ class HomeMoodGrid extends StatelessWidget {
 
   static const double _cardWidth = 172;
   static const double _height = 104;
-
-  static String? _imageFor(Mood mood, List<Event> events) {
-    final keys = mood.matchKeys.map((k) => k.toLowerCase()).toList();
-    for (final event in events) {
-      final url = event.imageUrl;
-      if (url == null || url.isEmpty) continue;
-      final haystack = [
-        event.title,
-        event.category ?? '',
-        event.description ?? '',
-      ].join(' ').toLowerCase();
-      if (keys.any(haystack.contains)) return url;
-    }
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +202,6 @@ class HomeMoodGrid extends StatelessWidget {
             child: _MoodTile(
               mood: moods[i],
               tint: _tints[i % _tints.length],
-              imageUrl: _imageFor(moods[i], events),
               onTap: () => onTap(moods[i]),
             ),
           ),
@@ -249,7 +223,6 @@ class HomeMoodGrid extends StatelessWidget {
                 child: _MoodTile(
                   mood: moods[i],
                   tint: _tints[i % _tints.length],
-                  imageUrl: _imageFor(moods[i], events),
                   onTap: () => onTap(moods[i]),
                 ),
               ),
@@ -264,35 +237,33 @@ class _MoodTile extends StatelessWidget {
   const _MoodTile({
     required this.mood,
     required this.tint,
-    required this.imageUrl,
     required this.onTap,
   });
 
   final Mood mood;
   final Color tint;
-  final String? imageUrl;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final photo = imageUrl;
     return Material(
       color: tint,
       borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: photo != null && photo.isNotEmpty
-            ? _photoTile(context, photo)
-            : _flatTile(context),
+        child: _content(context),
       ),
     );
   }
 
-  Widget _flatTile(BuildContext context) {
+  Widget _content(BuildContext context) {
     return Container(
-      height: CluvoTheme.scaledMinHeight(context, 104),
-      padding: CluvoTheme.inset(context, const EdgeInsets.all(16)),
+      height: CluvoTheme.scaledMinHeight(
+        context,
+        CluvoTheme.fit(context, 88, HomeMoodGrid._height),
+      ),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -313,76 +284,6 @@ class _MoodTile extends StatelessWidget {
               fontSize: 12,
               color: CluvoTheme.muted,
               height: 1.3,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _photoTile(BuildContext context, String url) {
-    return SizedBox(
-      height: CluvoTheme.scaledMinHeight(context, 104),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.cover,
-            placeholder: (_, _) => ColoredBox(color: tint),
-            errorWidget: (_, _, _) => ColoredBox(color: tint),
-          ),
-          // Scrim keeps the white label readable on any borrowed photo.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x33000000),
-                  Color(0x00000000),
-                  Color(0x99000000),
-                ],
-                stops: [0, 0.45, 1],
-              ),
-            ),
-          ),
-          Padding(
-            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(
-                    color: CluvoTheme.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(mood.icon, size: 16, color: CluvoTheme.ink),
-                ),
-                const Spacer(),
-                Text(
-                  mood.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CluvoTheme.heading(
-                    fontSize: 16,
-                    color: CluvoTheme.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  mood.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CluvoTheme.body(
-                    fontSize: 12,
-                    color: CluvoTheme.white.withValues(alpha: 0.9),
-                    height: 1.3,
-                  ),
-                ),
-              ],
             ),
           ),
         ],
@@ -476,36 +377,43 @@ class HomeEventCard extends StatelessWidget {
                       // Reserved two lines + location line keep the card's
                       // height identical whether the title is 1 or 2 lines.
                       SizedBox(
-                        height: CluvoTheme.lineBoxHeight(
-                          context,
-                          16,
-                          1.28,
-                          lines: 2,
-                        ),
-                        child: Text(
-                          event.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: CluvoTheme.body(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: CluvoTheme.ink,
-                            height: 1.28,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      SizedBox(
-                        height: CluvoTheme.lineBoxHeight(context, 12, 1.3),
-                        child: Text(
-                          location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CluvoTheme.body(
-                            fontSize: 12,
-                            color: CluvoTheme.muted,
-                            height: 1.3,
-                          ),
+                        height:
+                            CluvoTheme.lineBoxHeight(
+                              context,
+                              16,
+                              1.28,
+                              lines: 2,
+                            ) +
+                            6 +
+                            CluvoTheme.lineBoxHeight(context, 12, 1.3),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                event.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: CluvoTheme.body(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: CluvoTheme.ink,
+                                  height: 1.28,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CluvoTheme.body(
+                                fontSize: 12,
+                                color: CluvoTheme.muted,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 6),

@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../utils/load_error.dart';
+import 'ui/app_empty_state.dart';
 import '../theme.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -104,7 +106,7 @@ class _EventDiscussionState extends State<EventDiscussion> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Check your connection and try again.';
+        _error = loadErrorText(e);
         _loading = false;
       });
     }
@@ -597,29 +599,19 @@ class _EventDiscussionState extends State<EventDiscussion> {
     }
 
     if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(AppIcons.alert, size: 32, color: context.cluvoTextSecondary),
-              const SizedBox(height: 8),
-              Text(
-                'Failed to load discussion.',
-                style: TextStyle(color: context.cluvoTextSecondary),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _error!,
-                style: TextStyle(
-                  color: context.cluvoTextSecondary,
-                  fontSize: 12,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+      return SingleChildScrollView(
+        child: AppEmptyState(
+          icon: AppIcons.offline,
+          title: 'Could not load the discussion',
+          body: _error!,
+          actionLabel: 'Retry',
+          onAction: () {
+            setState(() {
+              _loading = true;
+              _error = null;
+            });
+            _load();
+          },
         ),
       );
     }
@@ -764,16 +756,37 @@ class _EventDiscussionState extends State<EventDiscussion> {
                     ? CrossAxisAlignment.end
                     : CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    msg.senderName ?? 'Unknown',
-                    style: CluvoTheme.body(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: CluvoTheme.muted,
-                      height: 1.25,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          msg.senderName ?? 'Unknown',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CluvoTheme.body(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: CluvoTheme.muted,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                      // Same sheet as pressing and holding the message.
+                      IconButton(
+                        tooltip: 'Message options',
+                        onPressed: () => _showActions(msg),
+                        icon: const Icon(AppIcons.more, size: 18),
+                        color: CluvoTheme.muted,
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 3),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 13,

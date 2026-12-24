@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/providers/location_provider.dart';
@@ -108,6 +110,36 @@ void main() {
       expect(state.gpsLat, 12.9716);
       expect(state.gpsLng, 77.5946);
     });
+  });
+
+  group('permission question and the opening', () {
+    Future<void> check({required bool allowed}) async {
+      final over = Completer<void>();
+      final container = ProviderContainer(
+        overrides: [
+          locationServiceProvider.overrideWithValue(
+            _FakeLocationService(LocationResolution.granted('Mumbai')),
+          ),
+          locationOptionsProvider.overrideWith((ref) async => ['Mumbai']),
+          locationAllowedProvider.overrideWithValue(() async => allowed),
+        ],
+      );
+      addTearDown(container.dispose);
+      final detected = container
+          .read(locationControllerProvider.notifier)
+          .detectOnLaunch(openingOver: over.future);
+      await pumpEventQueue();
+      expect(
+        container.read(locationControllerProvider).status,
+        allowed ? LocationStatus.ready : LocationStatus.idle,
+      );
+      over.complete();
+      await detected;
+      expect(container.read(locationControllerProvider).city, 'Mumbai');
+    }
+
+    test('waits when the phone still has to ask', () => check(allowed: false));
+    test('starts at once when already allowed', () => check(allowed: true));
   });
 
   group('LocationController.detectOnLaunch', () {

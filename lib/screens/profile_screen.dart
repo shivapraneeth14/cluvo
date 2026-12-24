@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/load_error.dart';
 import '../legal_content.dart';
 import '../models/models.dart';
 import '../providers/activity_provider.dart';
@@ -149,7 +150,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: AppEmptyState(
               icon: AppIcons.offline,
               title: 'Could not load your profile',
-              body: 'Check your connection and try again.',
+              body: loadErrorText(e),
               actionLabel: 'Retry',
               onAction: () => ref.invalidate(profileProvider),
             ),

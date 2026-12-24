@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../providers/activity_provider.dart';
 import '../theme.dart';
 import '../utils.dart';
@@ -204,39 +206,12 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
             ),
           ),
           error: (e, _) => Center(
-            child: Padding(
-              padding: CluvoTheme.inset(context, const EdgeInsets.all(32)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(AppIcons.offline, size: 40, color: _muted),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Could not load your tickets.',
-                    style: TextStyle(
-                      fontFamily: CluvoTheme.bodyFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: _ink,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '$e',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: CluvoTheme.bodyFamily,
-                      fontSize: 12,
-                      color: _muted,
-                    ),
-                  ),
-                  SizedBox(height: CluvoTheme.gap(context, 16)),
-                  _inkButton(
-                    'Retry',
-                    () => ref.invalidate(myRegistrationsProvider),
-                  ),
-                ],
-              ),
+            child: AppEmptyState(
+              icon: AppIcons.offline,
+              title: 'Could not load your tickets',
+              body: loadErrorText(e),
+              actionLabel: 'Retry',
+              onAction: () => ref.invalidate(myRegistrationsProvider),
             ),
           ),
         ),
@@ -256,7 +231,7 @@ class _MyRegistrationsScreenState extends ConsumerState<MyRegistrationsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'TICKETS',
+            'Tickets',
             style: TextStyle(
               fontFamily: CluvoTheme.bodyFamily,
               fontSize: 12,

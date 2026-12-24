@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/ui/app_icons.dart';
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../supabase_client.dart';
 import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
 import '../widgets/payment_receipt.dart';
-import '../theme.dart';
 
 class PaymentDetailScreen extends StatefulWidget {
   final String? paymentId;
@@ -133,7 +135,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = isMissing(e) ? null : loadErrorText(e);
         _loading = false;
       });
     }
@@ -178,17 +180,31 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     }
     if (_error != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            _error!,
-            style: const TextStyle(color: CluvoTheme.error, fontSize: 14),
+        child: SingleChildScrollView(
+          child: AppEmptyState(
+            icon: AppIcons.offline,
+            title: 'Could not load this payment',
+            body: _error!,
+            actionLabel: 'Retry',
+            onAction: () {
+              setState(() {
+                _loading = true;
+                _error = null;
+              });
+              _load();
+            },
           ),
         ),
       );
     }
     if (_payment == null) {
-      return const Center(child: Text('Payment not found'));
+      return const Center(
+        child: AppEmptyState(
+          icon: AppIcons.card,
+          title: 'Payment not found',
+          body: 'We could not find this payment on your account.',
+        ),
+      );
     }
 
     final reg = _payment!['registrations'] as Map<String, dynamic>?;

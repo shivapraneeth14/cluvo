@@ -253,7 +253,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         } catch (_) {}
       }
     } catch (e) {
-      _showError('Failed to save: $e');
+      if (kDebugMode) debugPrint('Profile save failed: $e');
+      _showError('Could not save your profile. Please try again.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -466,7 +467,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       trailing: TextButton(
         onPressed: _saving ? null : _save,
         style: TextButton.styleFrom(
-          foregroundColor: CluvoTheme.accentDeep,
+          foregroundColor: CluvoTheme.ink,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           textStyle: const TextStyle(
             fontFamily: CluvoTheme.bodyFamily,
@@ -545,7 +546,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 color: CluvoTheme.accent,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(AppIcons.add, size: 24, color: CluvoTheme.white),
+              child: const Icon(
+                AppIcons.camera,
+                size: 20,
+                color: CluvoTheme.white,
+              ),
             ),
           ),
         ],
@@ -584,7 +589,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: CluvoTheme.field),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,

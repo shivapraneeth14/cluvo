@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/wishlist_provider.dart';
 import '../theme.dart';
@@ -63,9 +64,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         ? communities.length
         : wishlist.savedCommunities.length;
 
-    final summary = total == 0
+    final summary = wishlist.error != null
+        ? ''
+        : total == 0
         ? '0 saved'
-        : '$total saved · $eventCount events · $communityCount communities';
+        : '$total saved · $eventCount ${eventCount == 1 ? 'event' : 'events'} · '
+              '$communityCount '
+              '${communityCount == 1 ? 'community' : 'communities'}';
 
     return Scaffold(
       backgroundColor: CluvoTheme.paper,
@@ -131,7 +136,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                         ),
                       ),
                       SizedBox(height: CluvoTheme.gap(context, 16)),
-                      _segmented(eventCount, communityCount),
+                      wishlist.error != null
+                          ? _segmented(null, null)
+                          : _segmented(eventCount, communityCount),
                     ],
                   ),
                 ),
@@ -142,6 +149,19 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                     onRefresh: _refresh,
                     child: !wishlist.loaded
                         ? const _WishlistSkeleton()
+                        : wishlist.error != null
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              AppEmptyState(
+                                icon: AppIcons.offline,
+                                title: 'Could not load your wishlist',
+                                body: loadErrorText(wishlist.error!),
+                                actionLabel: 'Retry',
+                                onAction: _refresh,
+                              ),
+                            ],
+                          )
                         : (_tab == wishlistEvent
                               ? _buildEvents()
                               : _buildCommunities()),
@@ -155,7 +175,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     );
   }
 
-  Widget _segmented(int eventCount, int communityCount) {
+  Widget _segmented(int? eventCount, int? communityCount) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -167,8 +187,16 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         height: CluvoTheme.scaledMinHeight(context, 40),
         child: Row(
           children: [
-            _segment('Events · $eventCount', wishlistEvent),
-            _segment('Communities · $communityCount', wishlistCommunity),
+            _segment(
+              eventCount == null ? 'Events' : 'Events · $eventCount',
+              wishlistEvent,
+            ),
+            _segment(
+              communityCount == null
+                  ? 'Communities'
+                  : 'Communities · $communityCount',
+              wishlistCommunity,
+            ),
           ],
         ),
       ),
@@ -214,7 +242,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           AppEmptyState(
             icon: AppIcons.offline,
             title: 'Could not load saved events',
-            body: e.toString(),
+            body: loadErrorText(e),
             actionLabel: 'Retry',
             onAction: () => ref.invalidate(wishlistEventsProvider),
           ),
@@ -271,7 +299,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           AppEmptyState(
             icon: AppIcons.offline,
             title: 'Could not load saved communities',
-            body: e.toString(),
+            body: loadErrorText(e),
             actionLabel: 'Retry',
             onAction: () => ref.invalidate(wishlistCommunitiesProvider),
           ),

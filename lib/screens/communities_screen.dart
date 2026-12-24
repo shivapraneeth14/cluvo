@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/community_provider.dart';
 import '../providers/location_provider.dart';
@@ -150,7 +151,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
         AppEmptyState(
           icon: AppIcons.offline,
           title: 'Could not load communities',
-          body: 'Check your connection and try again.',
+          body: loadErrorText(state.error!),
           actionLabel: 'Retry',
           onAction: () => ref.read(communitiesProvider.notifier).refresh(),
         ),

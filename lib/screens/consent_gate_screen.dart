@@ -95,7 +95,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                           title:
                               'I confirm I meet the minimum age for events I book',
                           body:
-                              'Some events have age limits set by organisers.',
+                              'Some events have age limits set by organizers.',
                           onChanged: (v) =>
                               setState(() => _ageConfirmed = v),
                         ),

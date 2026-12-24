@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../providers/community_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/home_provider.dart';
@@ -161,8 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 12),
                     HomeMoodGrid(
                       moods: moods,
-                      columns: isDesktop ? 4 : 1,
-                      events: events.items,
+                      columns: isDesktop ? 5 : 1,
                       onTap: (mood) => _openSearch(mood.query),
                     ),
                     SizedBox(height: CluvoTheme.gap(context, 26)),
@@ -185,6 +186,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                             ),
                         ],
+                      )
+                    else if (events.error != null && featuredEvents.isEmpty)
+                      AppEmptyState(
+                        icon: AppIcons.offline,
+                        title: 'Could not load events',
+                        body: loadErrorText(events.error!),
+                        actionLabel: 'Retry',
+                        onAction: () =>
+                            ref.read(eventsProvider.notifier).refresh(),
                       )
                     else if (featuredEvents.isEmpty)
                       Padding(
@@ -225,6 +235,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             child: const _CardSkeleton(height: 128),
                           ),
                         ],
+                      )
+                    else if (communities.error != null && circle.isEmpty)
+                      AppEmptyState(
+                        icon: AppIcons.offline,
+                        title: 'Could not load communities',
+                        body: loadErrorText(communities.error!),
+                        actionLabel: 'Retry',
+                        onAction: () =>
+                            ref.read(communitiesProvider.notifier).refresh(),
                       )
                     else if (circle.isEmpty)
                       Padding(

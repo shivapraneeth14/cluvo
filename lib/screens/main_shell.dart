@@ -381,8 +381,8 @@ class _DeletionGraceDialog extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'You signed back in within the 30-day grace period. Keep '
-                    'your account to cancel the deletion, or continue and '
-                    'delete it now.',
+                    'your account to cancel the deletion, or sign out and it '
+                    'will be deleted on the date below.',
                     textAlign: TextAlign.center,
                     style: CluvoTheme.body(
                       fontSize: 14,
@@ -426,7 +426,7 @@ class _DeletionGraceDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   AppButton(
-                    label: 'Cancel deletion',
+                    label: 'Keep my account',
                     onPressed: () => Navigator.pop(context, true),
                   ),
                   const SizedBox(height: 10),

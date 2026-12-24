@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:math' show max;
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
+import '../widgets/checkout_actions.dart';
 import '../theme.dart';
 import '../widgets/ui/app_sheet.dart';
 import '../widgets/chigzo_logo.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -242,7 +246,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     // The lookup itself failed (network/timeout) — we do not know the outcome,
     // so report a neutral "still confirming" state instead of a red failure.
     return (
-      'We could not confirm your payment yet. If money was debited, your booking will confirm automatically — check My Registrations in a few minutes.',
+      'We could not confirm your payment yet. If money was debited, your booking will confirm automatically — check Your tickets in a few minutes.',
       false,
     );
   }
@@ -670,7 +674,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = isMissing(e) ? null : loadErrorText(e);
         _loading = false;
         _checkingRegistration = false;
       });
@@ -1132,79 +1136,31 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           onBack: _goBack,
         ),
         body: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: context.cluvoChipFill,
-                    borderRadius: BorderRadius.circular(18),
+          child: SingleChildScrollView(
+            child: _error == null
+                ? AppEmptyState(
+                    icon: AppIcons.eventBusy,
+                    title: 'Event unavailable',
+                    body:
+                        'This event isn’t available right now. Your tickets '
+                        'are still in your profile.',
+                    actionLabel: 'Explore events',
+                    onAction: () => context.go('/events'),
+                  )
+                : AppEmptyState(
+                    icon: AppIcons.offline,
+                    title: 'Could not load this event',
+                    body: _error!,
+                    actionLabel: 'Retry',
+                    onAction: () {
+                      setState(() {
+                        _loading = true;
+                        _checkingRegistration = true;
+                        _error = null;
+                      });
+                      _load();
+                    },
                   ),
-                  child: Icon(
-                    AppIcons.alert,
-                    size: 32,
-                    color: context.cluvoTextSecondary,
-                  ),
-                ),
-                SizedBox(height: CluvoTheme.gap(context, 18)),
-                Text(
-                  "We couldn't load this event",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: context.cluvoTextPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Please check your connection and try again.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: context.cluvoTextSecondary,
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.cluvoTextSecondary.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-                SizedBox(height: CluvoTheme.gap(context, 22)),
-                FilledButton.icon(
-                  onPressed: () => setState(() {
-                    _loading = true;
-                    _checkingRegistration = true;
-                    _error = null;
-                    _load();
-                  }),
-                  icon: const Icon(AppIcons.refresh, size: 18),
-                  label: const Text('Try again'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: CluvoTheme.primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       );
@@ -1233,117 +1189,131 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final oneLineBar =
         showRefundNote && screen.height < 500 && screen.width >= 560;
 
-    return Scaffold(
-      backgroundColor: context.cluvoBackground,
-      body: Column(
-        children: [
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _load,
-              child: CustomScrollView(
-                slivers: [
-                  // ── Hero: floating rounded image, title set into photo ─
-                  SliverToBoxAdapter(child: _buildHero(e)),
-
-                  // ── Content sheet ──────────────────────────────────────
-                  SliverToBoxAdapter(
-                    child: _readable(
-                      _buildSheet(e, communityName, communityAvatarUrl, price),
+    return AnnotatedRegion(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: context.cluvoBackground,
+        body: Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: CustomScrollView(
+                  slivers: [
+                    // ── Hero: floating rounded image, title set into photo ─
+                    // Light clock and battery while the photo is behind them.
+                    SliverToBoxAdapter(
+                      child: AnnotatedRegion(
+                        value: SystemUiOverlayStyle.light,
+                        child: _buildHero(e),
+                      ),
                     ),
-                  ),
 
-                  // ── Section body ───────────────────────────────────────
-                  SliverPadding(
-                    padding: CluvoTheme.inset(
-                      context,
-                      const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                    // ── Content sheet ──────────────────────────────────────
+                    SliverToBoxAdapter(
+                      child: _readable(
+                        _buildSheet(
+                          e,
+                          communityName,
+                          communityAvatarUrl,
+                          price,
+                        ),
+                      ),
                     ),
-                    sliver: _selectedSection == 'photos'
-                        ? SliverToBoxAdapter(
-                            child: _readable(
-                              CommunityPhotoGrid(
-                                media: _media,
-                                previewLimit: kEventMediaPreviewLimit,
-                                onSeeAll: _openEventMediaScreen,
+
+                    // ── Section body ───────────────────────────────────────
+                    SliverPadding(
+                      padding: CluvoTheme.inset(
+                        context,
+                        const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                      ),
+                      sliver: _selectedSection == 'photos'
+                          ? SliverToBoxAdapter(
+                              child: _readable(
+                                CommunityPhotoGrid(
+                                  media: _media,
+                                  previewLimit: kEventMediaPreviewLimit,
+                                  onSeeAll: _openEventMediaScreen,
+                                ),
                               ),
+                            )
+                          : SliverToBoxAdapter(
+                              child: _readable(_buildDiscussionSection()),
                             ),
-                          )
-                        : SliverToBoxAdapter(
-                            child: _readable(_buildDiscussionSection()),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // ── Sticky bottom bar: price + action ───────────────────────────
-          DecoratedBox(
-            decoration: const BoxDecoration(
-              color: CluvoTheme.white,
-              border: Border(top: BorderSide(color: CluvoTheme.line)),
-            ),
-            child: ClipRect(
-              child: SafeArea(
-                top: false,
-                child: _readable(
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_isRegistered)
-                        _registeredActionArea(
-                          price,
-                          _registrationStatus == 'attended',
-                        )
-                      else
-                        Padding(
-                          padding: CluvoTheme.inset(
-                            context,
-                            const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              _priceColumn(price),
-                              const SizedBox(width: 12),
-                              if (oneLineBar) ...[
-                                Expanded(
-                                  flex: 2,
-                                  child: _buildRefundDisclosure(),
-                                ),
+            // ── Sticky bottom bar: price + action ───────────────────────────
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                color: CluvoTheme.white,
+                border: Border(top: BorderSide(color: CluvoTheme.line)),
+              ),
+              child: ClipRect(
+                child: SafeArea(
+                  top: false,
+                  child: _readable(
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_isRegistered)
+                          _registeredActionArea(
+                            price,
+                            _registrationStatus == 'attended',
+                          )
+                        else
+                          Padding(
+                            padding: CluvoTheme.inset(
+                              context,
+                              const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                _priceColumn(price),
                                 const SizedBox(width: 12),
-                              ],
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: _buildActionButton(
-                                    price,
-                                    isFull,
-                                    eventStatus,
-                                    lifecycle,
+                                if (oneLineBar) ...[
+                                  Expanded(
+                                    flex: 2,
+                                    child: _buildRefundDisclosure(),
+                                  ),
+                                  const SizedBox(width: 12),
+                                ],
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: _buildActionButton(
+                                      price,
+                                      isFull,
+                                      eventStatus,
+                                      lifecycle,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      if (showRefundNote && !oneLineBar) ...[
-                        const SizedBox(height: 8),
-                        Padding(
-                          padding: CluvoTheme.inset(
-                            context,
-                            const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        if (showRefundNote && !oneLineBar) ...[
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: CluvoTheme.inset(
+                              context,
+                              const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            ),
+                            child: _buildRefundDisclosure(),
                           ),
-                          child: _buildRefundDisclosure(),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1419,11 +1389,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           },
         ),
       if (hasImage)
-        CachedNetworkImage(
-          imageUrl: imageUrl,
-          fit: BoxFit.cover,
-          placeholder: (_, _) => _buildBannerFallback(title),
-          errorWidget: (_, _, _) => _buildBannerFallback(title),
+        _HeroPoster(
+          url: imageUrl,
+          fallback: _buildBannerFallback(title),
+          bottom: 24,
         ),
       if (!showVideo && !hasImage) _buildBannerFallback(title),
     ];
@@ -1460,7 +1429,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ),
 
           // Status badge (Live / Ended / Cancelled) when relevant
-          Positioned(top: topInset + 14, right: 64, child: _heroStatusBadge(e)),
+          Positioned(top: topInset + 14, left: 72, child: _heroStatusBadge(e)),
 
           // Floating circle controls over the photo (p12)
           Positioned(
@@ -1497,16 +1466,22 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => setState(() => _heroMuted = !_heroMuted),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _heroMuted ? AppIcons.soundOff : AppIcons.soundOn,
-                    color: Colors.white,
-                    size: 16,
+                child: Semantics(
+                  button: true,
+                  label: _heroMuted ? 'Unmute' : 'Mute',
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _heroMuted ? AppIcons.soundOff : AppIcons.soundOn,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
                 ),
               ),
@@ -1868,7 +1843,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Organiser',
+                            'Organizer',
                             style: CluvoTheme.body(
                               fontSize: 14,
                               color: CluvoTheme.muted,
@@ -3483,60 +3458,21 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           ),
         ),
       ),
-      footer: Row(
-        children: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(null),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 52),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              foregroundColor: CluvoTheme.ink,
-              side: const BorderSide(color: CluvoTheme.line),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-              ),
-            ),
-            child: const Text('Not now'),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton(
-              onPressed:
-                  _acknowledged &&
-                      !_quoteLoading &&
-                      _quoteError == null &&
-                      _quote != null
-                  ? () => Navigator.of(context).pop({
-                      'acknowledged': true,
-                      'coupon_code': _appliedCoupon,
-                      'total': _quote?['total_payable'],
-                      'discount': _quote?['discount_amount'] ?? 0,
-                    })
-                  : null,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 52),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                backgroundColor: CluvoTheme.ink,
-                foregroundColor: CluvoTheme.white,
-                disabledBackgroundColor: CluvoTheme.disabledFill,
-                disabledForegroundColor: CluvoTheme.muted,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
-                ),
-              ),
-              // Wraps on a narrow phone; the amount is never cut off.
-              child: Text(
-                'Continue to payment · ${formatRupees(total)}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        ],
+      footer: CheckoutActions(
+        amount: formatRupees(total),
+        onLater: () => Navigator.of(context).pop(null),
+        onContinue:
+            _acknowledged &&
+                !_quoteLoading &&
+                _quoteError == null &&
+                _quote != null
+            ? () => Navigator.of(context).pop({
+                'acknowledged': true,
+                'coupon_code': _appliedCoupon,
+                'total': _quote?['total_payable'],
+                'discount': _quote?['discount_amount'] ?? 0,
+              })
+            : null,
       ),
     );
   }
@@ -3757,7 +3693,7 @@ class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Text('Cancel & refund'),
+          child: Text(paid > 0 ? 'Cancel & refund' : 'Cancel booking'),
         ),
       ],
     );
@@ -3773,7 +3709,7 @@ String paymentStatusMessage({
   required String? refundStatus,
 }) {
   if (status == 'success') {
-    return 'Payment received — we are confirming your booking. It will appear in your registrations shortly.';
+    return 'Payment received — we are confirming your booking. It will appear in Your tickets shortly.';
   }
   if (refundStatus != null && refundStatus != 'failed') {
     return refundStatus == 'processed'
@@ -3793,7 +3729,7 @@ String paymentStatusMessage({
     return 'Your booking was cancelled before the payment completed. If money was debited, it will be refunded automatically.';
   }
   if (status == 'pending' || status == null) {
-    return 'We have not received confirmation from the bank yet. If money was debited, your booking will confirm automatically — check My Registrations in a few minutes.';
+    return 'We have not received confirmation from the bank yet. If money was debited, your booking will confirm automatically — check Your tickets in a few minutes.';
   }
   return 'Payment failed. Try again.';
 }
@@ -3813,6 +3749,45 @@ bool isPaymentHardFailure({
 }
 
 /// White circular floating control used over the event hero photo.
+/// The whole poster, over a dimmed, soft copy of itself that fills the sides.
+class _HeroPoster extends StatelessWidget {
+  const _HeroPoster({
+    required this.url,
+    required this.fallback,
+    required this.bottom,
+  });
+
+  final String url;
+  final Widget fallback;
+
+  /// Height covered by the page's rounded edge.
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => CachedNetworkImage(
+    imageUrl: url,
+    placeholder: (_, _) => fallback,
+    errorWidget: (_, _, _) => fallback,
+    imageBuilder: (_, image) => Stack(
+      fit: StackFit.expand,
+      children: [
+        // Decoded a few pixels wide: soft without a costly blur.
+        Image(
+          image: ResizeImage(image, width: 12),
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          color: Colors.black38,
+          colorBlendMode: BlendMode.darken,
+        ),
+        Padding(
+          padding: EdgeInsets.only(bottom: bottom),
+          child: Image(image: image, fit: BoxFit.contain),
+        ),
+      ],
+    ),
+  );
+}
+
 class _HeroCircleButton extends StatelessWidget {
   const _HeroCircleButton({
     required this.icon,

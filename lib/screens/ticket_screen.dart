@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../utils/load_error.dart';
 import '../supabase_client.dart';
 import '../theme.dart';
 import '../utils/cancellation_terms.dart';
@@ -105,7 +106,8 @@ class _TicketScreenState extends State<TicketScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        // No row means a missing ticket, shown as such below.
+        _error = isMissing(e) ? null : loadErrorText(e);
         _loading = false;
       });
     }

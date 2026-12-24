@@ -168,36 +168,43 @@ class EventGridCard extends StatelessWidget {
                       // reserve the venue line, so the image above keeps the
                       // same height on every card in the row.
                       SizedBox(
-                        height: CluvoTheme.lineBoxHeight(
-                          context,
-                          16,
-                          1.28,
-                          lines: 2,
-                        ),
-                        child: Text(
-                          event.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: CluvoTheme.body(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            height: 1.28,
-                            color: CluvoTheme.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      SizedBox(
-                        height: CluvoTheme.lineBoxHeight(context, 12, 1.3),
-                        child: Text(
-                          venue,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CluvoTheme.body(
-                            fontSize: 12,
-                            color: CluvoTheme.muted,
-                            height: 1.3,
-                          ),
+                        height:
+                            CluvoTheme.lineBoxHeight(
+                              context,
+                              16,
+                              1.28,
+                              lines: 2,
+                            ) +
+                            4 +
+                            CluvoTheme.lineBoxHeight(context, 12, 1.3),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                event.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: CluvoTheme.body(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: CluvoTheme.ink,
+                                  height: 1.28,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              venue,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CluvoTheme.body(
+                                fontSize: 12,
+                                color: CluvoTheme.muted,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 5),

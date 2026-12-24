@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/notification_provider.dart';
 import '../supabase_client.dart';
@@ -77,7 +78,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
                           AppEmptyState(
                             icon: AppIcons.offline,
                             title: 'Could not load notifications',
-                            body: e.toString(),
+                            body: loadErrorText(e),
                             actionLabel: 'Retry',
                             onAction: () => ref.invalidate(notificationsProvider),
                           ),
@@ -97,11 +98,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   Widget _buildList(List<AppNotification> data) {
     final unreadCount = data.where((n) => !n.read).length;
     final unread = data.where((n) => !n.read).toList();
-    final summary = data.isEmpty
-        ? '0 notifications'
-        : unreadCount == 0
-        ? '${data.length} notifications'
-        : '${data.length} notifications · $unreadCount unread';
+    final total =
+        '${data.length} ${data.length == 1 ? 'notification' : 'notifications'}';
+    final summary = unreadCount == 0 ? total : '$total · $unreadCount unread';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +368,7 @@ class _NotificationCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: unread ? CluvoTheme.accentTint : CluvoTheme.white,
+        color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -407,7 +406,7 @@ class _NotificationCard extends StatelessWidget {
                                 fontSize: 16,
                                 fontWeight: unread
                                     ? FontWeight.w600
-                                    : FontWeight.w600,
+                                    : FontWeight.w500,
                                 color: CluvoTheme.ink,
                                 height: 1.3,
                               ),

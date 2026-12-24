@@ -84,10 +84,18 @@ class _SplashCanvasState extends State<SplashCanvas>
 /// Keeps the splash over [child] until the app has moved to its first page,
 /// then opens the dot onto it. Where the app goes is not decided here.
 class LaunchSplash extends StatefulWidget {
-  const LaunchSplash({super.key, required this.arrived, required this.child});
+  const LaunchSplash({
+    super.key,
+    required this.arrived,
+    required this.child,
+    this.onFinished,
+  });
 
   /// Whether the app has left its loading route.
   final bool Function() arrived;
+
+  /// Called once, when the page is fully visible.
+  final VoidCallback? onFinished;
   final Widget child;
 
   @override
@@ -123,6 +131,7 @@ class _LaunchSplashState extends State<LaunchSplash>
       if (open >= 1) {
         _ticker.stop();
         setState(() => _done = true);
+        widget.onFinished?.call();
         return;
       }
     }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/community_provider.dart';
 import '../providers/home_provider.dart';
@@ -294,7 +295,7 @@ class _EventsResults extends ConsumerWidget {
     return async.when(
       loading: () => const _ResultsSkeleton(),
       error: (e, _) => _ResultsError(
-        message: e.toString(),
+        message: loadErrorText(e),
         onRetry: () => ref.invalidate(searchEventsProvider),
       ),
       data: (events) {
@@ -321,7 +322,7 @@ class _CommunitiesResults extends ConsumerWidget {
     return async.when(
       loading: () => const _ResultsSkeleton(),
       error: (e, _) => _ResultsError(
-        message: e.toString(),
+        message: loadErrorText(e),
         onRetry: () => ref.invalidate(searchCommunitiesProvider(query)),
       ),
       data: (communities) {

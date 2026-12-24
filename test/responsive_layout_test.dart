@@ -609,11 +609,12 @@ void main() {
           tester.getSize(cards.at(0)).height,
           tester.getSize(cards.at(1)).height,
         );
-        final shortTitle = find.text('Short');
-        final longTitle = find.textContaining('Golden hour walk');
+        // A short title moves the venue up, never the price.
+        final prices = find.textContaining('₹499');
+        expect(prices, findsNWidgets(2));
         expect(
-          tester.getSize(shortTitle).height,
-          closeTo(tester.getSize(longTitle).height, 0.01),
+          tester.getTopLeft(prices.at(0)).dy,
+          closeTo(tester.getTopLeft(prices.at(1)).dy, 0.01),
         );
       },
     );
@@ -657,11 +658,12 @@ void main() {
         width: 320,
         textScale: 1.0,
       );
-      final shortTitle = find.text('Short');
-      final longTitle = find.textContaining('Golden hour walk');
+      // A short title moves the venue up, never the price.
+      final prices = find.textContaining('₹499');
+      expect(prices, findsNWidgets(2));
       expect(
-        tester.getSize(shortTitle).height,
-        closeTo(tester.getSize(longTitle).height, 0.01),
+        tester.getTopLeft(prices.at(0)).dy,
+        closeTo(tester.getTopLeft(prices.at(1)).dy, 0.01),
       );
     });
 

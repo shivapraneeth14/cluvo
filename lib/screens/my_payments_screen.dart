@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../providers/activity_provider.dart';
 import '../theme.dart';
 import '../utils.dart';
@@ -50,7 +51,7 @@ class MyPaymentsScreen extends ConsumerWidget {
         error: (e, _) => AppEmptyState(
           icon: AppIcons.offline,
           title: 'Could not load payments',
-          body: 'Check your connection and try again.',
+          body: loadErrorText(e),
           actionLabel: 'Retry',
           onAction: () => ref.invalidate(myPaymentsProvider),
         ),

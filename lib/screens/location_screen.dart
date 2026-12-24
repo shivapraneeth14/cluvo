@@ -109,7 +109,7 @@ class _LocationScreenState extends ConsumerState<LocationScreen> {
                       ),
                       SizedBox(height: CluvoTheme.gap(context, 28)),
                       Text(
-                        'Popular cities',
+                        'Cities',
                         style: CluvoTheme.body(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -256,19 +256,7 @@ class _SearchField extends StatelessWidget {
               ),
             )
           else
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: CluvoTheme.accent,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                AppIcons.search,
-                size: 16,
-                color: CluvoTheme.white,
-              ),
-            ),
+            const Icon(AppIcons.search, size: 20, color: CluvoTheme.muted),
         ],
       ),
     );

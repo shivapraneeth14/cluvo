@@ -169,6 +169,7 @@ class _ViewerCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      label: 'Close',
       child: GestureDetector(
         onTap: onTap,
         child: Container(

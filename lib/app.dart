@@ -43,6 +43,7 @@ class CluvoApp extends ConsumerStatefulWidget {
 }
 
 class _CluvoAppState extends ConsumerState<CluvoApp> {
+  final _openingOver = Completer<void>();
   late GoRouter _router;
 
   @override
@@ -289,7 +290,9 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(locationControllerProvider.notifier).detectOnLaunch();
+      ref
+          .read(locationControllerProvider.notifier)
+          .detectOnLaunch(openingOver: _openingOver.future);
     });
   }
 
@@ -417,6 +420,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
           data: media.copyWith(textScaler: resolvedScaler),
           child: LaunchSplash(
             arrived: _pastSplash,
+            onFinished: _openingOver.complete,
             child: child ?? const SizedBox.shrink(),
           ),
         );

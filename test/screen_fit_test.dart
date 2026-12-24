@@ -155,9 +155,12 @@ void main() {
           ),
         ),
       );
-      final pay = find.widgetWithText(
-        FilledButton,
-        'Continue to payment · ₹528.94',
+      // Large text puts the amount on its own line or stacks the buttons.
+      final pay = find.ancestor(
+        of: find.textContaining(
+          RegExp(r'^Continue to payment( · |\n)₹528\.94$'),
+        ),
+        matching: find.byType(FilledButton),
       );
       _expectVisible(tester, find.text('Book your ticket'), screen);
       _expectVisible(tester, find.text('Not now'), screen);
@@ -207,6 +210,26 @@ void main() {
       await tester.tap(cancel);
       await tester.pumpAndSettle();
       expect(results.single, isTrue);
+    });
+
+    testWidgets('free booking cancels without a refund: ${screen.name}', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        screen,
+        (context) => showDialog<Object?>(
+          context: context,
+          builder: (_) => const CancelRegistrationDialog(
+            rescheduled: false,
+            paid: 0,
+            feeKept: 0,
+            expectedRefund: 0,
+          ),
+        ),
+      );
+      _expectVisible(tester, find.text('Cancel booking'), screen);
+      expect(find.text('Cancel & refund'), findsNothing);
     });
 
     testWidgets('delete account fits: ${screen.name}', (tester) async {

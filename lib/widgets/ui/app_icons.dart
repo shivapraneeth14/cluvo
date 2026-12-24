@@ -15,6 +15,7 @@ abstract final class AppIcons {
   static const IconData block = LucideIcons300.ban;
   static const IconData business = LucideIcons300.briefcase;
   static const IconData camera = LucideIcons300.camera;
+  static const IconData more = LucideIcons300.ellipsis;
   static const IconData cancel = LucideIcons300.circleX;
   static const IconData card = LucideIcons300.creditCard;
   static const IconData celebrate = LucideIcons300.partyPopper;

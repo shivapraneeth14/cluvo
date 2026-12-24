@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import '../supabase_client.dart';
 import '../services/location_matching.dart';
 import '../services/location_service.dart';
@@ -71,6 +72,19 @@ class LocationState {
   int get hashCode => Object.hash(city, status, gpsLat, gpsLng);
 }
 
+/// Whether location was already allowed. Only looks; never asks.
+final locationAllowedProvider = Provider<Future<bool> Function()>(
+  (ref) => () async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      return permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse;
+    } catch (_) {
+      return false;
+    }
+  },
+);
+
 final locationControllerProvider =
     NotifierProvider<LocationController, LocationState>(LocationController.new);
 
@@ -102,7 +116,17 @@ class LocationController extends Notifier<LocationState> {
   }
 
   /// Runs once per app launch. Concurrent calls are ignored.
-  Future<void> detectOnLaunch() => _detect();
+  ///
+  /// When the phone still has to ask for permission, its question waits for
+  /// [openingOver] so it does not cover the opening. Already allowed: starts
+  /// at once, and Home is sorted before it is first seen.
+  Future<void> detectOnLaunch({Future<void>? openingOver}) async {
+    if (openingOver != null && !await ref.read(locationAllowedProvider)()) {
+      await openingOver;
+    }
+    if (_disposed) return;
+    await _detect();
+  }
 
   /// Re-runs detection from an explicit "Use my location" tap.
   Future<void> useMyLocation() => _detect();

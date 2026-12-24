@@ -18,10 +18,15 @@ void main() {
     required bool Function() arrived,
     VoidCallback? onTap,
     bool still = false,
+    VoidCallback? onFinished,
   }) => MaterialApp(
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: still),
-      child: LaunchSplash(arrived: arrived, child: child!),
+      child: LaunchSplash(
+        arrived: arrived,
+        onFinished: onFinished,
+        child: child!,
+      ),
     ),
     home: Center(
       child: TextButton(onPressed: onTap ?? () {}, child: const Text('page')),
@@ -44,6 +49,22 @@ void main() {
     expect(splash(), findsNothing);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('says once when it is over, and not before', (tester) async {
+    for (final still in [false, true]) {
+      SplashTiming.reset();
+      var finished = 0;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        app(arrived: () => true, still: still, onFinished: () => finished++),
+      );
+      await run(tester, 100);
+      expect(finished, 0);
+      await run(tester, 1500);
+      expect(splash(), findsNothing);
+      expect(finished, 1);
+    }
   });
 
   testWidgets('waits for the app however long loading takes', (tester) async {

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,11 +47,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         redirectTo: kIsWeb ? Uri.base.origin : 'chigzo://login',
       );
     } catch (e) {
+      if (kDebugMode) debugPrint('Google sign-in failed: $e');
       setState(() => _googleLoading = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Google sign-in failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not sign in with Google. Please try again.'),
+        ),
+      );
     }
   }
 
@@ -260,7 +263,7 @@ class _LoginForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Welcome back',
+          'Welcome to Chigzo',
           style: CluvoTheme.heading(
             context: context,
             fontSize: 32,

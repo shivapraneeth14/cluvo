@@ -68,11 +68,15 @@ class WishlistState {
   final bool loaded;
   final String? userId;
 
+  /// Why the saved list could not be read; not the same as nothing saved.
+  final Object? error;
+
   const WishlistState({
     this.savedEvents = const {},
     this.savedCommunities = const {},
     this.loaded = false,
     this.userId,
+    this.error,
   });
 }
 
@@ -96,7 +100,11 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
       state = const WishlistState(loaded: true);
       return;
     }
-    if (state.loaded && state.userId == session.user.id) return;
+    if (state.loaded &&
+        state.error == null &&
+        state.userId == session.user.id) {
+      return;
+    }
     try {
       final res = await supabase
           .from('wishlist')
@@ -122,8 +130,8 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
         loaded: true,
         userId: session.user.id,
       );
-    } catch (_) {
-      state = WishlistState(loaded: true, userId: session.user.id);
+    } catch (e) {
+      state = WishlistState(loaded: true, userId: session.user.id, error: e);
     }
   }
 
@@ -171,6 +179,7 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
         savedCommunities: state.savedCommunities,
         loaded: true,
         userId: state.userId,
+        error: state.error,
       );
     } else {
       state = WishlistState(
@@ -178,6 +187,7 @@ class WishlistNotifier extends StateNotifier<WishlistState> {
         savedCommunities: map,
         loaded: true,
         userId: state.userId,
+        error: state.error,
       );
     }
   }

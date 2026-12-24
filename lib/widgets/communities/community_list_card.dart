@@ -52,60 +52,66 @@ class CommunityListCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Reserve two title lines (and at least the 32 px heart
-                    // height) so every card starts from the same baseline and
-                    // long names stay readable on narrow screens / large text.
+                    // Room for two title and two text lines, so cards side by
+                    // side match. A short name leaves the spare room below.
                     SizedBox(
-                      height: math.max(
-                        32.0,
-                        CluvoTheme.lineBoxHeight(
-                          context,
-                          16,
-                          1.3,
-                          lines: 2,
-                        ),
-                      ),
-                      child: Row(
+                      height:
+                          math.max(
+                            32.0,
+                            CluvoTheme.lineBoxHeight(
+                              context,
+                              16,
+                              1.3,
+                              lines: 2,
+                            ),
+                          ) +
+                          2 +
+                          CluvoTheme.lineBoxHeight(
+                            context,
+                            14,
+                            1.45,
+                            lines: 2,
+                          ),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  community.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: CluvoTheme.body(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: CluvoTheme.ink,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              AppHeartButton(
+                                type: wishlistCommunity,
+                                id: community.id,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Flexible(
                             child: Text(
-                              community.name,
+                              blurb,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: CluvoTheme.body(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: CluvoTheme.ink,
-                                height: 1.3,
+                                fontSize: 14,
+                                color: CluvoTheme.muted,
+                                height: 1.45,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          AppHeartButton(
-                            type: wishlistCommunity,
-                            id: community.id,
-                          ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    SizedBox(
-                      height: CluvoTheme.lineBoxHeight(
-                        context,
-                        14,
-                        1.45,
-                        lines: 2,
-                      ),
-                      child: Text(
-                        blurb,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CluvoTheme.body(
-                          fontSize: 14,
-                          color: CluvoTheme.muted,
-                          height: 1.45,
-                        ),
                       ),
                     ),
                     const SizedBox(height: 10),

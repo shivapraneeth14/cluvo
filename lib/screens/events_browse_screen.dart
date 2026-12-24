@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../utils/load_error.dart';
+import '../widgets/ui/app_empty_state.dart';
 import '../theme.dart';
 import '../models/models.dart';
 import '../providers/event_provider.dart';
@@ -152,7 +154,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
             _buildSearchRow(),
             SizedBox(height: CluvoTheme.gap(context, 14)),
             _buildCategoryChips(),
-            _buildCountLine(state),
+            if (state.items.isNotEmpty) _buildCountLine(state),
             Expanded(
               child: state.loading && state.items.isEmpty
                   ? _buildSkeleton()
@@ -273,10 +275,8 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   }
 
   Widget _buildCountLine(PaginatedList<Event> state) {
-    final city = ref.watch(locationControllerProvider.select((s) => s.city));
     final count = state.items.length;
     final suffix = state.hasMore ? '+' : '';
-    final where = (city == null || city.isEmpty) ? 'your area' : city;
     return Padding(
       padding: CluvoTheme.inset(
         context,
@@ -285,7 +285,7 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          '$count$suffix events in $where',
+          '$count$suffix ${count == 1 && suffix.isEmpty ? 'event' : 'events'} found',
           style: CluvoTheme.body(
             fontSize: 12,
             color: CluvoTheme.muted,
@@ -418,32 +418,13 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
 
   Widget _buildError(String errorMsg) {
     return Center(
-      child: Padding(
-        padding: CluvoTheme.inset(context, const EdgeInsets.all(32)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(AppIcons.alert, size: 40, color: context.cluvoTextSecondary),
-            const SizedBox(height: 12),
-            Text(
-              'Could not load events.\n$errorMsg',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.cluvoTextSecondary),
-            ),
-            SizedBox(height: CluvoTheme.gap(context, 16)),
-            OutlinedButton.icon(
-              onPressed: () => ref.read(eventsProvider.notifier).refresh(),
-              icon: const Icon(AppIcons.refresh, size: 16),
-              label: const Text('Tap to Retry'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: CluvoTheme.primary,
-                side: const BorderSide(color: CluvoTheme.primary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: AppEmptyState(
+          icon: AppIcons.offline,
+          title: 'Could not load events',
+          body: loadErrorText(errorMsg),
+          actionLabel: 'Retry',
+          onAction: () => ref.read(eventsProvider.notifier).refresh(),
         ),
       ),
     );
@@ -568,7 +549,6 @@ class EventFilterSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Subscribe so the sheet reflects filter changes as they happen.
-    final resultCount = ref.watch(eventsProvider).items.length;
     final categories =
         ref.watch(categoryCountsProvider).valueOrNull ?? const [];
     final n = ref.read(eventsProvider.notifier);
@@ -750,7 +730,7 @@ class EventFilterSheet extends ConsumerWidget {
         ],
       ),
       footer: AppButton(
-        label: 'Show $resultCount events',
+        label: 'Show events',
         onPressed: () => Navigator.of(context).pop(),
       ),
     );
