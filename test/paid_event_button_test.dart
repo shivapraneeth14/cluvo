@@ -30,6 +30,9 @@ Map<String, dynamic> _fakeEvent = {
 /// The community's own rate; null means the platform's usual 6%.
 num? _commissionPercent;
 
+/// What `event_fee_rates` answers; null when the lookup finds nothing.
+Map<String, num>? _feeRates;
+
 class _FakeHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) => _FakeHttpClient();
@@ -83,6 +86,9 @@ String _bodyFor(Uri url) {
         'commission_percent': _commissionPercent,
       },
     });
+  }
+  if (path.contains('/rest/v1/rpc/event_fee_rates')) {
+    return jsonEncode(_feeRates);
   }
   if (path.contains('/rest/v1/media')) {
     return '[]';
@@ -228,6 +234,24 @@ void main() {
 
     expect(find.text('Pay ₹536.43'), findsOneWidget);
     expect(find.text('+ ₹37.43 platform fee'), findsOneWidget);
+  });
+
+  testWidgets('the amount includes GST on the fee, as on the website', (
+    tester,
+  ) async {
+    _fakeEvent['price'] = 50000;
+    _commissionPercent = 6;
+    _feeRates = {'commission_percent': 10, 'gst_percent': 18};
+    addTearDown(() {
+      _commissionPercent = null;
+      _feeRates = null;
+    });
+
+    await _pumpScreen(tester);
+
+    // 10% of 500 is 50, and 18% of that is 9.
+    expect(find.text('Pay ₹559'), findsOneWidget);
+    expect(find.text('+ ₹59 platform fee'), findsOneWidget);
   });
 
   for (final (width, scale) in [(320.0, 1.0), (320.0, 2.0), (390.0, 1.4)]) {

@@ -55,6 +55,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   List<Map<String, dynamic>> _media = [];
   final GlobalKey _posterKey = GlobalKey();
   bool _loading = true;
+
+  /// The two rates checkout charges, as the website shows them; null if unknown.
+  Map<String, dynamic>? _feeRates;
   String? _error;
   bool _isRegistered = false;
   String? _registrationStatus;
@@ -596,6 +599,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           .eq('mediable_id', widget.id)
           .order('sort_order');
 
+      final feeRatesFuture = _fetchFeeRates();
+
       bool registered = false;
       bool isAdmin = false;
       if (session != null) {
@@ -632,8 +637,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                 true;
           }
         }
+        final feeRates = await feeRatesFuture;
+        if (!mounted) return;
         setState(() {
           _event = event;
+          _feeRates = feeRates;
           _media = (results[1] as List).cast<Map<String, dynamic>>();
           _isRegistered = registered;
           _registrationStatus = _registrationStatus;
@@ -667,8 +675,11 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           getParsedDate(event, 'start_date');
           getParsedDate(event, 'end_date');
         }
+        final feeRates = await feeRatesFuture;
+        if (!mounted) return;
         setState(() {
           _event = event;
+          _feeRates = feeRates;
           _media = (results[1] as List).cast<Map<String, dynamic>>();
           _loading = false;
           _checkingRegistration = false;
@@ -681,6 +692,19 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         _loading = false;
         _checkingRegistration = false;
       });
+    }
+  }
+
+  /// Never stops the page from loading: without it the price falls back to the
+  /// community's own rate.
+  Future<Map<String, dynamic>?> _fetchFeeRates() async {
+    try {
+      return await supabase
+          .rpc('event_fee_rates', params: {'p_event_id': widget.id})
+          .maybeSingle()
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return null;
     }
   }
 
@@ -2080,12 +2104,16 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     );
   }
 
-  // Platform fee as a percent of the (post-coupon) ticket, in paise. No GST.
+  // Platform fee and its GST for this event, in paise, shown until the server's
+  // quote replaces it.
   int _feeAmountPaise(int ticketPaise) {
     final community = _event?['communities'] as Map<String, dynamic>?;
-    final commissionPercent = (community?['commission_percent'] as num?)
-        ?.toDouble();
-    return platformFeeTotal(ticketPaise, commissionPercent);
+    return platformFeeTotal(
+      ticketPaise,
+      (_feeRates?['commission_percent'] ?? community?['commission_percent'])
+          as num?,
+      _feeRates?['gst_percent'] as num?,
+    );
   }
 
   static const _refundPolicyText =
