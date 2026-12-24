@@ -47,10 +47,13 @@ class HomeHeader extends ConsumerWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              const Icon(
+              Icon(
                 Icons.notifications_outlined,
                 size: 20,
                 color: CluvoTheme.ink,
+                semanticLabel: unread > 0
+                    ? 'Notifications, $unread unread'
+                    : 'Notifications',
               ),
               if (unread > 0)
                 Positioned(
