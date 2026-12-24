@@ -45,6 +45,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await supabase.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: kIsWeb ? Uri.base.origin : 'chigzo://login',
+        // Otherwise Google silently reuses the last account.
+        queryParams: const {'prompt': 'select_account'},
       );
     } catch (e) {
       if (kDebugMode) debugPrint('Google sign-in failed: $e');
