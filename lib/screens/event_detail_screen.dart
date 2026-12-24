@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../utils/cancellation_terms.dart';
 import '../utils/external_links.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../config.dart';
@@ -15,6 +16,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/razorpay_web.dart';
 import '../widgets/community_photo_grid.dart';
 import '../widgets/dotted_divider.dart';
+import '../widgets/events/rescheduled_banner.dart';
 import '../widgets/event_discussion.dart';
 import '../widgets/lifecycle_ticker.dart';
 import '../widgets/media/hero_video.dart';
@@ -48,6 +50,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   bool _isRegistered = false;
   String? _registrationStatus;
   String? _registrationId;
+  CancellationTerms? _cancellationTerms;
   bool _checkingRegistration = true;
   bool _registering = false;
   bool _processingPayment = false;
@@ -633,6 +636,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           _loading = false;
           _checkingRegistration = false;
         });
+        unawaited(_loadCancellationTerms());
         if (regData != null && regData['status'] == 'pending') {
           _verifyPayment();
         }
@@ -926,18 +930,46 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     if (mounted) setState(() => _registering = false);
   }
 
+  bool get _rescheduled => _cancellationTerms?.rescheduled == true;
+
   bool _cancellationClosed() {
     final e = _event;
     if (e == null) return false;
-    final start = getParsedDate(e, 'start_date');
-    if (start == null) return false;
-    return !DateTime.now().isBefore(start.subtract(const Duration(hours: 24)));
+    return cancellationIsClosed(
+      _cancellationTerms,
+      getParsedDate(e, 'start_date'),
+      DateTime.now(),
+    );
+  }
+
+  // Until when this booking may be cancelled is the server's decision.
+  Future<void> _loadCancellationTerms() async {
+    CancellationTerms? terms;
+    if (_isRegistered) {
+      try {
+        terms = CancellationTerms.parse(
+          await supabase
+              .rpc('my_cancellation_terms', params: {'p_event_id': widget.id})
+              .timeout(const Duration(seconds: 15)),
+        );
+      } catch (_) {
+        terms = null; // the ordinary 24 hours, and the server still decides
+      }
+    }
+    if (mounted) setState(() => _cancellationTerms = terms);
   }
 
   Future<void> _cancelRegistration() async {
     if (_registering) return;
+    // The booking may be newer than the last answer (just booked, just rescheduled).
+    await _loadCancellationTerms();
+    if (!mounted) return;
     if (_cancellationClosed()) {
-      _showError('Cancellations close 24 hours before the event starts.');
+      _showError(
+        _rescheduled
+            ? 'This event has started, so the ticket can no longer be refunded.'
+            : 'Cancellations close 24 hours before the event starts.',
+      );
       return;
     }
 
@@ -971,6 +1003,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         : await showDialog<bool>(
             context: context,
             builder: (ctx) => _CancelRegistrationDialog(
+              rescheduled: _rescheduled,
               paid: paid,
               feeKept: feeKept,
               expectedRefund: expectedRefund,
@@ -2004,7 +2037,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       'Cancel more than 24 hours before the event starts for a refund. '
       'Ticket refunds exclude the non-refundable platform fee. If the '
       'organizer cancels, you receive a refund of the ticket price only; '
-      'the platform fee is kept.';
+      'the platform fee is kept. If the date changes after you booked, you may '
+      'cancel until the new start time.';
 
   void _showRefundPolicy() {
     showModalBottomSheet<void>(
@@ -2442,7 +2476,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
               ),
             )
           : Text(
-              'Cancel',
+              _rescheduled ? 'Can\'t attend' : 'Cancel',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: cancellationClosed || eventCancelled
@@ -2476,6 +2510,14 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           lineColor: context.cluvoBorder,
           notchColor: context.cluvoBackground,
         ),
+        if (_rescheduled && !eventCancelled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: RescheduledBanner(
+              terms: _cancellationTerms!,
+              paid: price > 0,
+            ),
+          ),
         if (eventCancelled) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -3564,11 +3606,13 @@ class _TicketPerforation extends StatelessWidget {
 /// the Confirm button is enabled. The acknowledgment is sent to the
 /// cancel-registration edge function (policy_acknowledged) for the audit log.
 class _CancelRegistrationDialog extends StatefulWidget {
+  final bool rescheduled;
   final int paid;
   final int feeKept;
   final int expectedRefund;
 
   const _CancelRegistrationDialog({
+    required this.rescheduled,
     required this.paid,
     required this.feeKept,
     required this.expectedRefund,
@@ -3604,7 +3648,13 @@ class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
             ),
           ),
           const SizedBox(width: 10),
-          const Flexible(child: Text('Cancel registration?')),
+          Flexible(
+            child: Text(
+              widget.rescheduled
+                  ? 'Can\'t attend the new date?'
+                  : 'Cancel registration?',
+            ),
+          ),
         ],
       ),
       content: ConstrainedBox(
@@ -3617,7 +3667,7 @@ class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Your registration will be cancelled.',
+                'Your registration will be cancelled. The ticket cannot be used at the door afterwards.',
                 style: TextStyle(fontSize: 14),
               ),
               if (paid > 0) ...[
