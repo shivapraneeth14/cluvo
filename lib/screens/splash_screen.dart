@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -82,10 +83,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   const Spacer(flex: 5),
                   const ChigzoAsterisk(size: 84),
                   const SizedBox(height: 22),
-                  const ChigzoWordmark(
-                    fontSize: 58,
-                    color: CluvoTheme.white,
-                  ),
+                  const ChigzoWordmark(fontSize: 58, color: CluvoTheme.white),
                   const SizedBox(height: 16),
                   Text(
                     'Find your people.\nFind your plans.',
@@ -97,7 +95,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     ),
                   ),
                   const Spacer(flex: 4),
-                  _TiltedPhotoStack(width: contentWidth),
+                  // Landscape phones and large text have no room for the cards.
+                  if (size.height >=
+                      520 *
+                          math.max(
+                            1,
+                            MediaQuery.textScalerOf(context).scale(1),
+                          ))
+                    _TiltedPhotoStack(width: contentWidth),
                 ],
               ),
             ),
@@ -193,9 +198,7 @@ class _PhotoCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: colors,
         ),
-        border: Border.all(
-          color: CluvoTheme.white.withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: CluvoTheme.white.withValues(alpha: 0.08)),
       ),
       child: Center(
         child: Icon(

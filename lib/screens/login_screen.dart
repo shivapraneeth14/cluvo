@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,7 +115,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: Column(
         children: [
           SizedBox(
-            height: (height * 0.46).clamp(240.0, 420.0),
+            // A landscape phone keeps the sign-in button on screen.
+            height: height < 500
+                ? 88 + MediaQuery.paddingOf(context).top
+                : (height * 0.46).clamp(240.0, 420.0),
             child: const _LoginHero(),
           ),
           Expanded(
@@ -121,11 +126,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               builder: (context, constraints) {
                 final available =
                     constraints.maxHeight - topGap - bottomGap - bottomInset;
+                // Tablets: the button does not stretch from edge to edge.
+                final side = math.max(24.0, (constraints.maxWidth - 420) / 2);
                 return SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
-                    24,
+                    side,
                     topGap,
-                    24,
+                    side,
                     bottomGap + bottomInset,
                   ),
                   child: ConstrainedBox(

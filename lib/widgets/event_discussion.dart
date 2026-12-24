@@ -341,70 +341,74 @@ class _EventDiscussionState extends State<EventDiscussion> {
     final canDelete = isOwn || widget.isAdmin;
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isOwn)
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _edit(msg);
-                },
-              ),
-            if (canDelete)
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text(
-                  'Delete',
-                  style: TextStyle(color: Colors.red),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isOwn)
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: const Text('Edit'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _edit(msg);
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _delete(msg.id);
-                },
-              ),
-            if (!isOwn && widget.isAdmin)
-              ListTile(
-                leading: const Icon(Icons.block, color: Colors.orange),
-                title: const Text(
-                  'Restrict user',
-                  style: TextStyle(color: Colors.orange),
+              if (canDelete)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  title: const Text(
+                    'Delete',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _delete(msg.id);
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _restrictUser(msg.userId);
-                },
-              ),
-            if (!isOwn) ...[
-              ListTile(
-                leading: const Icon(Icons.flag_outlined, color: Colors.red),
-                title: const Text(
-                  'Report',
-                  style: TextStyle(color: Colors.red),
+              if (!isOwn && widget.isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.block, color: Colors.orange),
+                  title: const Text(
+                    'Restrict user',
+                    style: TextStyle(color: Colors.orange),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _restrictUser(msg.userId);
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _report(msg);
-                },
-              ),
+              if (!isOwn) ...[
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined, color: Colors.red),
+                  title: const Text(
+                    'Report',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _report(msg);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.visibility_off_outlined),
+                  title: Text('Block ${msg.senderName ?? 'user'}'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _blockUser(msg.userId);
+                  },
+                ),
+              ],
               ListTile(
-                leading: const Icon(Icons.visibility_off_outlined),
-                title: Text('Block ${msg.senderName ?? 'user'}'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _blockUser(msg.userId);
-                },
+                leading: const Icon(Icons.close),
+                title: const Text('Cancel'),
+                onTap: () => Navigator.pop(ctx),
               ),
             ],
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: const Text('Cancel'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -419,28 +423,32 @@ class _EventDiscussionState extends State<EventDiscussion> {
     };
     final duration = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'Stop this person posting',
-                style: TextStyle(fontWeight: FontWeight.w600),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'Stop this person posting',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
-            ),
-            for (final d in durations.entries)
+              for (final d in durations.entries)
+                ListTile(
+                  title: Text(d.value),
+                  onTap: () => Navigator.pop(ctx, d.key),
+                ),
               ListTile(
-                title: Text(d.value),
-                onTap: () => Navigator.pop(ctx, d.key),
+                leading: const Icon(Icons.close),
+                title: const Text('Cancel'),
+                onTap: () => Navigator.pop(ctx),
               ),
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: const Text('Cancel'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -476,25 +484,29 @@ class _EventDiscussionState extends State<EventDiscussion> {
     ];
     final reason = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'Report message',
-                style: TextStyle(fontWeight: FontWeight.w600),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'Report message',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
-            ),
-            for (final r in reasons)
-              ListTile(title: Text(r), onTap: () => Navigator.pop(ctx, r)),
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: const Text('Cancel'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-          ],
+              for (final r in reasons)
+                ListTile(title: Text(r), onTap: () => Navigator.pop(ctx, r)),
+              ListTile(
+                leading: const Icon(Icons.close),
+                title: const Text('Cancel'),
+                onTap: () => Navigator.pop(ctx),
+              ),
+            ],
+          ),
         ),
       ),
     );

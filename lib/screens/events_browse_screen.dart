@@ -11,6 +11,7 @@ import '../providers/paginated_provider.dart';
 import '../supabase_client.dart';
 import '../services/location_matching.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/ui/app_sheet.dart';
 import '../widgets/events/category_chips.dart';
 import '../widgets/events/event_grid_card.dart';
 import '../widgets/events/events_skeleton.dart';
@@ -127,15 +128,10 @@ class _EventsBrowseScreenState extends ConsumerState<EventsBrowseScreen> {
   }
 
   Future<void> _openFiltersSheet() async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: CluvoTheme.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const _FilterSheet(),
+      builder: (_) => const EventFilterSheet(),
     );
   }
 
@@ -503,8 +499,9 @@ class _FilterButton extends StatelessWidget {
 /// Bottom-sheet panel holding the long-tail filters: price, sort and an exact
 /// date. Reads and writes [eventsProvider] directly, so it stays in sync with
 /// the quick chips above the grid.
-class _FilterSheet extends ConsumerWidget {
-  const _FilterSheet();
+@visibleForTesting
+class EventFilterSheet extends ConsumerWidget {
+  const EventFilterSheet({super.key});
 
   void _apply(
     WidgetRef ref, {
@@ -607,231 +604,161 @@ class _FilterSheet extends ConsumerWidget {
       }
     }
 
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.60;
-
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            10,
-            20,
-            16 + MediaQuery.of(context).viewInsets.bottom,
+    return AppSheet(
+      header: Row(
+        children: [
+          _SheetCloseButton(onTap: () => Navigator.of(context).pop()),
+          const SizedBox(width: 10),
+          Text(
+            'Filters',
+            style: CluvoTheme.heading(
+              context: context,
+              fontSize: 20,
+              letterSpacing: -0.4,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: CluvoTheme.line,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+          const Spacer(),
+          TextButton(
+            onPressed: () => n.clearFilters(),
+            style: TextButton.styleFrom(
+              foregroundColor: CluvoTheme.accent,
+              textStyle: const TextStyle(
+                fontFamily: CluvoTheme.bodyFamily,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionLabel(context, 'Price'),
+          _chipRow([
+            _sheetChip(
+              'Any',
+              priceValue == 'any',
+              () => _apply(ref, freeOnly: false, paidOnly: false),
+            ),
+            _sheetChip(
+              'Free',
+              priceValue == 'free',
+              () => _apply(ref, freeOnly: true, paidOnly: false),
+            ),
+            _sheetChip(
+              'Paid',
+              priceValue == 'paid',
+              () => _apply(ref, freeOnly: false, paidOnly: true),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          _sectionLabel(context, 'Sort by'),
+          _chipRow([
+            _sheetChip(
+              'Recommended',
+              sortValue == 'none',
+              () => _apply(ref, clearPriceSort: true, clearDistanceSort: true),
+            ),
+            _sheetChip(
+              'Soonest',
+              sortValue == 'soonest',
+              () => _apply(ref, priceSort: 'soonest', clearDistanceSort: true),
+            ),
+            _sheetChip(
+              'Lowest price',
+              sortValue == 'low',
+              () => _apply(ref, priceSort: 'low', clearDistanceSort: true),
+            ),
+            _sheetChip(
+              'Highest price',
+              sortValue == 'high',
+              () => _apply(ref, priceSort: 'high', clearDistanceSort: true),
+            ),
+            _sheetChip(
+              'Nearest',
+              sortValue == 'nearToFar',
+              () =>
+                  _apply(ref, distanceSort: 'nearToFar', clearPriceSort: true),
+            ),
+            _sheetChip(
+              'Farthest',
+              sortValue == 'farToNear',
+              () =>
+                  _apply(ref, distanceSort: 'farToNear', clearPriceSort: true),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          _sectionLabel(context, 'Date'),
+          _chipRow([
+            _sheetChip(
+              'All',
+              dateChoice == 'all',
+              () => _apply(ref, clearDate: true),
+            ),
+            _sheetChip('Today', dateChoice == 'today', () {
+              final now = DateTime.now();
+              _apply(ref, date: now);
+            }),
+            _sheetChip('Tomorrow', dateChoice == 'tomorrow', () {
+              final now = DateTime.now().add(const Duration(days: 1));
+              _apply(ref, date: now);
+            }),
+            _sheetChip('Upcoming', dateChoice == 'upcoming', () {
+              final tomorrow = DateTime.now().add(const Duration(days: 1));
+              _apply(ref, dateFrom: tomorrow);
+            }),
+            AppChip(
+              label: explicitDate != null
+                  ? _formatShortDate(explicitDate)
+                  : 'Pick date',
+              icon: Icons.calendar_today_outlined,
+              selected: explicitDate != null,
+              onTap: () => _pickDate(context, ref),
+            ),
+            if (explicitDate != null)
+              _sheetChip(
+                'Clear date',
+                false,
+                () => _apply(ref, clearDate: true),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          _sectionLabel(context, 'Category'),
+          _chipRow([
+            _sheetChip(
+              'All',
+              n.category == null,
+              () => _setCategory(ref, null),
+            ),
+            for (final category in categories)
+              _sheetChip(
+                category.category,
+                n.category == category.category,
+                () => _setCategory(
+                  ref,
+                  n.category == category.category ? null : category.category,
                 ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  _SheetCloseButton(onTap: () => Navigator.of(context).pop()),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Filters',
-                    style: CluvoTheme.heading(
-                      context: context,
-                      fontSize: 20,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => n.clearFilters(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: CluvoTheme.accent,
-                      textStyle: const TextStyle(
-                        fontFamily: CluvoTheme.bodyFamily,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: const Text('Reset'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _sectionLabel(context, 'Price'),
-                      _chipRow([
-                        _sheetChip(
-                          'Any',
-                          priceValue == 'any',
-                          () => _apply(ref, freeOnly: false, paidOnly: false),
-                        ),
-                        _sheetChip(
-                          'Free',
-                          priceValue == 'free',
-                          () => _apply(ref, freeOnly: true, paidOnly: false),
-                        ),
-                        _sheetChip(
-                          'Paid',
-                          priceValue == 'paid',
-                          () => _apply(ref, freeOnly: false, paidOnly: true),
-                        ),
-                      ]),
-                      const SizedBox(height: 16),
-                      _sectionLabel(context, 'Sort by'),
-                      _chipRow([
-                        _sheetChip(
-                          'Recommended',
-                          sortValue == 'none',
-                          () => _apply(
-                            ref,
-                            clearPriceSort: true,
-                            clearDistanceSort: true,
-                          ),
-                        ),
-                        _sheetChip(
-                          'Soonest',
-                          sortValue == 'soonest',
-                          () => _apply(
-                            ref,
-                            priceSort: 'soonest',
-                            clearDistanceSort: true,
-                          ),
-                        ),
-                        _sheetChip(
-                          'Lowest price',
-                          sortValue == 'low',
-                          () => _apply(
-                            ref,
-                            priceSort: 'low',
-                            clearDistanceSort: true,
-                          ),
-                        ),
-                        _sheetChip(
-                          'Highest price',
-                          sortValue == 'high',
-                          () => _apply(
-                            ref,
-                            priceSort: 'high',
-                            clearDistanceSort: true,
-                          ),
-                        ),
-                        _sheetChip(
-                          'Nearest',
-                          sortValue == 'nearToFar',
-                          () => _apply(
-                            ref,
-                            distanceSort: 'nearToFar',
-                            clearPriceSort: true,
-                          ),
-                        ),
-                        _sheetChip(
-                          'Farthest',
-                          sortValue == 'farToNear',
-                          () => _apply(
-                            ref,
-                            distanceSort: 'farToNear',
-                            clearPriceSort: true,
-                          ),
-                        ),
-                      ]),
-                      const SizedBox(height: 16),
-                      _sectionLabel(context, 'Date'),
-                      _chipRow([
-                        _sheetChip(
-                          'All',
-                          dateChoice == 'all',
-                          () => _apply(ref, clearDate: true),
-                        ),
-                        _sheetChip('Today', dateChoice == 'today', () {
-                          final now = DateTime.now();
-                          _apply(ref, date: now);
-                        }),
-                        _sheetChip('Tomorrow', dateChoice == 'tomorrow', () {
-                          final now = DateTime.now().add(
-                            const Duration(days: 1),
-                          );
-                          _apply(ref, date: now);
-                        }),
-                        _sheetChip('Upcoming', dateChoice == 'upcoming', () {
-                          final tomorrow = DateTime.now().add(
-                            const Duration(days: 1),
-                          );
-                          _apply(ref, dateFrom: tomorrow);
-                        }),
-                        AppChip(
-                          label: explicitDate != null
-                              ? _formatShortDate(explicitDate)
-                              : 'Pick date',
-                          icon: Icons.calendar_today_outlined,
-                          selected: explicitDate != null,
-                          onTap: () => _pickDate(context, ref),
-                        ),
-                        if (explicitDate != null)
-                          _sheetChip(
-                            'Clear date',
-                            false,
-                            () => _apply(ref, clearDate: true),
-                          ),
-                      ]),
-                      const SizedBox(height: 16),
-                      _sectionLabel(context, 'Category'),
-                      _chipRow([
-                        _sheetChip(
-                          'All',
-                          n.category == null,
-                          () => _setCategory(ref, null),
-                        ),
-                        for (final category in categories)
-                          _sheetChip(
-                            category.category,
-                            n.category == category.category,
-                            () => _setCategory(
-                              ref,
-                              n.category == category.category
-                                  ? null
-                                  : category.category,
-                            ),
-                          ),
-                      ]),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              AppButton(
-                label: 'Show $resultCount events',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
+          ]),
+        ],
+      ),
+      footer: AppButton(
+        label: 'Show $resultCount events',
+        onPressed: () => Navigator.of(context).pop(),
       ),
     );
   }
 
   Widget _chipRow(List<Widget> chips) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.zero,
-      child: Row(
-        children: [
-          for (var i = 0; i < chips.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            chips[i],
-          ],
-        ],
-      ),
+    // Wraps, so every choice is visible without a hidden sideways scroll.
+    // Each chip keeps its own width instead of filling the line.
+    return Wrap(
+      spacing: 8,
+      runSpacing: 10,
+      children: [for (final chip in chips) IntrinsicWidth(child: chip)],
     );
   }
 

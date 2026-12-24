@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:math' show max;
 import '../theme.dart';
+import '../widgets/ui/app_sheet.dart';
 import '../widgets/chigzo_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -722,17 +723,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       // Previewing/applying a coupon never reserves usage. No order exists
       // until the attendee confirms.
       final ticketPaise = ((_event?['price'] as num?) ?? 0).toInt();
-      final sheetResult = await showModalBottomSheet<Map<String, dynamic>>(
+      final sheetResult = await showAppSheet<Map<String, dynamic>>(
         context: context,
-        isScrollControlled: true,
-        isDismissible: true,
-        enableDrag: true,
-        useSafeArea: true,
         backgroundColor: context.cluvoBackground,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (ctx) => _CancellationPolicySheet(
+        builder: (ctx) => CheckoutSheet(
           ticketPaise: ticketPaise,
           platformFeePaise: _feeAmountPaise(ticketPaise),
           event: _event,
@@ -1002,7 +996,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         ? null
         : await showDialog<bool>(
             context: context,
-            builder: (ctx) => _CancelRegistrationDialog(
+            builder: (ctx) => CancelRegistrationDialog(
               rescheduled: _rescheduled,
               paid: paid,
               feeKept: feeKept,
@@ -1227,6 +1221,16 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final communityAvatarUrl =
         (e['communities'] as Map<String, dynamic>?)?['community_avatar_url']
             as String?;
+    final showRefundNote =
+        price > 0 &&
+        !_isRegistered &&
+        eventStatus != 'cancelled' &&
+        eventStatus != 'cancelling';
+    // Landscape phone: the refund note sits beside the price, so the bar does
+    // not cover half of the page.
+    final screen = MediaQuery.sizeOf(context);
+    final oneLineBar =
+        showRefundNote && screen.height < 500 && screen.width >= 560;
 
     return Scaffold(
       backgroundColor: context.cluvoBackground,
@@ -1242,11 +1246,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
 
                   // ── Content sheet ──────────────────────────────────────
                   SliverToBoxAdapter(
-                    child: _buildSheet(
-                      e,
-                      communityName,
-                      communityAvatarUrl,
-                      price,
+                    child: _readable(
+                      _buildSheet(e, communityName, communityAvatarUrl, price),
                     ),
                   ),
 
@@ -1255,13 +1256,17 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                     sliver: _selectedSection == 'photos'
                         ? SliverToBoxAdapter(
-                            child: CommunityPhotoGrid(
-                              media: _media,
-                              previewLimit: kEventMediaPreviewLimit,
-                              onSeeAll: _openEventMediaScreen,
+                            child: _readable(
+                              CommunityPhotoGrid(
+                                media: _media,
+                                previewLimit: kEventMediaPreviewLimit,
+                                onSeeAll: _openEventMediaScreen,
+                              ),
                             ),
                           )
-                        : SliverToBoxAdapter(child: _buildDiscussionSection()),
+                        : SliverToBoxAdapter(
+                            child: _readable(_buildDiscussionSection()),
+                          ),
                   ),
                 ],
               ),
@@ -1277,47 +1282,53 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             child: ClipRect(
               child: SafeArea(
                 top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_isRegistered)
-                      _registeredActionArea(
-                        price,
-                        _registrationStatus == 'attended',
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            _priceColumn(price),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: _buildActionButton(
-                                  price,
-                                  isFull,
-                                  eventStatus,
-                                  lifecycle,
+                child: _readable(
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_isRegistered)
+                        _registeredActionArea(
+                          price,
+                          _registrationStatus == 'attended',
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              _priceColumn(price),
+                              const SizedBox(width: 12),
+                              if (oneLineBar) ...[
+                                Expanded(
+                                  flex: 2,
+                                  child: _buildRefundDisclosure(),
+                                ),
+                                const SizedBox(width: 12),
+                              ],
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _buildActionButton(
+                                    price,
+                                    isFull,
+                                    eventStatus,
+                                    lifecycle,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    if (price > 0 &&
-                        !_isRegistered &&
-                        eventStatus != 'cancelled' &&
-                        eventStatus != 'cancelling') ...[
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: _buildRefundDisclosure(),
-                      ),
+                      if (showRefundNote && !oneLineBar) ...[
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: _buildRefundDisclosure(),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1326,6 +1337,16 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       ),
     );
   }
+
+  /// Keeps lines readable and controls together on tablets and laptops.
+  Widget _readable(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: child,
+    ),
+  );
 
   /// Opens this event's complete media list in the lazy full-screen grid.
   /// Only `_media` (loaded with mediable_type = event and this event's id) is
@@ -1352,7 +1373,10 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final title = e['title'] as String;
     final media = MediaQuery.of(context);
     final topInset = media.padding.top;
-    final height = (media.size.height * 0.44).clamp(320.0, 460.0);
+    // On a landscape phone the photo leaves room for the title below it.
+    final height = media.size.height < 500
+        ? media.size.height * 0.5
+        : (media.size.height * 0.44).clamp(320.0, 460.0);
 
     // Reset the failure flag whenever the hero video URL changes so a newly
     // added/replaced video gets a fresh attempt.
@@ -1915,61 +1939,44 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
     );
     if (!mounted) return;
-    final open = await showModalBottomSheet<bool>(
+    final open = await showAppSheet<bool>(
       context: context,
       backgroundColor: context.cluvoBackground,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: context.cluvoPrimaryText.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      builder: (ctx) => AppSheet(
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Open location',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: context.cluvoPrimaryText,
+              ),
+            ),
+            const SizedBox(height: 8),
+            labelSheet,
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: CluvoTheme.deepNavy,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.map_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Open in Google Maps'),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Open location',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: context.cluvoPrimaryText,
-                ),
-              ),
-              const SizedBox(height: 8),
-              labelSheet,
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: CluvoTheme.deepNavy,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.map_outlined, size: 18),
-                      SizedBox(width: 8),
-                      Text('Open in Google Maps'),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2041,58 +2048,50 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       'cancel until the new start time.';
 
   void _showRefundPolicy() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      backgroundColor: CluvoTheme.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Refund policy',
-                style: CluvoTheme.heading(
-                  context: ctx,
-                  fontSize: 18,
-                  letterSpacing: -0.3,
-                ),
+      builder: (ctx) => AppSheet(
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Refund policy',
+              style: CluvoTheme.heading(
+                context: ctx,
+                fontSize: 18,
+                letterSpacing: -0.3,
               ),
-              const SizedBox(height: 10),
-              Text(
-                _refundPolicyText,
-                style: CluvoTheme.body(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: CluvoTheme.ink,
-                ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              _refundPolicyText,
+              style: CluvoTheme.body(
+                fontSize: 14,
+                height: 1.5,
+                color: CluvoTheme.ink,
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  style: TextButton.styleFrom(
-                    backgroundColor: CluvoTheme.ink,
-                    foregroundColor: CluvoTheme.white,
-                    minimumSize: const Size.fromHeight(46),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(
-                      fontFamily: CluvoTheme.bodyFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: TextButton.styleFrom(
+                  backgroundColor: CluvoTheme.ink,
+                  foregroundColor: CluvoTheme.white,
+                  minimumSize: const Size.fromHeight(46),
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(
+                    fontFamily: CluvoTheme.bodyFamily,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
-                  child: const Text('Got it'),
                 ),
+                child: const Text('Got it'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2486,30 +2485,39 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             ),
     );
 
+    final ticketPrice = Text(
+      price > 0 ? 'Ticket ${formatRupees(price)}' : 'Free',
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: context.cluvoTextSecondary,
+      ),
+    );
+    // Landscape phone: status, price and buttons share one row, so the bar
+    // leaves the page visible.
+    final screen = MediaQuery.sizeOf(context);
+    final oneRow =
+        screen.height < 500 &&
+        screen.width >= 560 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.2 &&
+        !eventCancelled &&
+        !_rescheduled;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Row(
-            children: [
-              _statusPill(isAttended),
-              const Spacer(),
-              Text(
-                price > 0 ? 'Ticket ${formatRupees(price)}' : 'Free',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: context.cluvoTextSecondary,
-                ),
-              ),
-            ],
+        if (!oneRow) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              children: [_statusPill(isAttended), const Spacer(), ticketPrice],
+            ),
           ),
-        ),
-        _TicketPerforation(
-          lineColor: context.cluvoBorder,
-          notchColor: context.cluvoBackground,
-        ),
+          _TicketPerforation(
+            lineColor: context.cluvoBorder,
+            notchColor: context.cluvoBackground,
+          ),
+        ],
         if (_rescheduled && !eventCancelled)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -2567,9 +2575,15 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ),
         ] else
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: EdgeInsets.fromLTRB(16, oneRow ? 10 : 0, 16, 10),
             child: Row(
               children: [
+                if (oneRow) ...[
+                  _statusPill(isAttended),
+                  const SizedBox(width: 10),
+                  ticketPrice,
+                  const SizedBox(width: 14),
+                ],
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _openTicket,
@@ -2902,23 +2916,25 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   }
 }
 
-class _CancellationPolicySheet extends StatefulWidget {
+/// Price review before payment: fees, optional coupon and the policy tick.
+@visibleForTesting
+class CheckoutSheet extends StatefulWidget {
   final int ticketPaise;
   final int platformFeePaise;
   final Map<String, dynamic>? event;
 
-  const _CancellationPolicySheet({
+  const CheckoutSheet({
+    super.key,
     required this.ticketPaise,
     required this.platformFeePaise,
     this.event,
   });
 
   @override
-  State<_CancellationPolicySheet> createState() =>
-      _CancellationPolicySheetState();
+  State<CheckoutSheet> createState() => _CheckoutSheetState();
 }
 
-class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
+class _CheckoutSheetState extends State<CheckoutSheet> {
   bool _acknowledged = false;
   final TextEditingController _couponController = TextEditingController();
   String? _appliedCoupon;
@@ -3023,17 +3039,20 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: bold ? 4 : 3),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: CluvoTheme.body(
-              fontSize: bold ? 16 : 13.5,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-              color: CluvoTheme.ink,
-              height: 1.3,
+          Expanded(
+            child: Text(
+              label,
+              style: CluvoTheme.body(
+                fontSize: bold ? 16 : 13.5,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                color: CluvoTheme.ink,
+                height: 1.3,
+              ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             value,
             style: CluvoTheme.body(
@@ -3102,62 +3121,83 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
     final imageUrl = event?['image_url'] as String?;
     final summary = event == null ? '' : _summaryLine(event);
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          20 + MediaQuery.of(context).viewInsets.bottom,
+    return AppSheet(
+      header: Text(
+        'Book your ticket',
+        style: CluvoTheme.heading(
+          context: context,
+          fontSize: 26,
+          letterSpacing: -0.6,
+          height: 1.1,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: CluvoTheme.line,
-                  borderRadius: BorderRadius.circular(2),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: imageUrl != null && imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) =>
+                              const ColoredBox(color: CluvoTheme.lilac),
+                          errorWidget: (_, _, _) =>
+                              const ColoredBox(color: CluvoTheme.lilac),
+                        )
+                      : const ColoredBox(color: CluvoTheme.lilac),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Book your ticket',
-              style: CluvoTheme.heading(
-                context: context,
-                fontSize: 26,
-                letterSpacing: -0.6,
-                height: 1.1,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: CluvoTheme.body(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: CluvoTheme.ink,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (summary.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        summary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: CluvoTheme.body(
+                          fontSize: 12.5,
+                          color: CluvoTheme.muted,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: CluvoTheme.paper,
+              borderRadius: BorderRadius.circular(18),
             ),
-            const SizedBox(height: 16),
-            Row(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: 52,
-                    height: 52,
-                    child: imageUrl != null && imageUrl.isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            placeholder: (_, _) =>
-                                const ColoredBox(color: CluvoTheme.lilac),
-                            errorWidget: (_, _, _) =>
-                                const ColoredBox(color: CluvoTheme.lilac),
-                          )
-                        : const ColoredBox(color: CluvoTheme.lilac),
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -3173,394 +3213,326 @@ class _CancellationPolicySheetState extends State<_CancellationPolicySheet> {
                           height: 1.3,
                         ),
                       ),
-                      if (summary.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          summary,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: CluvoTheme.body(
-                            fontSize: 12.5,
-                            color: CluvoTheme.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: CluvoTheme.paper,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CluvoTheme.body(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: CluvoTheme.ink,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'One ticket per booking',
-                          style: CluvoTheme.body(
-                            fontSize: 12.5,
-                            color: CluvoTheme.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    formatRupees(widget.ticketPaise),
-                    style: CluvoTheme.heading(fontSize: 16),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            _row('Ticket price', formatRupees(baseTicket)),
-            _row(
-              'Platform fee (${commissionPercent.toStringAsFixed(commissionPercent == commissionPercent.roundToDouble() ? 0 : 2)}% of original ticket price)',
-              formatRupees(feeNet),
-            ),
-            if (gst > 0)
-              _row(
-                'GST on platform fee (${gstPercent.toStringAsFixed(gstPercent == gstPercent.roundToDouble() ? 0 : 2)}%)',
-                formatRupees(gst),
-              ),
-            if (discount > 0)
-              _row(
-                'Coupon discount${_appliedCoupon != null ? ' ($_appliedCoupon)' : ''}',
-                '− ${formatRupees(discount)}',
-              ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
-              child: Divider(height: 1, color: CluvoTheme.line),
-            ),
-            _row('Total payable', formatRupees(total), bold: true),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: CluvoTheme.paper,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Coupon code',
-                    style: CluvoTheme.body(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: CluvoTheme.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _couponController,
-                          enabled: !_quoteLoading,
-                          textCapitalization: TextCapitalization.characters,
-                          onChanged: (value) {
-                            final upper = value.toUpperCase();
-                            if (upper != value) {
-                              _couponController.value = TextEditingValue(
-                                text: upper,
-                                selection: TextSelection.collapsed(
-                                  offset: upper.length,
-                                ),
-                              );
-                            }
-                            if (_quoteError != null) {
-                              setState(() => _quoteError = null);
-                            }
-                          },
-                          decoration: InputDecoration(
-                            hintText: 'Enter code',
-                            isDense: true,
-                            filled: true,
-                            fillColor: CluvoTheme.white,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: CluvoTheme.line,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: CluvoTheme.line,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: _quoteLoading
-                            ? null
-                            : (_appliedCoupon != null
-                                  ? _removeCoupon
-                                  : _applyCoupon),
-                        child: Text(
-                          _appliedCoupon != null ? 'Remove' : 'Apply',
+                      const SizedBox(height: 3),
+                      Text(
+                        'One ticket per booking',
+                        style: CluvoTheme.body(
+                          fontSize: 12.5,
+                          color: CluvoTheme.muted,
+                          height: 1.35,
                         ),
                       ),
                     ],
-                  ),
-                  if (_appliedCoupon != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        '$_appliedCoupon applied. One coupon per booking.',
-                        style: CluvoTheme.body(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: CluvoTheme.ink,
-                        ),
-                      ),
-                    ),
-                  if (quote?['locked_existing_order'] == true)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Your reserved checkout price is held until the checkout timer expires.',
-                        style: CluvoTheme.body(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: CluvoTheme.plum,
-                        ),
-                      ),
-                    ),
-                  if (_quoteError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        _quoteError!,
-                        style: CluvoTheme.body(
-                          fontSize: 12,
-                          color: Colors.red.shade700,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'The platform fee is calculated on the original ticket price before any coupon discount. '
-                    'A coupon counts as used once your booking is confirmed, even if the booking is cancelled later.',
-                    style: CluvoTheme.body(
-                      fontSize: 11.5,
-                      color: CluvoTheme.muted,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: CluvoTheme.lilac,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(
-                      Icons.access_time_rounded,
-                      size: 16,
-                      color: CluvoTheme.plum,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Cancel more than 24 hours before the event starts for '
-                      'a ticket refund. The platform fee is not refunded.',
-                      style: CluvoTheme.body(
-                        fontSize: 12.5,
-                        color: CluvoTheme.ink,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Cancellation and refund policy · v$transactionPolicyVersion',
-                      style: CluvoTheme.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: CluvoTheme.ink,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      cancellationPolicyText,
-                      style: CluvoTheme.body(
-                        fontSize: 13,
-                        color: CluvoTheme.muted,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () =>
-                            setState(() => _acknowledged = !_acknowledged),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 140),
-                                width: 22,
-                                height: 22,
-                                decoration: BoxDecoration(
-                                  color: _acknowledged
-                                      ? CluvoTheme.ink
-                                      : CluvoTheme.white,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: _acknowledged
-                                        ? CluvoTheme.ink
-                                        : CluvoTheme.line,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: _acknowledged
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 15,
-                                        color: CluvoTheme.white,
-                                      )
-                                    : null,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'I understand the cancellation policy',
-                                  style: CluvoTheme.body(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: CluvoTheme.ink,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(null),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 50),
-                      foregroundColor: CluvoTheme.ink,
-                      side: const BorderSide(color: CluvoTheme.line),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          CluvoTheme.radiusPill,
-                        ),
-                      ),
-                    ),
-                    child: const Text('Not now'),
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed:
-                        _acknowledged &&
-                            !_quoteLoading &&
-                            _quoteError == null &&
-                            _quote != null
-                        ? () => Navigator.of(context).pop({
-                            'acknowledged': true,
-                            'coupon_code': _appliedCoupon,
-                            'total': _quote?['total_payable'],
-                            'discount': _quote?['discount_amount'] ?? 0,
-                          })
-                        : null,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 50),
-                      backgroundColor: CluvoTheme.ink,
-                      foregroundColor: CluvoTheme.white,
-                      disabledBackgroundColor: const Color(0xFFD9D5CE),
-                      disabledForegroundColor: CluvoTheme.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          CluvoTheme.radiusPill,
+                Text(
+                  formatRupees(widget.ticketPaise),
+                  style: CluvoTheme.heading(fontSize: 16),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _row('Ticket price', formatRupees(baseTicket)),
+          _row(
+            'Platform fee (${commissionPercent.toStringAsFixed(commissionPercent == commissionPercent.roundToDouble() ? 0 : 2)}% of original ticket price)',
+            formatRupees(feeNet),
+          ),
+          if (gst > 0)
+            _row(
+              'GST on platform fee (${gstPercent.toStringAsFixed(gstPercent == gstPercent.roundToDouble() ? 0 : 2)}%)',
+              formatRupees(gst),
+            ),
+          if (discount > 0)
+            _row(
+              'Coupon discount${_appliedCoupon != null ? ' ($_appliedCoupon)' : ''}',
+              '− ${formatRupees(discount)}',
+            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 6),
+            child: Divider(height: 1, color: CluvoTheme.line),
+          ),
+          _row('Total payable', formatRupees(total), bold: true),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: CluvoTheme.paper,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Coupon code',
+                  style: CluvoTheme.body(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: CluvoTheme.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _couponController,
+                        enabled: !_quoteLoading,
+                        textCapitalization: TextCapitalization.characters,
+                        onChanged: (value) {
+                          final upper = value.toUpperCase();
+                          if (upper != value) {
+                            _couponController.value = TextEditingValue(
+                              text: upper,
+                              selection: TextSelection.collapsed(
+                                offset: upper.length,
+                              ),
+                            );
+                          }
+                          if (_quoteError != null) {
+                            setState(() => _quoteError = null);
+                          }
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Enter code',
+                          isDense: true,
+                          filled: true,
+                          fillColor: CluvoTheme.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: CluvoTheme.line,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: CluvoTheme.line,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    // Shrinks on a narrow phone; the amount is never cut off.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Continue to payment · ${formatRupees(total)}',
-                        maxLines: 1,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: _quoteLoading
+                          ? null
+                          : (_appliedCoupon != null
+                                ? _removeCoupon
+                                : _applyCoupon),
+                      child: Text(_appliedCoupon != null ? 'Remove' : 'Apply'),
+                    ),
+                  ],
+                ),
+                if (_appliedCoupon != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '$_appliedCoupon applied. One coupon per booking.',
+                      style: CluvoTheme.body(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: CluvoTheme.ink,
                       ),
+                    ),
+                  ),
+                if (quote?['locked_existing_order'] == true)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Your reserved checkout price is held until the checkout timer expires.',
+                      style: CluvoTheme.body(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: CluvoTheme.plum,
+                      ),
+                    ),
+                  ),
+                if (_quoteError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _quoteError!,
+                      style: CluvoTheme.body(
+                        fontSize: 12,
+                        color: Colors.red.shade700,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Text(
+                  'The platform fee is calculated on the original ticket price before any coupon discount. '
+                  'A coupon counts as used once your booking is confirmed, even if the booking is cancelled later.',
+                  style: CluvoTheme.body(
+                    fontSize: 11.5,
+                    color: CluvoTheme.muted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: CluvoTheme.lilac,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.access_time_rounded,
+                    size: 16,
+                    color: CluvoTheme.plum,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Cancel more than 24 hours before the event starts for '
+                    'a ticket refund. The platform fee is not refunded.',
+                    style: CluvoTheme.body(
+                      fontSize: 12.5,
+                      color: CluvoTheme.ink,
+                      height: 1.4,
                     ),
                   ),
                 ),
               ],
             ),
-          ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Cancellation and refund policy · v$transactionPolicyVersion',
+            style: CluvoTheme.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: CluvoTheme.ink,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            cancellationPolicyText,
+            style: CluvoTheme.body(
+              fontSize: 13,
+              color: CluvoTheme.muted,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+      confirm: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => setState(() => _acknowledged = !_acknowledged),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: _acknowledged ? CluvoTheme.ink : CluvoTheme.white,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: _acknowledged ? CluvoTheme.ink : CluvoTheme.line,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: _acknowledged
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: CluvoTheme.white,
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'I understand the cancellation policy',
+                    style: CluvoTheme.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: CluvoTheme.ink,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
+      ),
+      footer: Row(
+        children: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(null),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              foregroundColor: CluvoTheme.ink,
+              side: const BorderSide(color: CluvoTheme.line),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+              ),
+            ),
+            child: const Text('Not now'),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              onPressed:
+                  _acknowledged &&
+                      !_quoteLoading &&
+                      _quoteError == null &&
+                      _quote != null
+                  ? () => Navigator.of(context).pop({
+                      'acknowledged': true,
+                      'coupon_code': _appliedCoupon,
+                      'total': _quote?['total_payable'],
+                      'discount': _quote?['discount_amount'] ?? 0,
+                    })
+                  : null,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                backgroundColor: CluvoTheme.ink,
+                foregroundColor: CluvoTheme.white,
+                disabledBackgroundColor: const Color(0xFFD9D5CE),
+                disabledForegroundColor: CluvoTheme.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
+                ),
+              ),
+              // Wraps on a narrow phone; the amount is never cut off.
+              child: Text(
+                'Continue to payment · ${formatRupees(total)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -3605,13 +3577,15 @@ class _TicketPerforation extends StatelessWidget {
 /// the user to tick "I understand the cancellation and refund policy" before
 /// the Confirm button is enabled. The acknowledgment is sent to the
 /// cancel-registration edge function (policy_acknowledged) for the audit log.
-class _CancelRegistrationDialog extends StatefulWidget {
+@visibleForTesting
+class CancelRegistrationDialog extends StatefulWidget {
   final bool rescheduled;
   final int paid;
   final int feeKept;
   final int expectedRefund;
 
-  const _CancelRegistrationDialog({
+  const CancelRegistrationDialog({
+    super.key,
     required this.rescheduled,
     required this.paid,
     required this.feeKept,
@@ -3619,11 +3593,11 @@ class _CancelRegistrationDialog extends StatefulWidget {
   });
 
   @override
-  State<_CancelRegistrationDialog> createState() =>
+  State<CancelRegistrationDialog> createState() =>
       _CancelRegistrationDialogState();
 }
 
-class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
+class _CancelRegistrationDialogState extends State<CancelRegistrationDialog> {
   bool _acknowledged = false;
 
   @override
@@ -3631,8 +3605,33 @@ class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
     final paid = widget.paid;
     final feeKept = widget.feeKept;
     final expectedRefund = widget.expectedRefund;
+    final media = MediaQuery.of(context);
+    final visible =
+        media.size.height - media.padding.vertical - media.viewInsets.bottom;
+    // On a very short screen the tick box scrolls with the text; otherwise it
+    // stays beside the buttons it unlocks.
+    final short = AppSheet.isShort(context, visible);
+    final tick = CheckboxListTile(
+      value: _acknowledged,
+      onChanged: (v) => setState(() => _acknowledged = v ?? false),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: const Text(
+        'I understand the cancellation and refund policy',
+        style: TextStyle(fontSize: 13),
+      ),
+    );
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: short ? 12 : 24,
+      ),
+      titlePadding: EdgeInsets.fromLTRB(20, short ? 12 : 20, 20, 0),
+      titleTextStyle: CluvoTheme.heading(context: context, fontSize: 20),
+      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      actionsPadding: EdgeInsets.fromLTRB(16, 4, 16, short ? 8 : 16),
       title: Row(
         children: [
           Container(
@@ -3657,91 +3656,83 @@ class _CancelRegistrationDialogState extends State<_CancelRegistrationDialog> {
           ),
         ],
       ),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.5,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Your registration will be cancelled. The ticket cannot be used at the door afterwards.',
-                style: TextStyle(fontSize: 14),
-              ),
-              if (paid > 0) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: context.cluvoChipFill,
-                    borderRadius: BorderRadius.circular(12),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Your registration will be cancelled. The ticket cannot be used at the door afterwards.',
+                    style: TextStyle(fontSize: 14),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'You will be refunded',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.cluvoTextSecondary,
-                        ),
+                  if (paid > 0) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: context.cluvoChipFill,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        formatRupees(expectedRefund),
-                        style: TextStyle(
-                          fontSize: CluvoTheme.responsiveHeadingSize(
-                            context,
-                            20,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'You will be refunded',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.cluvoTextSecondary,
+                            ),
                           ),
-                          fontWeight: FontWeight.w800,
-                          color: CluvoTheme.primary,
-                        ),
+                          const SizedBox(height: 2),
+                          Text(
+                            formatRupees(expectedRefund),
+                            style: TextStyle(
+                              fontSize: CluvoTheme.responsiveHeadingSize(
+                                context,
+                                20,
+                              ),
+                              fontWeight: FontWeight.w800,
+                              color: CluvoTheme.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Platform fee ${formatRupees(feeKept)} is not refundable on self-cancel.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.3,
+                              color: context.cluvoTextSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Platform fee ${formatRupees(feeKept)} is not refundable on self-cancel.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.3,
-                          color: context.cluvoTextSecondary,
-                        ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Cancellation and refund policy · v$transactionPolicyVersion',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Cancellation and refund policy · v$transactionPolicyVersion',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  cancellationPolicyText,
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ],
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                value: _acknowledged,
-                onChanged: (v) => setState(() => _acknowledged = v ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: const Text(
-                  'I understand the cancellation and refund policy',
-                  style: TextStyle(fontSize: 13),
-                ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      cancellationPolicyText,
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ],
+                  if (short) tick,
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          if (!short) tick,
+        ],
       ),
       actions: [
         TextButton(
