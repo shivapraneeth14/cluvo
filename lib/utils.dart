@@ -138,8 +138,11 @@ int platformFeeTotal(
 ]) {
   final pct = commissionPercent ?? kDefaultCommissionPercent;
   final gstPct = gstPercent ?? kDefaultGstPercent;
-  final net = ((ticketPaise * pct) / 100).round();
-  return net + ((net * gstPct) / 100).round();
+  // Rates have two decimals, so whole numbers give the exact half-up result the server charges.
+  int share(int paise, num percent) =>
+      (paise * (percent * 100).round() + 5000) ~/ 10000;
+  final net = share(ticketPaise, pct);
+  return net + share(net, gstPct);
 }
 
 /// ₹ for a paise amount — omits decimals only when the value is whole.
