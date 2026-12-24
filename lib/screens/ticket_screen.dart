@@ -5,6 +5,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../supabase_client.dart';
 import '../theme.dart';
+import '../utils/cancellation_terms.dart';
+import '../widgets/events/rescheduled_banner.dart';
 import '../utils.dart';
 import '../widgets/ui/app_empty_state.dart';
 
@@ -72,6 +74,7 @@ class TicketScreen extends StatefulWidget {
 class _TicketScreenState extends State<TicketScreen> {
   Map<String, dynamic>? _registration;
   String? _attendeeName;
+  CancellationTerms? _terms;
   bool _loading = true;
   String? _error;
 
@@ -97,12 +100,27 @@ class _TicketScreenState extends State<TicketScreen> {
         _loading = false;
         _error = null;
       });
+      await _loadTerms(res['event_id'] as String?);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _loadTerms(String? eventId) async {
+    if (eventId == null) return;
+    try {
+      final terms = CancellationTerms.parse(
+        await supabase
+            .rpc('my_cancellation_terms', params: {'p_event_id': eventId})
+            .timeout(const Duration(seconds: 15)),
+      );
+      if (mounted) setState(() => _terms = terms);
+    } catch (_) {
+      // The ticket itself still shows the current date.
     }
   }
 
@@ -225,6 +243,27 @@ class _TicketScreenState extends State<TicketScreen> {
                 const SizedBox(height: 22),
                 _intro(),
                 const SizedBox(height: 35),
+                if (_terms != null &&
+                    _terms!.rescheduled &&
+                    eventStatus == 'published' &&
+                    (status == 'confirmed' || status == 'attended')) ...[
+                  RescheduledBanner(
+                    terms: _terms!,
+                    paid: (paidPaise ?? 0) > 0,
+                    // The event page asks for confirmation and shows the refund.
+                    onCantAttend:
+                        status == 'confirmed' &&
+                            eventId != null &&
+                            !cancellationIsClosed(
+                              _terms,
+                              _terms!.start,
+                              DateTime.now(),
+                            )
+                        ? () => context.push('/events/$eventId')
+                        : null,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 if (wide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

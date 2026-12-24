@@ -7,12 +7,13 @@ const String consentVersion = '2026-11-20';
 
 // Per-transaction policy versions. Shown inside the payment/cancellation and
 // deletion dialogs, and sent with every acknowledgement.
-const String transactionPolicyVersion = '2026-12-22';
+const String transactionPolicyVersion = '2026-12-24';
 const String deletionPolicyVersion = '2026-11-20';
 
 const String cancellationPolicyText =
     'Cancellations are allowed only until 24 hours before the event starts. '
     'Inside 24 hours, cancellation closes and your booking becomes non-refundable. '
+    'If the date or time changes after you booked, your ticket stays valid and you may cancel until the new start time, unless you have checked in. '
     'If you cancel yourself, the ticket price is refunded but the platform fee is kept. '
     'If the organizer cancels the event, the ticket price is refunded and the platform fee is kept. '
     'Refunds appear in your payment details, and the time to reach your account depends on your bank.';
