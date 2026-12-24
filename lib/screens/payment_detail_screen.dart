@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../providers/activity_provider.dart';
 import '../widgets/ui/app_icons.dart';
 import '../utils/load_error.dart';
 import '../widgets/ui/app_empty_state.dart';
@@ -96,7 +97,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
         final res = await supabase
             .from('payment_refund_history')
             .select(
-              '*, registrations!inner(*, events(title, start_date, image_url, status))',
+              '$refundHistoryColumns, registrations!inner(*, events(title, start_date, image_url, status))',
             )
             .eq('id', widget.historyId!)
             .single();
@@ -119,7 +120,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
         payment = await supabase
             .from('payments')
             .select(
-              '*, registrations!inner(*, events(title, start_date, image_url, status))',
+              '$paymentColumns, registrations!inner(*, events(title, start_date, image_url, status))',
             )
             .eq('id', widget.paymentId!)
             .single();
