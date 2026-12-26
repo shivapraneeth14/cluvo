@@ -36,6 +36,12 @@ import 'widgets/launch_splash.dart';
 import 'widgets/ui/app_icons.dart';
 import 'widgets/ui/motion.dart';
 
+/// Where a signed-out person goes from [location]. The loading route is not a
+/// place to stay: a sign-in the server refuses at launch ends up signed out
+/// while it is showing, and nothing else would move them on.
+String? signedOutRedirect(String location) =>
+    location == '/login' || location == '/signup' ? null : '/login';
+
 class CluvoApp extends ConsumerStatefulWidget {
   const CluvoApp({super.key});
 
@@ -360,9 +366,7 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
         return '/home';
       }
     }
-    if (!loggedIn && !authPaths.contains(location)) {
-      return '/login';
-    }
+    if (!loggedIn) return signedOutRedirect(location);
     return null;
   }
 
