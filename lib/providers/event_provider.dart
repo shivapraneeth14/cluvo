@@ -280,10 +280,9 @@ class EventsNotifier extends StateNotifier<PaginatedList<Event>> {
     if (_priceSort == 'low' || _priceSort == 'high') {
       return query.order('price', ascending: _priceSort == 'low');
     }
-    if (_priceSort == 'soonest') {
-      return query.order('start_date', ascending: true);
-    }
-    return query.order('start_date', ascending: false);
+    // Soonest first, as on the website. The id keeps pages stable when several
+    // events start at the same time.
+    return query.order('start_date', ascending: true).order('id', ascending: true);
   }
 
   List<Event> _sortByDistance(List<Event> items) {

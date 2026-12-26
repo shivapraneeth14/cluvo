@@ -167,10 +167,10 @@ void main() {
       // Ink text in both modes.
       expect(CluvoTheme.textPrimaryFor(light), const Color(0xFF14121A));
       expect(CluvoTheme.textPrimaryFor(dark), const Color(0xFF14121A));
-      expect(CluvoTheme.textSecondaryFor(light), const Color(0xFF6E6A75));
-      expect(CluvoTheme.textSecondaryFor(dark), const Color(0xFF6E6A75));
-      expect(CluvoTheme.borderFor(light), const Color(0xFFE7E2DB));
-      expect(CluvoTheme.borderFor(dark), const Color(0xFFE7E2DB));
+      expect(CluvoTheme.textSecondaryFor(light), const Color(0xFF5F5B66));
+      expect(CluvoTheme.textSecondaryFor(dark), const Color(0xFF5F5B66));
+      expect(CluvoTheme.borderFor(light), const Color(0xFFE0DAD1));
+      expect(CluvoTheme.borderFor(dark), const Color(0xFFE0DAD1));
 
       expect(CluvoTheme.chipFillFor(light), const Color(0xFFFFFFFF));
       expect(CluvoTheme.chipFillFor(dark), const Color(0xFFFFFFFF));
@@ -217,7 +217,7 @@ void main() {
       expect(texts[0].style?.color, const Color(0xFFFFFFFF));
       expect(texts[1].style?.color, const Color(0xFFFFFFFF));
       expect(texts[2].style?.color, const Color(0xFFFDE8E8));
-      expect(texts[3].style?.color, const Color(0xFF1E8A5A));
+      expect(texts[3].style?.color, const Color(0xFF17734B));
       expect(texts[4].style?.color, const Color(0xFF14121A));
     });
 

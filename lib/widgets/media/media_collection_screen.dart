@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import '../../theme.dart';
 import '../ui/page_header.dart';
 import 'community_media_section.dart';
+import '../ui/app_icons.dart';
 
 class MediaCollectionScreen extends StatefulWidget {
   const MediaCollectionScreen({
@@ -76,7 +77,7 @@ class _MediaCollectionScreenState extends State<MediaCollectionScreen> {
             PageHeader(
               title: title.isNotEmpty ? title : 'Photos & videos',
               onBack: () => Navigator.of(context).maybePop(),
-              backIcon: Icons.arrow_back,
+              backIcon: AppIcons.back,
             ),
             Expanded(
               child: LayoutBuilder(

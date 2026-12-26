@@ -23,6 +23,7 @@ import '../../theme.dart';
 import '../../utils.dart';
 import '../ui/see_all_button.dart';
 import 'media_gallery_screen.dart';
+import '../ui/app_icons.dart';
 
 /// Number of media tiles shown in the Community Detail preview before the
 /// "See all" button appears.
@@ -258,11 +259,7 @@ class MediaHeaderRow extends StatelessWidget {
       children: [
         Text(
           heading,
-          style: CluvoTheme.heading(
-            context: context,
-            fontSize: 20,
-            letterSpacing: -0.4,
-          ),
+          style: CluvoTheme.heading(context: context, fontSize: 20),
         ),
         const SizedBox(width: 8),
         Flexible(
@@ -271,7 +268,7 @@ class MediaHeaderRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               color: context.cluvoTextSecondary,
             ),
@@ -354,12 +351,12 @@ class _MediaFilterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: selected ? CluvoTheme.primary : context.cluvoLavenderFill,
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: selected ? Colors.white : context.cluvoTextPrimary,
             ),
@@ -388,13 +385,13 @@ class MediaLayoutToggle extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: context.cluvoLavenderFill,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _layoutSegment(MediaLayout.grid, Icons.grid_view_rounded, 'Grid'),
-          _layoutSegment(MediaLayout.list, Icons.view_list_rounded, 'List'),
+          _layoutSegment(MediaLayout.grid, AppIcons.grid, 'Grid'),
+          _layoutSegment(MediaLayout.list, AppIcons.list, 'List'),
         ],
       ),
     );
@@ -415,7 +412,7 @@ class MediaLayoutToggle extends StatelessWidget {
           height: 38,
           decoration: BoxDecoration(
             color: selected ? CluvoTheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Icon(
             icon,
@@ -438,17 +435,17 @@ class MediaEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, title, subtitle) = switch (filter) {
       MediaFilter.photos => (
-        Icons.photo_library_outlined,
+        AppIcons.photos,
         'No photos yet.',
         'Photos shared with this community will appear here.',
       ),
       MediaFilter.videos => (
-        Icons.video_library_outlined,
+        AppIcons.video,
         'No videos yet.',
         'Videos shared with this community will appear here.',
       ),
       MediaFilter.all => (
-        Icons.photo_library_outlined,
+        AppIcons.photos,
         'No media yet.',
         'Photos and videos shared with this community will appear here.',
       ),
@@ -473,7 +470,7 @@ class MediaEmptyState extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: context.cluvoTextPrimary,
               ),
@@ -485,7 +482,7 @@ class MediaEmptyState extends StatelessWidget {
                 subtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   height: 1.4,
                   color: context.cluvoTextSecondary,
                 ),
@@ -519,9 +516,9 @@ class MediaPlaceholder extends StatelessWidget {
       child: Center(
         child: Icon(
           failed
-              ? Icons.broken_image_outlined
-              : (isVideo ? Icons.videocam_outlined : Icons.image_outlined),
-          size: 22,
+              ? AppIcons.imageBroken
+              : (isVideo ? AppIcons.video : AppIcons.image),
+          size: 24,
           color: isVideo ? Colors.white30 : CluvoTheme.textSecondaryColor,
         ),
       ),
@@ -542,11 +539,7 @@ class _PlayBadge extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.45),
           shape: BoxShape.circle,
         ),
-        child: const Icon(
-          Icons.play_arrow_rounded,
-          color: Colors.white,
-          size: 26,
-        ),
+        child: const Icon(AppIcons.play, color: Colors.white, size: 24),
       ),
     );
   }
@@ -573,7 +566,7 @@ class MediaTile extends StatelessWidget {
       key: ValueKey('media-tile-${media['id']}'),
       onTap: onTap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -617,7 +610,7 @@ class MediaListRow extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: context.cluvoBorder),
         ),
         child: Row(
@@ -626,7 +619,7 @@ class MediaListRow extends StatelessWidget {
               width: 76,
               height: 76,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -644,9 +637,9 @@ class MediaListRow extends StatelessWidget {
                     if (video)
                       const Center(
                         child: Icon(
-                          Icons.play_circle_fill,
+                          AppIcons.playCircle,
                           color: Colors.white,
-                          size: 26,
+                          size: 24,
                         ),
                       ),
                   ],
@@ -664,7 +657,7 @@ class MediaListRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: context.cluvoTextPrimary,
                     ),
@@ -679,7 +672,7 @@ class MediaListRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 14,
                         color: context.cluvoTextSecondary,
                       ),
                     ),
@@ -688,8 +681,8 @@ class MediaListRow extends StatelessWidget {
               ),
             ),
             Icon(
-              video ? Icons.play_arrow_rounded : Icons.chevron_right_rounded,
-              size: 22,
+              video ? AppIcons.play : AppIcons.chevronRight,
+              size: 24,
               color: context.cluvoTextSecondary,
             ),
           ],

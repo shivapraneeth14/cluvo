@@ -25,7 +25,7 @@ class ChigzoWordmark extends StatelessWidget {
           TextSpan(
             text: 'chigzo',
             style: TextStyle(
-              fontFamily: CluvoTheme.headingFamily,
+              fontFamily: CluvoTheme.logoFamily,
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
               color: color,
@@ -36,7 +36,7 @@ class ChigzoWordmark extends StatelessWidget {
           TextSpan(
             text: '.',
             style: TextStyle(
-              fontFamily: CluvoTheme.headingFamily,
+              fontFamily: CluvoTheme.logoFamily,
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
               color: dotColor,
@@ -118,9 +118,9 @@ class BrandLegalLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final link = CluvoTheme.body(
-      fontSize: 12.5,
+      fontSize: 14,
       fontWeight: FontWeight.w600,
-      color: CluvoTheme.accent,
+      color: CluvoTheme.accentDeep,
       height: 1.5,
     );
     return Column(
@@ -131,7 +131,7 @@ class BrandLegalLine extends StatelessWidget {
           'By continuing you agree to our',
           textAlign: centered ? TextAlign.center : TextAlign.start,
           style: CluvoTheme.body(
-            fontSize: 12.5,
+            fontSize: 14,
             color: CluvoTheme.muted,
             height: 1.5,
           ),
@@ -148,7 +148,7 @@ class BrandLegalLine extends StatelessWidget {
             Text(
               '  ·  ',
               style: CluvoTheme.body(
-                fontSize: 12.5,
+                fontSize: 14,
                 color: CluvoTheme.muted,
                 height: 1.5,
               ),

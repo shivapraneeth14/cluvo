@@ -76,7 +76,7 @@ void main() {
 
     await _toggleCard(
       tester,
-      'I confirm I meet the minimum age for events I book',
+      'I confirm I am 18 years or older',
     );
     expect(_continueButton(tester).onPressed, isNotNull);
   });
@@ -87,7 +87,7 @@ void main() {
     await _toggleCard(tester, 'I accept the Terms and Privacy Policy');
     await _toggleCard(
       tester,
-      'I confirm I meet the minimum age for events I book',
+      'I confirm I am 18 years or older',
     );
     expect(_continueButton(tester).onPressed, isNotNull);
 
@@ -117,6 +117,8 @@ void main() {
 
   testWidgets('Privacy Policy link opens the policy dialog', (tester) async {
     await tester.pumpWidget(_app());
+    await tester.ensureVisible(find.byType(BrandLegalLine));
+    await tester.pump();
 
     await _tapLinkSpan(tester, 'Privacy Policy');
     await tester.pump();
@@ -128,6 +130,8 @@ void main() {
 
   testWidgets('Terms link opens the policy dialog', (tester) async {
     await tester.pumpWidget(_app());
+    await tester.ensureVisible(find.byType(BrandLegalLine));
+    await tester.pump();
 
     await _tapLinkSpan(tester, 'Terms & Conditions');
     await tester.pump();

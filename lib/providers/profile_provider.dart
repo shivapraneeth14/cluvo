@@ -7,15 +7,20 @@ import '../services/cloudinary.dart';
 final profileProvider = FutureProvider<Profile?>((ref) async {
   final session = supabase.auth.currentSession;
   if (session == null) return null;
-  final response = await supabase
-      .from('profiles')
-      .select(
-        'id, first_name, last_name, username, avatar_url, created_at, updated_at, deletion_grace_started_at',
-      )
-      .eq('id', session.user.id)
-      .single();
-  final map = response as Map<String, dynamic>?;
-  if (map == null) return null;
+  // Account dates are private to the account, so they come from the status call.
+  final results = await Future.wait<dynamic>([
+    supabase
+        .from('profiles')
+        .select(
+          'id, first_name, last_name, username, avatar_url, created_at, updated_at',
+        )
+        .eq('id', session.user.id)
+        .single(),
+    supabase.rpc('get_my_account_status'),
+  ]);
+  final map = Map<String, dynamic>.from(results[0] as Map);
+  map['deletion_grace_started_at'] =
+      (results[1] as Map?)?['deletion_grace_started_at'];
   // email / is_admin are no longer readable from profiles by clients
   // (202610120005); the signed-in user's own email comes from the session.
   map['email'] = session.user.email ?? '';

@@ -3,19 +3,20 @@
 // sync; CONSENT_VERSION is the drift guard: bump it whenever this content
 // changes so the server can tell which version a user agreed to).
 
-const String consentVersion = '2026-11-20';
+const String consentVersion = '2026-12-27';
 
 // Per-transaction policy versions. Shown inside the payment/cancellation and
 // deletion dialogs, and sent with every acknowledgement.
-const String transactionPolicyVersion = '2026-11-20';
-const String deletionPolicyVersion = '2026-11-20';
+const String transactionPolicyVersion = '2026-12-24';
+const String deletionPolicyVersion = '2026-12-27';
 
 const String cancellationPolicyText =
     'Cancellations are allowed only until 24 hours before the event starts. '
     'Inside 24 hours, cancellation closes and your booking becomes non-refundable. '
+    'If the date or time changes after you booked, your ticket stays valid and you may cancel until the new start time, unless you have checked in. '
     'If you cancel yourself, the ticket price is refunded but the platform fee is kept. '
-    'If the organizer cancels the event, you get the full amount back. '
-    'Refunds appear in your payment details and take 3–5 business days to reach your account.';
+    'If the organizer cancels the event, the ticket price is refunded and the platform fee is kept. '
+    'Refunds appear in your payment details, and the time to reach your account depends on your bank.';
 
 const String deletionPolicyText =
     'You can delete your account at any time from the app (Profile → Delete '
@@ -25,7 +26,7 @@ const String deletionPolicyText =
     'reviews, notifications, and community memberships. Registration and payment '
     'records and audit logs are retained for legal and financial purposes with '
     'your personal identifiers removed or unlinked. If you own a community, '
-    'contact us first — we will help close or transfer it before deletion. To '
+    'contact us first — we will help close it before deletion. To '
     'request deletion, correction, or a copy of your data, email chigzo.app@gmail.com.';
 
 class LegalSection {
@@ -43,8 +44,8 @@ const List<LegalSection> privacyPolicySections = [
         'galleries, and reviews. When you buy event tickets, payment is processed '
         'through Razorpay — card and UPI details are entered directly in Razorpay\'s '
         'checkout and are not stored on our servers. We store the booking record, '
-        'amount, payment status, and refund records. Organizer payouts are onboarded '
-        'and paid out through Cashfree. If you sign in with Google, we receive your '
+        'amount, payment status, and refund records. Organizer payouts are recorded manually by platform administrators '
+        'and paid to the organizer\'s verified bank account or UPI details. If you sign in with Google, we receive your '
         'name and email address from your Google account. We also collect usage '
         'information such as events you wishlist or register for, notifications, '
         'event check-ins, and community membership. If you allow location '
@@ -65,9 +66,9 @@ const List<LegalSection> privacyPolicySections = [
     'We do not sell your personal information. We share it only with service '
         'providers needed to operate the Services and as required by law: Razorpay '
         '(payment processing, refunds, fraud prevention), Cloudinary (image and '
-        'media hosting), Google (Google Sign-in, if you choose it), Cashfree '
-        '(payouts to community organizers), and Supabase (hosting, authentication, '
-        'database, and realtime infrastructure). We may also disclose information '
+        'media hosting), Google (Google Sign-in, if you choose it), and Supabase '
+        '(hosting, authentication, database, and realtime infrastructure). '
+        'We may also disclose information '
         'to comply with legal obligations, to enforce our Terms, or in connection '
         'with a merger, acquisition, or transfer of assets.',
   ),
@@ -81,14 +82,14 @@ const List<LegalSection> privacyPolicySections = [
         'memberships. Registration and payment records and audit logs are '
         'retained for legal and financial purposes with your personal '
         'identifiers removed or unlinked. If you own a community, contact us '
-        'first — we will help close or transfer it before deletion. To request '
+        'first — we will help close it before deletion. To request '
         'deletion, correction, or a copy of your data, email chigzo.app@gmail.com.',
   ),
   LegalSection(
     '5. Children',
-    'The Services are intended for users aged 13 and older and are not directed '
-        'to children under 13. If you believe a child under 13 has provided us '
-        'personal information, contact us and we will delete it.',
+    'The Services are intended for users aged 18 and older and are not '
+        'directed to anyone under 18. If you believe a person under 18 has '
+        'provided us personal information, contact us and we will delete it.',
   ),
   LegalSection(
     '6. Security',
@@ -127,7 +128,7 @@ const List<LegalSection> privacyPolicySections = [
 const List<LegalSection> termsSections = [
   LegalSection(
     '1. Eligibility and Accounts',
-    'You must be at least 13 years old to use the Services. You are responsible '
+    'You must be at least 18 years old to use the Services. You are responsible '
         'for keeping your account credentials confidential and for all activity '
         'that occurs under your account.',
   ),
@@ -141,17 +142,19 @@ const List<LegalSection> termsSections = [
   LegalSection(
     '3. Payments, Tickets, and Refunds',
     'Payments for event tickets are processed by Razorpay. All purchases are '
-        'for attendance at physical, in-person events. Refund eligibility and '
-        'timing are set by the event organizer and processed through our payment '
-        'provider; where we are able, we facilitate organizer-initiated refunds. We '
-        'do not guarantee that any event will take place as listed.',
+        'for attendance at physical, in-person events. Events are organized and '
+        'run by the organizer, not Chigzo. Chigzo is not responsible for an '
+        'organizer\'s decision to cancel or change an event. If an event is '
+        'cancelled, eligible customers receive the ticket price back under our '
+        'Cancellation and Refund Policy. The platform fee is not refunded. We do '
+        'not guarantee that any event will take place as listed.',
   ),
   LegalSection(
     '4. Acceptable Use',
     'You agree not to misuse the Services, including: violating any law; '
         'posting threatening, harassing, or infringing content; impersonating '
         'others; attempting to interfere with or break the security of the Services '
-        'or our providers (including Supabase, Cloudinary, Razorpay, and Cashfree); '
+        'or our providers (including Supabase, Cloudinary, and Razorpay); '
         'reselling tickets or accounts in violation of an event\'s terms; or using '
         'the Services to conduct fraudulent transactions.',
   ),
@@ -186,6 +189,7 @@ const List<LegalSection> termsSections = [
   ),
   LegalSection(
     '9. Contact Us',
-    'Questions about these Terms: chigzo.app@gmail.com',
+    'Questions about these Terms: chigzo.app@gmail.com. '
+        'For complaints, email chigzo.app@gmail.com.',
   ),
 ];

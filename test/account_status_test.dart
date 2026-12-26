@@ -6,14 +6,14 @@ void main() {
   group('classifyAccountStatus', () {
     test('keeps an active account signed in', () {
       expect(
-        classifyAccountStatus({'deleted_at': null}, null),
+        classifyAccountStatus({'suspended': false, 'deleted': false}, null),
         AccountStatus.active,
       );
     });
 
     test('signs out a suspended account', () {
       expect(
-        classifyAccountStatus({'deleted_at': '2026-12-13T05:44:20Z'}, null),
+        classifyAccountStatus({'suspended': true, 'deleted': false}, null),
         AccountStatus.suspended,
       );
     });

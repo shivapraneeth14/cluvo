@@ -32,7 +32,7 @@ class EventCarouselSkeleton extends StatelessWidget {
       width: kEventCardWidth,
       decoration: BoxDecoration(
         color: context.cluvoSurface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: context.cluvoBorder),
       ),
       child: Column(
@@ -43,7 +43,7 @@ class EventCarouselSkeleton extends StatelessWidget {
             decoration: BoxDecoration(
               color: context.cluvoChipFill,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(19),
+                top: Radius.circular(18),
               ),
             ),
           ),
@@ -72,7 +72,7 @@ class EventCarouselSkeleton extends StatelessWidget {
     height: height,
     decoration: BoxDecoration(
       color: context.cluvoChipFill,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(8),
     ),
   );
 }
@@ -128,7 +128,7 @@ class SpotlightSkeleton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: context.cluvoChipFill,
                     borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(23),
+                      top: Radius.circular(24),
                     ),
                   ),
                 ),
@@ -234,7 +234,7 @@ class EventGridSkeleton extends StatelessWidget {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: context.cluvoChipFill,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                 ),
               ),

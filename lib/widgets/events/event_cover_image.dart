@@ -59,7 +59,7 @@ class EventCoverImage extends StatelessWidget {
         style: const TextStyle(
           color: CluvoTheme.textPrimaryColor,
           fontSize: 28,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

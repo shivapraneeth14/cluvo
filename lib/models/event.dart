@@ -95,7 +95,9 @@ class Event {
 
   EventLifecycle lifecycle([DateTime? now]) {
     final n = now ?? DateTime.now();
-    if (status == 'cancelled') return EventLifecycle.cancelled;
+    if (status == 'cancelled' || status == 'cancelling') {
+      return EventLifecycle.cancelled;
+    }
     if (status == 'completed') return EventLifecycle.closed;
     final end = endDate;
     if (end != null && n.isAfter(end)) return EventLifecycle.closed;

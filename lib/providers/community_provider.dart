@@ -56,7 +56,6 @@ class CommunitiesNotifier extends StateNotifier<PaginatedList<Community>> {
         .from('communities')
         .select(communitySelectColumns)
         .isFilter('deleted_at', null)
-        .isFilter('deletion_grace_started_at', null)
         .eq('is_hidden', false);
     if (_category != null) {
       query = query.eq('category', _category!);
@@ -183,7 +182,6 @@ final searchCommunitiesProvider = FutureProvider.autoDispose
           .from('communities')
           .select(communitySelectColumns)
           .isFilter('deleted_at', null)
-          .isFilter('deletion_grace_started_at', null)
           .eq('is_hidden', false)
           .or(
             'name.ilike.$pattern,'
@@ -221,11 +219,14 @@ class CommunityMembershipService {
     if (session == null) {
       throw StateError('You are not signed in.');
     }
-    await supabase
+    final removed = await supabase
         .from('community_members')
         .delete()
         .eq('community_id', communityId)
-        .eq('user_id', session.user.id);
+        .eq('user_id', session.user.id)
+        .select('user_id');
+    // A refused delete matches no rows and reports no error.
+    if ((removed as List).isEmpty) throw StateError('Could not leave.');
   }
 
   /// Reads the database-maintained member_count for one community.

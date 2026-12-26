@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/app_icons.dart';
 
 /// Mood categories shown on Home. Queries are search keywords, not filters.
 class Mood {
@@ -22,35 +23,35 @@ const List<Mood> kMoods = [
     label: 'Chill evenings',
     subtitle: 'Music & easy hangs',
     query: 'music',
-    icon: Icons.nightlife_outlined,
+    icon: AppIcons.evening,
     matchKeys: ['music', 'concert'],
   ),
   Mood(
     label: 'Learn something',
     subtitle: 'Talks, classes & workshops',
     query: 'workshop',
-    icon: Icons.school_outlined,
+    icon: AppIcons.education,
     matchKeys: ['workshop', 'education', 'tech', 'learn', 'business'],
   ),
   Mood(
     label: 'Meet people',
     subtitle: 'Mixers & community nights',
     query: 'meetup',
-    icon: Icons.groups_outlined,
+    icon: AppIcons.people,
     matchKeys: ['social', 'community', 'network', 'business'],
   ),
   Mood(
     label: 'Get active',
     subtitle: 'Sports, fitness & outdoors',
     query: 'sports',
-    icon: Icons.directions_run,
+    icon: AppIcons.sports,
     matchKeys: ['sport', 'fitness', 'health', 'outdoor'],
   ),
   Mood(
     label: 'Try something new',
     subtitle: 'Food, art & adventure',
     query: 'experience',
-    icon: Icons.explore_outlined,
+    icon: AppIcons.explore,
     matchKeys: ['food', 'art', 'culture', 'travel', 'game'],
   ),
 ];

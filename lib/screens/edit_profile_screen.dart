@@ -11,6 +11,13 @@ import '../supabase_client.dart';
 import '../theme.dart';
 import '../services/cloudinary.dart';
 import '../widgets/ui/page_header.dart';
+import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
+
+// The database enforces the same rule when the name is saved.
+final _usernameRule = RegExp(r'^[A-Za-z0-9_.]{3,30}$');
+const _usernameRuleText =
+    'Use 3 to 30 letters, numbers, dots or underscores.';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -71,7 +78,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       });
       return;
     }
-    if (value.trim().length < 3) {
+    if (!_usernameRule.hasMatch(value.trim())) {
       setState(() {
         _checkingUsername = false;
         _usernameAvailable = false;
@@ -114,6 +121,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (_hasChanges()) {
       final shouldDiscard = await showDialog<bool>(
         context: context,
+        animationStyle: Motion.overlay(context),
         builder: (ctx) => AlertDialog(
           title: const Text('Discard changes?'),
           content: const Text('You have unsaved changes that will be lost.'),
@@ -176,6 +184,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _showError('Username is required.');
       return;
     }
+    if (username != _initialUsername && !_usernameRule.hasMatch(username)) {
+      _showError(_usernameRuleText);
+      return;
+    }
     if (!_usernameAvailable) {
       _showError('Username is already taken.');
       return;
@@ -228,7 +240,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Profile updated.'),
-          backgroundColor: Color(0xFF10B981),
+          backgroundColor: CluvoTheme.success,
         ),
       );
       if (Navigator.of(context).canPop()) {
@@ -243,7 +255,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         } catch (_) {}
       }
     } catch (e) {
-      _showError('Failed to save: $e');
+      if (kDebugMode) debugPrint('Profile save failed: $e');
+      _showError('Could not save your profile. Please try again.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -252,7 +265,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   void _showError(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: Colors.red[700]),
+      SnackBar(content: Text(msg), backgroundColor: CluvoTheme.error),
     );
   }
 
@@ -278,7 +291,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             usernameValue != _initialUsername &&
             !_checkingUsername &&
             !_usernameAvailable
-        ? 'That username is already taken. Try another.'
+        ? (_usernameRule.hasMatch(usernameValue)
+              ? 'That username is already taken. Try another.'
+              : _usernameRuleText)
         : null;
 
     return PopScope(
@@ -299,7 +314,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 24)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -313,13 +328,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 style: CluvoTheme.body(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: CluvoTheme.accent,
+                                  color: CluvoTheme.accentDeep,
                                   height: 1.3,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 26),
+                          SizedBox(height: CluvoTheme.gap(context, 26)),
                           _buildLabel('First name'),
                           const SizedBox(height: 8),
                           TextField(
@@ -327,7 +342,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             style: _inputStyle,
                             decoration: _inputDecoration(),
                           ),
-                          const SizedBox(height: 18),
+                          SizedBox(height: CluvoTheme.gap(context, 18)),
                           _buildLabel('Last name'),
                           const SizedBox(height: 8),
                           TextField(
@@ -335,7 +350,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             style: _inputStyle,
                             decoration: _inputDecoration(),
                           ),
-                          const SizedBox(height: 18),
+                          SizedBox(height: CluvoTheme.gap(context, 18)),
                           _buildLabel('Username'),
                           const SizedBox(height: 8),
                           TextField(
@@ -366,7 +381,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             Text(
                               usernameError,
                               style: CluvoTheme.body(
-                                fontSize: 12.5,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: CluvoTheme.error,
                                 height: 1.35,
@@ -377,7 +392,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           Text(
                             'Usernames can use letters, numbers and underscores.',
                             style: CluvoTheme.body(
-                              fontSize: 12.5,
+                              fontSize: 14,
                               color: CluvoTheme.muted,
                               height: 1.4,
                             ),
@@ -399,16 +414,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                        padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 14, 20, 12)),
                         child: SizedBox(
                           width: double.infinity,
-                          height: 52,
+                          height: CluvoTheme.control(context),
                           child: ElevatedButton(
                             onPressed: _saving ? null : _save,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: CluvoTheme.ink,
                               foregroundColor: CluvoTheme.white,
-                              disabledBackgroundColor: const Color(0xFFE1D8CB),
+                              disabledBackgroundColor: CluvoTheme.disabledFill,
                               disabledForegroundColor: CluvoTheme.muted,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -418,8 +433,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               ),
                               textStyle: const TextStyle(
                                 fontFamily: CluvoTheme.bodyFamily,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             child: _saving
@@ -449,18 +464,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget _topBar() {
     return PageHeader(
       title: 'Edit profile',
-      backIcon: Icons.arrow_back,
+      backIcon: AppIcons.back,
       onBack: _handleBack,
       trailing: TextButton(
         onPressed: _saving ? null : _save,
         style: TextButton.styleFrom(
-          foregroundColor: CluvoTheme.accent,
-          disabledForegroundColor: CluvoTheme.muted,
+          foregroundColor: CluvoTheme.ink,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           textStyle: const TextStyle(
             fontFamily: CluvoTheme.bodyFamily,
-            fontSize: 14.5,
-            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
         child: const Text('Save'),
@@ -500,9 +514,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     initial,
                     style: CluvoTheme.heading(
                       context: context,
-                      fontSize: 38,
+                      fontSize: 32,
                       color: CluvoTheme.plum,
-                      letterSpacing: 0.5,
                     ),
                   ),
           ),
@@ -535,7 +548,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 color: CluvoTheme.accent,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.add, size: 22, color: CluvoTheme.white),
+              child: const Icon(
+                AppIcons.camera,
+                size: 20,
+                color: CluvoTheme.white,
+              ),
             ),
           ),
         ],
@@ -544,7 +561,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   TextStyle get _inputStyle => CluvoTheme.body(
-    fontSize: 15,
+    fontSize: 16,
     color: CluvoTheme.ink,
     height: 1.3,
   );
@@ -553,7 +570,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     return Text(
       text,
       style: CluvoTheme.body(
-        fontSize: 13.5,
+        fontSize: 14,
         fontWeight: FontWeight.w600,
         color: CluvoTheme.muted,
         height: 1.3,
@@ -562,7 +579,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   InputDecoration _inputDecoration() {
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(18);
     return InputDecoration(
       filled: true,
       fillColor: CluvoTheme.white,
@@ -574,7 +591,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: CluvoTheme.field),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,

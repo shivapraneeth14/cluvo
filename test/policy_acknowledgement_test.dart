@@ -12,10 +12,13 @@ String readSource(String path) {
 void main() {
   group('Per-transaction policy acknowledgement', () {
     test('versions and policy text are explicit and readable', () {
-      expect(transactionPolicyVersion, equals('2026-11-20'));
-      expect(deletionPolicyVersion, equals('2026-11-20'));
+      expect(transactionPolicyVersion, equals('2026-12-24'));
+      expect(deletionPolicyVersion, equals('2026-12-27'));
       expect(cancellationPolicyText, contains('24 hours before the event starts'));
+      expect(cancellationPolicyText, contains('cancel until the new start time'));
       expect(cancellationPolicyText, contains('platform fee is kept'));
+      expect(cancellationPolicyText, contains('organizer cancels the event, the ticket price is refunded'));
+      expect(cancellationPolicyText, isNot(contains('full amount back')));
       expect(deletionPolicyText, contains('30-day grace period'));
       expect(deletionPolicyText, contains('chigzo.app@gmail.com'));
     });

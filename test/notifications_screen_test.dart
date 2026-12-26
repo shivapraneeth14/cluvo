@@ -186,7 +186,7 @@ void main() {
     );
   });
 
-  testWidgets('tapping a notification does not navigate anywhere', (
+  testWidgets('tapping a notification opens its event, or stays when there is none', (
     tester,
   ) async {
     await _pump(tester, [
@@ -204,15 +204,14 @@ void main() {
       ),
     ]);
 
-    await tester.tap(find.text('Event reminder'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NotificationsScreen), findsOneWidget);
-    expect(find.text('EVENT DETAIL ROUTE'), findsNothing);
-
     await tester.tap(find.text('Payment update'));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationsScreen), findsOneWidget);
     expect(find.text('PAYMENT DETAIL ROUTE'), findsNothing);
+
+    await tester.tap(find.text('Event reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('EVENT DETAIL ROUTE'), findsOneWidget);
   });
 
   testWidgets('swiping switches between All and Unread', (tester) async {

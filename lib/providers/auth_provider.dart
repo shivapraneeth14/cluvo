@@ -142,7 +142,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // A ban blocks new tokens but leaves an already-issued access token valid
   // until it expires, so a suspended user with the app open would otherwise
   // stay inside it. Poll the user's own profile row (RLS limits it to self)
-  // and sign out locally as soon as an admin sets `profiles.deleted_at`.
+  // and sign out locally as soon as an admin suspends the account.
 
   void _startAccountWatchdog() {
     if (_accountWatchdog != null) return;
@@ -180,12 +180,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
     _accountCheckInFlight = true;
     try {
-      final row = await supabase
-          .from('profiles')
-          .select('deleted_at')
-          .eq('id', userId)
-          .maybeSingle();
-      final status = classifyAccountStatus(row, null);
+      final res = await supabase.rpc('get_my_account_status');
+      final status = classifyAccountStatus(
+        res is Map ? Map<String, dynamic>.from(res) : null,
+        null,
+      );
       if (status == AccountStatus.suspended ||
           status == AccountStatus.expired) {
         await _forceSignOut(status);

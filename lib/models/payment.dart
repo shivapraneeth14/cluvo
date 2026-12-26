@@ -5,6 +5,11 @@ class Payment {
   final double? platformFee;
   final double? platformFeeGst;
   final double? organizerShare;
+  final double? baseTicketAmount;
+  final double? customerTicketAmount;
+  final double? discountAmount;
+  final String? couponCodeSnapshot;
+  final String? couponFundingSource;
   final String currency;
   final String? couponId;
   final String? razorpayOrderId;
@@ -26,6 +31,11 @@ class Payment {
     this.platformFee,
     this.platformFeeGst,
     this.organizerShare,
+    this.baseTicketAmount,
+    this.customerTicketAmount,
+    this.discountAmount,
+    this.couponCodeSnapshot,
+    this.couponFundingSource,
     this.currency = 'INR',
     this.couponId,
     this.razorpayOrderId,
@@ -54,6 +64,17 @@ class Payment {
     organizerShare: map['organizer_share'] != null
         ? (map['organizer_share'] as num).toDouble()
         : null,
+    baseTicketAmount: map['base_ticket_amount'] != null
+        ? (map['base_ticket_amount'] as num).toDouble()
+        : null,
+    customerTicketAmount: map['customer_ticket_amount'] != null
+        ? (map['customer_ticket_amount'] as num).toDouble()
+        : null,
+    discountAmount: map['discount_amount'] != null
+        ? (map['discount_amount'] as num).toDouble()
+        : null,
+    couponCodeSnapshot: map['coupon_code_snapshot'] as String?,
+    couponFundingSource: map['coupon_funding_source'] as String?,
     currency: map['currency'] as String? ?? 'INR',
     couponId: map['coupon_id'] as String?,
     razorpayOrderId: map['razorpay_order_id'] as String?,
@@ -80,6 +101,11 @@ class Payment {
     if (platformFee != null) 'platform_fee': platformFee,
     if (platformFeeGst != null) 'platform_fee_gst': platformFeeGst,
     if (organizerShare != null) 'organizer_share': organizerShare,
+    if (baseTicketAmount != null) 'base_ticket_amount': baseTicketAmount,
+    if (customerTicketAmount != null) 'customer_ticket_amount': customerTicketAmount,
+    if (discountAmount != null) 'discount_amount': discountAmount,
+    if (couponCodeSnapshot != null) 'coupon_code_snapshot': couponCodeSnapshot,
+    if (couponFundingSource != null) 'coupon_funding_source': couponFundingSource,
     'currency': currency,
     if (couponId != null) 'coupon_id': couponId,
     if (razorpayOrderId != null) 'razorpay_order_id': razorpayOrderId,

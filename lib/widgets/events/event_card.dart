@@ -8,6 +8,7 @@ import '../../utils/category_icons.dart';
 import '../event_status_chip.dart';
 import '../wishlist_button.dart';
 import 'event_cover_image.dart';
+import '../ui/app_icons.dart';
 
 const double kEventCardWidth = 248;
 const double kEventCardHeight = 296;
@@ -46,7 +47,7 @@ class EventCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.cluvoSurface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: context.cluvoBorder),
           boxShadow: [
             BoxShadow(
@@ -59,10 +60,10 @@ class EventCard extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             onTap: onTap ?? () => context.push('/events/${event.id}'),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -71,7 +72,7 @@ class EventCard extends StatelessWidget {
                     title: event.title,
                     width: width,
                     height: kEventCardHeight,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   if (hasImage)
                     const DecoratedBox(
@@ -107,7 +108,7 @@ class EventCard extends StatelessWidget {
                               color: CluvoTheme.deepNavy.withValues(
                                 alpha: 0.72,
                               ),
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -125,7 +126,7 @@ class EventCard extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -159,26 +160,22 @@ class EventCard extends StatelessWidget {
                           textAlign: TextAlign.right,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             height: 1.2,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: foreground,
                           ),
                         ),
                         const SizedBox(height: 6),
                         _metaRow(
-                          Icons.calendar_today_outlined,
+                          AppIcons.events,
                           formatDayDate(event.startDate.toIso8601String()),
                           muted,
                         ),
                         if (event.location != null &&
                             event.location!.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          _metaRow(
-                            Icons.place_outlined,
-                            event.location!,
-                            muted,
-                          ),
+                          _metaRow(AppIcons.place, event.location!, muted),
                         ],
                         const SizedBox(height: 8),
                         Text(
@@ -186,7 +183,7 @@ class EventCard extends StatelessWidget {
                           textAlign: TextAlign.right,
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: event.price > 0 ? paidColor : freeColor,
                           ),
                         ),
@@ -212,11 +209,11 @@ class EventCard extends StatelessWidget {
             maxLines: 1,
             textAlign: TextAlign.right,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12.5, color: color),
+            style: TextStyle(fontSize: 14, color: color),
           ),
         ),
         const SizedBox(width: 5),
-        Icon(icon, size: 13, color: color),
+        Icon(icon, size: 14, color: color),
       ],
     );
   }
@@ -253,7 +250,7 @@ class EventListCard extends StatelessWidget {
               title: event.title,
               width: 72,
               height: 72,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -265,7 +262,7 @@ class EventListCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: context.cluvoTextPrimary,
                     ),
@@ -301,7 +298,7 @@ class EventListCard extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.calendar_today,
+                        AppIcons.events,
                         size: 12,
                         color: context.cluvoTextSecondary,
                       ),
@@ -323,8 +320,8 @@ class EventListCard extends StatelessWidget {
                       Text(
                         event.price > 0 ? formatRupees(event.price) : 'Free',
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: event.price > 0
                               ? CluvoTheme.primary
                               : CluvoTheme.successGreen,

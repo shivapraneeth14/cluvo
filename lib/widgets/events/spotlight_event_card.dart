@@ -5,6 +5,7 @@ import '../../theme.dart';
 import '../../utils.dart';
 import '../../utils/category_icons.dart';
 import 'event_cover_image.dart';
+import '../ui/app_icons.dart';
 
 /// Large editorial card highlighting a single eligible event.
 class SpotlightEventCard extends StatefulWidget {
@@ -90,7 +91,7 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
                       ),
                       decoration: BoxDecoration(
                         color: CluvoTheme.electricViolet,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -105,8 +106,8 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
                           event.category!,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -131,7 +132,7 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
                             22,
                           ),
                           height: 1.15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           shadows: [
                             Shadow(
                               color: Colors.black45,
@@ -144,12 +145,12 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
                       const SizedBox(height: 8),
                       _meta(
                         context,
-                        Icons.calendar_today_outlined,
+                        AppIcons.events,
                         formatDayDate(event.startDate.toIso8601String()),
                       ),
                       if (hasLocation) ...[
                         const SizedBox(height: 6),
-                        _meta(context, Icons.place_outlined, event.location!),
+                        _meta(context, AppIcons.place, event.location!),
                       ],
                       const SizedBox(height: 12),
                       Align(
@@ -160,7 +161,7 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
                               ? context.cluvoChipFill
                               : CluvoTheme.primary,
                           child: Icon(
-                            Icons.arrow_forward,
+                            AppIcons.forward,
                             size: 20,
                             color: closedLike
                                 ? context.cluvoTextSecondary
@@ -182,14 +183,14 @@ class _SpotlightEventCardState extends State<SpotlightEventCard> {
   Widget _meta(BuildContext context, IconData icon, String value) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: context.cluvoTextSecondary),
+        Icon(icon, size: 16, color: context.cluvoTextSecondary),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: context.cluvoTextSecondary),
+            style: TextStyle(fontSize: 14, color: context.cluvoTextSecondary),
           ),
         ),
       ],

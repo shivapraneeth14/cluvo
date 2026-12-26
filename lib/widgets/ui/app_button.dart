@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import 'motion.dart';
 
 /// Button variants defined by the design's "Components" page.
 enum AppButtonVariant {
@@ -54,9 +55,8 @@ class AppButton extends StatelessWidget {
     final h = height ?? CluvoTheme.buttonHeight;
     final textStyle = TextStyle(
       fontFamily: CluvoTheme.bodyFamily,
-      fontSize: fontSize ?? 14,
+      fontSize: fontSize ?? 16,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0,
     );
 
     final (bg, fg, border) = switch (variant) {
@@ -73,12 +73,12 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonVariant.tinted => (
         CluvoTheme.accentTint,
-        CluvoTheme.accent,
+        CluvoTheme.accentDeep,
         null,
       ),
       AppButtonVariant.ghost => (
         Colors.transparent,
-        CluvoTheme.accent,
+        CluvoTheme.accentDeep,
         null,
       ),
     };
@@ -101,7 +101,7 @@ class AppButton extends StatelessWidget {
             children: [
               if (icon != null) ...[
                 Icon(icon, size: 18, color: variant == AppButtonVariant.ghost
-                    ? CluvoTheme.accent
+                    ? CluvoTheme.accentDeep
                     : fg),
                 const SizedBox(width: 8),
               ],
@@ -110,7 +110,9 @@ class AppButton extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textStyle.copyWith(color: fg),
+                  style: textStyle.copyWith(
+                    color: disabled ? CluvoTheme.muted : fg,
+                  ),
                 ),
               ),
             ],
@@ -118,8 +120,8 @@ class AppButton extends StatelessWidget {
 
     Widget button = SizedBox(
       height: h,
-      child: Material(
-        color: disabled ? const Color(0xFFE8E2D9) : bg,
+      child: PressScale(enabled: !disabled, child: Material(
+        color: disabled ? CluvoTheme.disabledFill : bg,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -139,7 +141,7 @@ class AppButton extends StatelessWidget {
             child: child,
           ),
         ),
-      ),
+      )),
     );
 
     if (expand) {
@@ -168,11 +170,11 @@ class AppMiniButton extends StatelessWidget {
       AppButtonVariant.primary => (CluvoTheme.ink, CluvoTheme.white),
       AppButtonVariant.secondary => (CluvoTheme.white, CluvoTheme.ink),
       AppButtonVariant.destructive => (CluvoTheme.error, CluvoTheme.white),
-      AppButtonVariant.tinted => (CluvoTheme.accentTint, CluvoTheme.accent),
-      AppButtonVariant.ghost => (Colors.transparent, CluvoTheme.accent),
+      AppButtonVariant.tinted => (CluvoTheme.accentTint, CluvoTheme.accentDeep),
+      AppButtonVariant.ghost => (Colors.transparent, CluvoTheme.accentDeep),
     };
     final radius = BorderRadius.circular(CluvoTheme.radiusPill);
-    return Material(
+    return PressScale(enabled: onPressed != null, child: Material(
       color: bg,
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
@@ -192,13 +194,13 @@ class AppMiniButton extends StatelessWidget {
           child: Text(
             label,
             style: CluvoTheme.body(
-              fontSize: 12.5,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: fg,
             ),
           ),
         ),
       ),
-    );
+    ));
   }
 }

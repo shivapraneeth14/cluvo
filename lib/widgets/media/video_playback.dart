@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import '../../theme.dart';
+import '../ui/app_icons.dart';
 
 // Cloudinary originals can be 4K+ (e.g. phone .mov files) which many mobile
 // hardware decoders reject ("format supported=NO_exceeds_capabilities").
@@ -316,9 +317,9 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
             shape: BoxShape.circle,
           ),
           child: Icon(
-            playing ? Icons.pause : Icons.play_arrow,
+            playing ? AppIcons.pause : AppIcons.play,
             color: Colors.white,
-            size: 38,
+            size: 40,
           ),
         ),
       ),
@@ -406,8 +407,8 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
                       onPressed: _togglePlay,
                       icon: Icon(
                         (value?.isPlaying ?? false)
-                            ? Icons.pause
-                            : Icons.play_arrow,
+                            ? AppIcons.pause
+                            : AppIcons.play,
                         color: Colors.white,
                       ),
                       tooltip: (value?.isPlaying ?? false) ? 'Pause' : 'Play',
@@ -415,7 +416,7 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
                     IconButton(
                       onPressed: _toggleMute,
                       icon: Icon(
-                        muted ? Icons.volume_off : Icons.volume_up,
+                        muted ? AppIcons.soundOff : AppIcons.soundOn,
                         color: Colors.white,
                       ),
                       tooltip: muted ? 'Unmute' : 'Mute',
@@ -424,7 +425,9 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
                     IconButton(
                       onPressed: _toggleFullscreen,
                       icon: Icon(
-                        _landscape ? Icons.fullscreen_exit : Icons.fullscreen,
+                        _landscape
+                            ? AppIcons.fullscreenExit
+                            : AppIcons.fullscreen,
                         color: Colors.white,
                       ),
                       tooltip: _landscape ? 'Exit full screen' : 'Full screen',
@@ -440,7 +443,7 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 12.5,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -459,11 +462,11 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: Colors.white54, size: 44),
+            const Icon(AppIcons.alert, color: Colors.white54, size: 44),
             const SizedBox(height: 12),
             const Text(
               'Could not play this video.',
-              style: TextStyle(color: Colors.white, fontSize: 15),
+              style: TextStyle(color: Colors.white, fontSize: 16),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 8),
@@ -478,7 +481,7 @@ class _VideoPlaybackViewState extends State<VideoPlaybackView>
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _retry,
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(AppIcons.refresh, size: 18),
               label: const Text('Retry'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,

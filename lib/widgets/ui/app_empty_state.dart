@@ -27,7 +27,7 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.symmetric(vertical: 32, horizontal: 24)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -40,15 +40,15 @@ class AppEmptyState extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              size: 30,
+              size: 32,
               color: iconColor ?? CluvoTheme.plum,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: CluvoTheme.gap(context, 16)),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: CluvoTheme.heading(context: context, fontSize: 17, letterSpacing: -0.3),
+            style: CluvoTheme.heading(context: context, fontSize: 18),
           ),
           if (body != null) ...[
             const SizedBox(height: 6),
@@ -56,14 +56,14 @@ class AppEmptyState extends StatelessWidget {
               body!,
               textAlign: TextAlign.center,
               style: CluvoTheme.body(
-                fontSize: 13,
+                fontSize: 14,
                 color: CluvoTheme.muted,
                 height: 1.5,
               ),
             ),
           ],
           if (actionLabel != null) ...[
-            const SizedBox(height: 20),
+            SizedBox(height: CluvoTheme.gap(context, 20)),
             AppButton(
               label: actionLabel!,
               onPressed: onAction,

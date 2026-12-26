@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'widgets/ui/app_icons.dart';
 
 /// Removes characters that would break a PostgREST `or(...)` filter string.
 String sanitizeSearchQuery(String q) => q
@@ -122,15 +123,27 @@ String formatMemberCount(int value) {
 }
 
 // ── Fee-on-top money math (all paise) ─────────────────────────────────────
-// Mirrors supabase/functions/_shared/fees.ts — keep both in sync:
-//   total charged = ticket + round(ticket * commission_percent / 100)
-//   organizer receives 100% of the ticket; the fee is NOT part of it. No GST.
+// Mirrors supabase/functions/_shared/fees.ts — display fallback only.
+//   net = round(original ticket price * commission_percent / 100)
+//   gst = round(net * gst_percent / 100)  (currently 0%)
+//   total charged = discounted ticket + net + gst
 const num kDefaultCommissionPercent = 6;
+const num kDefaultGstPercent = 0;
 
 /// Platform fee charged to the customer for one ticket, in paise.
-int platformFeeTotal(int ticketPaise, num? commissionPercent) {
+/// Pass the ORIGINAL ticket price (before coupon); the fee is never discounted.
+int platformFeeTotal(
+  int ticketPaise,
+  num? commissionPercent, [
+  num? gstPercent,
+]) {
   final pct = commissionPercent ?? kDefaultCommissionPercent;
-  return ((ticketPaise * pct) / 100).round();
+  final gstPct = gstPercent ?? kDefaultGstPercent;
+  // Rates have two decimals, so whole numbers give the exact half-up result the server charges.
+  int share(int paise, num percent) =>
+      (paise * (percent * 100).round() + 5000) ~/ 10000;
+  final net = share(ticketPaise, pct);
+  return net + share(net, gstPct);
 }
 
 /// ₹ for a paise amount — omits decimals only when the value is whole.
@@ -181,7 +194,7 @@ bool isAbandonedCheckout({
   required Map<String, dynamic>? event,
 }) {
   if (registration['deleted_at'] == null) return false;
-  if (event?['status'] == 'cancelled') return false;
+  if (['cancelled', 'cancelling'].contains(event?['status'])) return false;
   if (paymentHasMoneyTrail(payment)) return false;
   if (payment == null) {
     // No payment row: a free-event booking the user cancelled stays visible;
@@ -195,51 +208,51 @@ bool isAbandonedCheckout({
 Color regStatusColor(BuildContext context, String status) {
   switch (status) {
     case 'confirmed':
-      return Colors.green;
+      return CluvoTheme.success;
     case 'attended':
-      return Colors.blue;
+      return CluvoTheme.plum;
     case 'cancelled':
       return context.cluvoTextSecondary;
     default:
-      return Colors.orange;
+      return CluvoTheme.warning;
   }
 }
 
 IconData regStatusIcon(String status) {
   switch (status) {
     case 'confirmed':
-      return Icons.check_circle_outline;
+      return AppIcons.checkCircle;
     case 'attended':
-      return Icons.star_outline;
+      return AppIcons.star;
     case 'cancelled':
-      return Icons.cancel_outlined;
+      return AppIcons.cancel;
     default:
-      return Icons.schedule;
+      return AppIcons.time;
   }
 }
 
 Color payStatusColor(String status) {
   switch (status) {
     case 'success':
-      return Colors.green;
+      return CluvoTheme.success;
     case 'refunded':
-      return Colors.orange;
+      return CluvoTheme.warning;
     case 'failed':
-      return Colors.red;
+      return CluvoTheme.error;
     default:
-      return Colors.orange;
+      return CluvoTheme.warning;
   }
 }
 
 IconData payStatusIcon(String status) {
   switch (status) {
     case 'success':
-      return Icons.check_circle_outline;
+      return AppIcons.checkCircle;
     case 'refunded':
-      return Icons.replay_outlined;
+      return AppIcons.refund;
     case 'failed':
-      return Icons.error_outline;
+      return AppIcons.alert;
     default:
-      return Icons.schedule;
+      return AppIcons.time;
   }
 }

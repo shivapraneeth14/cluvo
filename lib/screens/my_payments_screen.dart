@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../providers/activity_provider.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
+import '../widgets/payment_receipt.dart' show noRefundDueLabel;
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
+import '../widgets/ui/app_icons.dart';
 
 class MyPaymentsScreen extends ConsumerWidget {
   const MyPaymentsScreen({super.key});
@@ -26,7 +29,7 @@ class MyPaymentsScreen extends ConsumerWidget {
         data: (payments) {
           if (payments.isEmpty) {
             return AppEmptyState(
-              icon: Icons.credit_card_rounded,
+              icon: AppIcons.card,
               iconColor: CluvoTheme.accent,
               title: 'No payments yet',
               body:
@@ -40,16 +43,16 @@ class MyPaymentsScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SummaryCard(payments: payments),
-              const SizedBox(height: 18),
+              SizedBox(height: CluvoTheme.gap(context, 18)),
               for (final p in payments) _buildPayCard(context, p),
             ],
           );
         },
         loading: () => const _PaymentsSkeleton(),
         error: (e, _) => AppEmptyState(
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.offline,
           title: 'Could not load payments',
-          body: 'Check your connection and try again.',
+          body: loadErrorText(e),
           actionLabel: 'Retry',
           onAction: () => ref.invalidate(myPaymentsProvider),
         ),
@@ -62,29 +65,20 @@ class MyPaymentsScreen extends ConsumerWidget {
     final ev = reg?['events'] as Map<String, dynamic>?;
     final title = ev?['title'] as String? ?? 'Unknown Event';
     final amount = (p['amount'] as num?)?.toDouble() ?? 0;
-    final organizerShare = (p['organizer_share'] as num?)?.toDouble();
-    final refundedAmount = (p['refunded_amount'] as num?)?.toDouble();
     final status = p['status'] as String? ?? 'pending';
     final refundStatus = p['refund_status'] as String?;
-    final date = (status == 'success' || status == 'refunded')
-        ? (p['updated_at'] as String? ?? p['created_at'] as String?)
-        : (p['created_at'] as String?);
+    // When it was paid: a later refund or check must not move the date.
+    final date = p['created_at'] as String? ?? p['updated_at'] as String?;
     final paymentId = p['id'] as String?;
     final isHistory = p['is_refund_history'] == true;
 
-    // A refunded row shows what the buyer gets back, not the gross payment:
-    // the recorded refund when we have it; otherwise the ticket price
-    // (organizer_share) if they were issued a ticket — the platform fee is kept
-    // for a self-cancel and an organizer-cancelled event alike; a never-confirmed
-    // capture (organizer_share null) is refunded in full.
-    var displayAmount = amount;
-    if (refundStatus != null && refundStatus != 'failed') {
-      if (refundedAmount != null && refundedAmount > 0) {
-        displayAmount = refundedAmount;
-      } else if (organizerShare != null) {
-        displayAmount = organizerShare;
-      }
-    }
+    final noRefundDue = hasNoRefundDue(p);
+
+    // A refunded row shows what the buyer gets back, not the gross payment. With
+    // nothing to give back, or a failed refund, it shows what they paid.
+    final displayAmount = noRefundDue || refundStatus == 'failed'
+        ? amount
+        : refundAmountOf(p) ?? amount;
 
     final refundLabels = {
       'processed': 'Refunded',
@@ -93,16 +87,20 @@ class MyPaymentsScreen extends ConsumerWidget {
       'requested': 'Refund requested',
       'failed': 'Refund failed',
     };
-    final refundLabel = refundStatus != null
+    final refundLabel = noRefundDue
+        ? noRefundDueLabel
+        : refundStatus != null
         ? refundLabels[refundStatus]
         : null;
     final chipLabel =
         refundLabel ?? status[0].toUpperCase() + status.substring(1);
-    final (chipBg, chipFg) = _chipColors(status, refundStatus, refundLabel);
+    final (chipBg, chipFg) = noRefundDue
+        ? (CluvoTheme.milkyFill, CluvoTheme.muted)
+        : _chipColors(status, refundStatus, refundLabel);
 
     final dateLine = [
       if (date != null) formatDate(date),
-      if (isHistory) 'Previous refund',
+      if (isHistory) noRefundDue ? 'Previous booking' : 'Previous refund',
     ].whereType<String>().join(' · ');
 
     return Padding(
@@ -119,7 +117,7 @@ class MyPaymentsScreen extends ConsumerWidget {
               ? () => context.push(isHistory ? '/refunds/$paymentId' : '/payments/$paymentId')
               : null,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: CluvoTheme.inset(context, const EdgeInsets.all(14)),
             child: Row(
               children: [
                 Expanded(
@@ -131,8 +129,8 @@ class MyPaymentsScreen extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
                         ),
@@ -144,7 +142,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 12.5,
+                            fontSize: 14,
                             color: CluvoTheme.muted,
                             height: 1.3,
                           ),
@@ -166,7 +164,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                           chipLabel,
                           style: CluvoTheme.body(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: chipFg,
                             height: 1.2,
                           ),
@@ -180,15 +178,15 @@ class MyPaymentsScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      displayAmount == 0
+                      amount == 0
                           ? 'Free'
-                          : '₹${(displayAmount / 100).toStringAsFixed(0)}',
+                          : formatRupees(displayAmount),
                       style: CluvoTheme.heading(fontSize: 16),
                     ),
                     if (paymentId != null) ...[
                       const SizedBox(height: 10),
                       const Icon(
-                        Icons.chevron_right_rounded,
+                        AppIcons.chevronRight,
                         size: 20,
                         color: CluvoTheme.muted,
                       ),
@@ -223,7 +221,7 @@ class MyPaymentsScreen extends ConsumerWidget {
     if (status == 'failed') {
       return (CluvoTheme.dangerTint, CluvoTheme.error);
     }
-    return (const Color(0xFFF1EDE6), CluvoTheme.muted);
+    return (CluvoTheme.milkyFill, CluvoTheme.muted);
   }
 }
 
@@ -238,16 +236,22 @@ class _SummaryCard extends StatelessWidget {
     final reg = latest['registrations'] as Map<String, dynamic>?;
     final ev = reg?['events'] as Map<String, dynamic>?;
     final latestTitle = ev?['title'] as String? ?? 'Unknown Event';
-    final latestAmount = ((latest['amount'] as num?)?.toDouble() ?? 0) / 100;
+    final latestAmount = (latest['amount'] as num?) ?? 0;
     final status = latest['status'] as String? ?? 'pending';
-    final date = (latest['updated_at'] as String? ?? latest['created_at'] as String?);
-    final statusLabel = latest['refund_status'] != null
+    final date = (latest['created_at'] as String? ?? latest['updated_at'] as String?);
+    final statusLabel = hasNoRefundDue(latest)
+        ? noRefundDueLabel
+        : latest['refund_status'] == 'failed'
+        ? 'Refund failed'
+        : latest['refund_status'] == 'processed'
+        ? 'Refunded'
+        : latest['refund_status'] != null
         ? 'Refund initiated'
         : (status == 'success'
               ? 'Paid'
               : status[0].toUpperCase() + status.substring(1));
     final lastLine = [
-      'Last payment: ₹${latestAmount.toStringAsFixed(0)} · $latestTitle',
+      'Last payment: ${formatRupees(latestAmount)} · $latestTitle',
       [
         if (date != null) formatDate(date),
         statusLabel,
@@ -256,7 +260,7 @@ class _SummaryCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: CluvoTheme.inset(context, const EdgeInsets.all(18)),
       decoration: BoxDecoration(
         color: CluvoTheme.ink,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
@@ -272,7 +276,15 @@ class _SummaryCard extends StatelessWidget {
               fontSize: 24,
               color: CluvoTheme.white,
               height: 1.1,
-              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            paymentCounts(payments),
+            style: CluvoTheme.body(
+              fontSize: 14,
+              color: CluvoTheme.white.withValues(alpha: 0.82),
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 8),
@@ -282,7 +294,7 @@ class _SummaryCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: CluvoTheme.body(
-                fontSize: 13,
+                fontSize: 14,
                 color: CluvoTheme.white.withValues(alpha: 0.82),
                 height: 1.45,
               ),
@@ -305,7 +317,7 @@ class _PaymentsSkeleton extends StatelessWidget {
           radius: CluvoTheme.radiusCard,
           width: double.infinity,
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: CluvoTheme.gap(context, 18)),
         for (var i = 0; i < 4; i++) ...[
           const AppSkeleton(
             height: 112,

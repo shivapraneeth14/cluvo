@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme.dart';
+import '../ui/app_icons.dart';
 
 /// Shared Hero tag linking the Home search capsule to the Search screen's
 /// field. Flutter's Hero supports flying across nested navigators as long as
@@ -36,7 +37,7 @@ class SearchBarPill extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(width: leadingPadding),
-          const Icon(Icons.search, size: 21, color: CluvoTheme.muted),
+          const Icon(AppIcons.search, size: 20, color: CluvoTheme.muted),
           const SizedBox(width: 10),
           Expanded(child: child),
           if (trailing != null) trailing! else SizedBox(width: leadingPadding),
@@ -67,7 +68,7 @@ Widget searchPillShuttle(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: const Row(
         children: [
-          Icon(Icons.search, size: 21, color: CluvoTheme.muted),
+          Icon(AppIcons.search, size: 20, color: CluvoTheme.muted),
           SizedBox(width: 10),
           Expanded(
             child: Text(

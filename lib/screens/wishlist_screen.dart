@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../utils/load_error.dart';
 import '../models/models.dart';
 import '../providers/wishlist_provider.dart';
 import '../theme.dart';
@@ -11,6 +12,8 @@ import '../widgets/communities/community_list_card.dart';
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/heart_button.dart';
+import '../widgets/ui/app_icons.dart';
+import '../widgets/ui/motion.dart';
 
 class WishlistScreen extends ConsumerStatefulWidget {
   const WishlistScreen({super.key});
@@ -62,9 +65,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         ? communities.length
         : wishlist.savedCommunities.length;
 
-    final summary = total == 0
+    final summary = wishlist.error != null
+        ? ''
+        : total == 0
         ? '0 saved'
-        : '$total saved · $eventCount events · $communityCount communities';
+        : '$total saved · $eventCount ${eventCount == 1 ? 'event' : 'events'} · '
+              '$communityCount '
+              '${communityCount == 1 ? 'community' : 'communities'}';
 
     return Scaffold(
       backgroundColor: CluvoTheme.paper,
@@ -77,7 +84,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 12, 20, 0)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -99,7 +106,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                 width: 40,
                                 height: 40,
                                 child: Icon(
-                                  Icons.arrow_back_ios_new_rounded,
+                                  AppIcons.back,
                                   size: 16,
                                   color: CluvoTheme.ink,
                                 ),
@@ -112,10 +119,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                             style: CluvoTheme.heading(
                               context: context,
                               fontSize: MediaQuery.sizeOf(context).width >= 1024
-                                  ? 36
-                                  : 30,
+                                  ? 44
+                                  : 32,
                               height: 1.1,
-                              letterSpacing: -0.9,
                             ),
                           ),
                         ],
@@ -124,24 +130,39 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                       Text(
                         summary,
                         style: CluvoTheme.body(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: CluvoTheme.muted,
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      _segmented(eventCount, communityCount),
+                      SizedBox(height: CluvoTheme.gap(context, 16)),
+                      wishlist.error != null
+                          ? _segmented(null, null)
+                          : _segmented(eventCount, communityCount),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: CluvoTheme.gap(context, 14)),
                 Expanded(
                   child: RefreshIndicator(
                     color: CluvoTheme.accent,
                     onRefresh: _refresh,
                     child: !wishlist.loaded
                         ? const _WishlistSkeleton()
+                        : wishlist.error != null
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              AppEmptyState(
+                                icon: AppIcons.offline,
+                                title: 'Could not load your wishlist',
+                                body: loadErrorText(wishlist.error!),
+                                actionLabel: 'Retry',
+                                onAction: _refresh,
+                              ),
+                            ],
+                          )
                         : (_tab == wishlistEvent
                               ? _buildEvents()
                               : _buildCommunities()),
@@ -155,11 +176,11 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     );
   }
 
-  Widget _segmented(int eventCount, int communityCount) {
+  Widget _segmented(int? eventCount, int? communityCount) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFEAE2),
+        color: CluvoTheme.milkyFill,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusPill),
       ),
       // Explicit inner height so the active white pill fills the segment.
@@ -167,8 +188,16 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         height: CluvoTheme.scaledMinHeight(context, 40),
         child: Row(
           children: [
-            _segment('Events · $eventCount', wishlistEvent),
-            _segment('Communities · $communityCount', wishlistCommunity),
+            _segment(
+              eventCount == null ? 'Events' : 'Events · $eventCount',
+              wishlistEvent,
+            ),
+            _segment(
+              communityCount == null
+                  ? 'Communities'
+                  : 'Communities · $communityCount',
+              wishlistCommunity,
+            ),
           ],
         ),
       ),
@@ -193,7 +222,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: CluvoTheme.body(
-              fontSize: 13.5,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: selected ? CluvoTheme.ink : CluvoTheme.muted,
               height: 1.2,
@@ -212,9 +241,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           AppEmptyState(
-            icon: Icons.cloud_off_rounded,
+            icon: AppIcons.offline,
             title: 'Could not load saved events',
-            body: e.toString(),
+            body: loadErrorText(e),
             actionLabel: 'Retry',
             onAction: () => ref.invalidate(wishlistEventsProvider),
           ),
@@ -224,11 +253,11 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         if (items.isEmpty) {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
             children: [
               const SizedBox(height: 12),
               AppEmptyState(
-                icon: Icons.favorite_rounded,
+                icon: AppIcons.save,
                 iconColor: CluvoTheme.accent,
                 title: 'No saved events',
                 body: 'Tap the heart on any event to save it here for later.',
@@ -240,16 +269,17 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         }
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
-            for (final e in items) _WishEventCard(event: e),
+            for (final (i, e) in items.indexed)
+              RiseIn(index: i, child: _WishEventCard(event: e)),
             const SizedBox(height: 6),
             Center(
               child: Text(
                 'Tap the heart to remove an event from your wishlist.',
                 textAlign: TextAlign.center,
                 style: CluvoTheme.body(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: CluvoTheme.muted,
                   height: 1.4,
                 ),
@@ -269,9 +299,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           AppEmptyState(
-            icon: Icons.cloud_off_rounded,
+            icon: AppIcons.offline,
             title: 'Could not load saved communities',
-            body: e.toString(),
+            body: loadErrorText(e),
             actionLabel: 'Retry',
             onAction: () => ref.invalidate(wishlistCommunitiesProvider),
           ),
@@ -281,11 +311,11 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         if (items.isEmpty) {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
             children: [
               const SizedBox(height: 12),
               AppEmptyState(
-                icon: Icons.groups_2_rounded,
+                icon: AppIcons.people,
                 iconColor: CluvoTheme.accent,
                 title: 'No saved communities',
                 body:
@@ -298,10 +328,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         }
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
           children: [
-            for (final c in items) ...[
-              CommunityListCard(community: c),
+            for (final (i, c) in items.indexed) ...[
+              RiseIn(index: i, child: CommunityListCard(community: c)),
               const SizedBox(height: 10),
             ],
             const SizedBox(height: 4),
@@ -310,7 +340,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                 'Tap the heart to remove a community from your wishlist.',
                 textAlign: TextAlign.center,
                 style: CluvoTheme.body(
-                  fontSize: 13,
+                  fontSize: 14,
                   color: CluvoTheme.muted,
                   height: 1.4,
                 ),
@@ -335,21 +365,25 @@ class _WishEventCard extends StatelessWidget {
     final venue = event.location?.trim() ?? '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
+      child: PosterCard(
+        eventId: event.id,
+        imageUrl: event.imageUrl,
+        onTap: () => context.push('/events/${event.id}'),
+        builder: (onTap, poster) => PressScale(child: Material(
         color: CluvoTheme.white,
         borderRadius: BorderRadius.circular(CluvoTheme.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/events/${event.id}'),
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(
               children: [
-                ClipRRect(
+                poster(ClipRRect(
                   borderRadius: BorderRadius.circular(CluvoTheme.radiusMd),
                   child: SizedBox(
-                    width: 84,
-                    height: 84,
+                    width: CluvoTheme.fit(context, 72, 84),
+                    height: CluvoTheme.fit(context, 72, 84),
                     child: event.imageUrl != null && event.imageUrl!.isNotEmpty
                         ? CachedNetworkImage(
                             imageUrl: event.imageUrl!,
@@ -360,7 +394,7 @@ class _WishEventCard extends StatelessWidget {
                           )
                         : _fallback(context, event.title),
                   ),
-                ),
+                )),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -371,10 +405,9 @@ class _WishEventCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: CluvoTheme.accent,
-                          letterSpacing: 0.4,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: CluvoTheme.accentDeep,
                           height: 1.3,
                         ),
                       ),
@@ -384,7 +417,7 @@ class _WishEventCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: CluvoTheme.body(
-                          fontSize: 14.5,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
@@ -397,7 +430,7 @@ class _WishEventCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: CluvoTheme.body(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color: CluvoTheme.muted,
                             height: 1.3,
                           ),
@@ -409,8 +442,8 @@ class _WishEventCard extends StatelessWidget {
                             ? formatRupees(event.price)
                             : 'Free',
                         style: CluvoTheme.body(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: CluvoTheme.ink,
                           height: 1.3,
                         ),
@@ -432,7 +465,7 @@ class _WishEventCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ))),
     );
   }
 
@@ -444,7 +477,7 @@ class _WishEventCard extends StatelessWidget {
           title.isNotEmpty ? title[0].toUpperCase() : 'E',
           style: CluvoTheme.heading(
             context: context,
-            fontSize: 26,
+            fontSize: 24,
             color: CluvoTheme.plum,
           ),
         ),
@@ -460,7 +493,7 @@ class _WishlistSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: CluvoTheme.inset(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
       children: [
         for (var i = 0; i < 4; i++) ...[
           const AppSkeleton(
