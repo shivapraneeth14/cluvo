@@ -76,7 +76,7 @@ void main() {
 
     await _toggleCard(
       tester,
-      'I confirm I meet the minimum age for events I book',
+      'I confirm I am 18 years or older',
     );
     expect(_continueButton(tester).onPressed, isNotNull);
   });
@@ -87,7 +87,7 @@ void main() {
     await _toggleCard(tester, 'I accept the Terms and Privacy Policy');
     await _toggleCard(
       tester,
-      'I confirm I meet the minimum age for events I book',
+      'I confirm I am 18 years or older',
     );
     expect(_continueButton(tester).onPressed, isNotNull);
 
