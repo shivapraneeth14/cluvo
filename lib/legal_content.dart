@@ -3,12 +3,12 @@
 // sync; CONSENT_VERSION is the drift guard: bump it whenever this content
 // changes so the server can tell which version a user agreed to).
 
-const String consentVersion = '2026-11-20';
+const String consentVersion = '2026-12-27';
 
 // Per-transaction policy versions. Shown inside the payment/cancellation and
 // deletion dialogs, and sent with every acknowledgement.
 const String transactionPolicyVersion = '2026-12-24';
-const String deletionPolicyVersion = '2026-11-20';
+const String deletionPolicyVersion = '2026-12-27';
 
 const String cancellationPolicyText =
     'Cancellations are allowed only until 24 hours before the event starts. '
@@ -26,7 +26,7 @@ const String deletionPolicyText =
     'reviews, notifications, and community memberships. Registration and payment '
     'records and audit logs are retained for legal and financial purposes with '
     'your personal identifiers removed or unlinked. If you own a community, '
-    'contact us first — we will help close or transfer it before deletion. To '
+    'contact us first — we will help close it before deletion. To '
     'request deletion, correction, or a copy of your data, email chigzo.app@gmail.com.';
 
 class LegalSection {
@@ -82,14 +82,14 @@ const List<LegalSection> privacyPolicySections = [
         'memberships. Registration and payment records and audit logs are '
         'retained for legal and financial purposes with your personal '
         'identifiers removed or unlinked. If you own a community, contact us '
-        'first — we will help close or transfer it before deletion. To request '
+        'first — we will help close it before deletion. To request '
         'deletion, correction, or a copy of your data, email chigzo.app@gmail.com.',
   ),
   LegalSection(
     '5. Children',
-    'The Services are intended for users aged 13 and older and are not directed '
-        'to children under 13. If you believe a child under 13 has provided us '
-        'personal information, contact us and we will delete it.',
+    'The Services are intended for users aged 18 and older and are not '
+        'directed to anyone under 18. If you believe a person under 18 has '
+        'provided us personal information, contact us and we will delete it.',
   ),
   LegalSection(
     '6. Security',
@@ -128,7 +128,7 @@ const List<LegalSection> privacyPolicySections = [
 const List<LegalSection> termsSections = [
   LegalSection(
     '1. Eligibility and Accounts',
-    'You must be at least 13 years old to use the Services. You are responsible '
+    'You must be at least 18 years old to use the Services. You are responsible '
         'for keeping your account credentials confidential and for all activity '
         'that occurs under your account.',
   ),
@@ -142,10 +142,12 @@ const List<LegalSection> termsSections = [
   LegalSection(
     '3. Payments, Tickets, and Refunds',
     'Payments for event tickets are processed by Razorpay. All purchases are '
-        'for attendance at physical, in-person events. Refund eligibility and '
-        'timing are set by the event organizer and processed through our payment '
-        'provider; where we are able, we facilitate organizer-initiated refunds. We '
-        'do not guarantee that any event will take place as listed.',
+        'for attendance at physical, in-person events. Events are organized and '
+        'run by the organizer, not Chigzo. Chigzo is not responsible for an '
+        'organizer\'s decision to cancel or change an event. If an event is '
+        'cancelled, eligible customers receive the ticket price back under our '
+        'Cancellation and Refund Policy. The platform fee is not refunded. We do '
+        'not guarantee that any event will take place as listed.',
   ),
   LegalSection(
     '4. Acceptable Use',
@@ -187,6 +189,7 @@ const List<LegalSection> termsSections = [
   ),
   LegalSection(
     '9. Contact Us',
-    'Questions about these Terms: chigzo.app@gmail.com',
+    'Questions about these Terms: chigzo.app@gmail.com. '
+        'For complaints, email chigzo.app@gmail.com.',
   ),
 ];

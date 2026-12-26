@@ -93,9 +93,9 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                         _CheckCard(
                           value: _ageConfirmed,
                           title:
-                              'I confirm I meet the minimum age for events I book',
+                              'I confirm I am 18 years or older',
                           body:
-                              'Some events have age limits set by organizers.',
+                              'Chigzo is only for people aged 18 and above.',
                           onChanged: (v) =>
                               setState(() => _ageConfirmed = v),
                         ),
