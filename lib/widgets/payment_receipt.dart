@@ -5,6 +5,9 @@ import '../utils.dart';
 import 'dotted_divider.dart';
 import 'ui/app_icons.dart';
 
+/// Shown instead of "Refunded" when a cancelled booking had nothing to give back.
+const noRefundDueLabel = 'Cancelled — No refund due';
+
 class PaymentReceipt extends StatelessWidget {
   final String status;
   final String? refundStatus;
@@ -16,10 +19,15 @@ class PaymentReceipt extends StatelessWidget {
   final int? discountPaise;
   final String? couponCode;
   final int? refundedAmountPaise;
+
+  /// A finished cancellation with nothing to give back (see hasNoRefundDue).
+  final bool noRefundDue;
+  final String? cancelledAtText;
   final String eventTitle;
   final String? eventImageUrl;
   final String? eventDateText;
   final String? paymentId;
+  final String? refundId;
   final String? orderId;
   final String? createdAtText;
   final List<Map<String, dynamic>> timeline;
@@ -36,10 +44,13 @@ class PaymentReceipt extends StatelessWidget {
     this.discountPaise,
     this.couponCode,
     this.refundedAmountPaise,
+    this.noRefundDue = false,
+    this.cancelledAtText,
     required this.eventTitle,
     this.eventImageUrl,
     this.eventDateText,
     this.paymentId,
+    this.refundId,
     this.orderId,
     this.createdAtText,
     this.timeline = const [],
@@ -61,30 +72,37 @@ class PaymentReceipt extends StatelessWidget {
   // row is marked status=refunded the moment a refund is issued, so gating the
   // "Refunded" title on refundStatus (not status) avoids a receipt that reads
   // "Refunded" while the refund row still says "processing".
-  bool get _refundProcessed => refundStatus == 'processed';
+  bool get _refundProcessed => refundStatus == 'processed' && !noRefundDue;
   bool get _refundFailed => refundStatus == 'failed';
   bool get _refunding =>
       refundStatus != null &&
+      !noRefundDue &&
       refundStatus != 'processed' &&
       refundStatus != 'failed';
 
   @override
   Widget build(BuildContext context) {
-    final color = _refundProcessed
+    final color = noRefundDue
+        ? CluvoTheme.muted
+        : _refundProcessed
         ? CluvoTheme.warning
         : _isSuccess
         ? CluvoTheme.success
         : status == 'failed' || _refundFailed
         ? CluvoTheme.error
         : CluvoTheme.warning;
-    final tint = _refundProcessed
+    final tint = noRefundDue
+        ? CluvoTheme.milkyFill
+        : _refundProcessed
         ? CluvoTheme.warningTint
         : _isSuccess
         ? CluvoTheme.successTint
         : status == 'failed' || _refundFailed
         ? CluvoTheme.dangerTint
         : CluvoTheme.warningTint;
-    final icon = _refundProcessed
+    final icon = noRefundDue
+        ? AppIcons.cancel
+        : _refundProcessed
         ? AppIcons.refund
         : _isSuccess
         ? AppIcons.checkCircle
@@ -93,7 +111,9 @@ class PaymentReceipt extends StatelessWidget {
         : AppIcons.time;
     // A refunded row whose refund FAILED must never read "Refunded" — that
     // told customers money was coming back when the provider had refused it.
-    final title = _refundProcessed
+    final title = noRefundDue
+        ? noRefundDueLabel
+        : _refundProcessed
         ? 'Refunded'
         : _refundFailed
         ? 'Refund failed'
@@ -109,7 +129,9 @@ class PaymentReceipt extends StatelessWidget {
     // When a refund exists, the headline figure is what the customer actually
     // gets back: the ticket price only for a confirmed booking (platform fee
     // kept), including when the organizer cancelled the event.
-    final headlineAmount = (refundStatus != null && refundedAmountPaise != null)
+    // With nothing to give back it stays what they paid.
+    final headlineAmount =
+        (!noRefundDue && refundStatus != null && refundedAmountPaise != null)
         ? refundedAmountPaise!
         : amountPaise;
 
@@ -152,9 +174,12 @@ class PaymentReceipt extends StatelessWidget {
               if (refundStatus != null) ...[
                 const SizedBox(height: 6),
                 Text(
-                  _refundProcessed
+                  noRefundDue
+                      ? 'You paid only the platform fee of ${formatRupees(amountPaise)}, which is not refundable, so no refund is due.'
+                      : _refundProcessed
                       ? 'Refunded to you'
                       : (_refunding ? 'Refund in progress' : 'Refund failed'),
+                  textAlign: TextAlign.center,
                   style: CluvoTheme.body(
                     fontSize: 14,
                     color: CluvoTheme.muted,
@@ -326,7 +351,13 @@ class PaymentReceipt extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: _amountRow(
               context,
-              _refundProcessed ? 'Refunded to you' : 'Refund (processing)',
+              noRefundDue
+                  ? 'Refund due'
+                  : _refundProcessed
+                  ? 'Refunded to you'
+                  : _refundFailed
+                  ? 'Refund (failed)'
+                  : 'Refund (processing)',
               formatRupees(refundedAmountPaise!),
               bold: true,
             ),
@@ -371,12 +402,16 @@ class PaymentReceipt extends StatelessWidget {
   Widget _details(BuildContext context) {
     final r = <Widget>[];
     if (paymentId != null) r.add(_detailRow(context, 'Payment ID', paymentId!));
+    if (refundId != null) r.add(_detailRow(context, 'Refund ID', refundId!));
     if (orderId != null) r.add(_detailRow(context, 'Order ID', orderId!));
     if (createdAtText != null) {
       r.add(_detailRow(context, 'Date', createdAtText!));
     }
+    if (noRefundDue && (cancelledAtText ?? '').isNotEmpty) {
+      r.add(_detailRow(context, 'Cancelled on', cancelledAtText!));
+    }
     r.add(_statusRow(context, 'Status', _statusLabel()));
-    if (refundStatus != null) {
+    if (refundStatus != null && !noRefundDue) {
       final label = _refundLabels[refundStatus] ?? refundStatus!;
       final value = (refundedAmountPaise != null && refundedAmountPaise! > 0)
           ? '$label · ${formatRupees(refundedAmountPaise!)}'
@@ -394,7 +429,12 @@ class PaymentReceipt extends StatelessWidget {
   }
 
   String _statusLabel() {
-    if (_isRefunded) return 'Refunded';
+    if (noRefundDue) return 'Cancelled';
+    // The row says refunded as soon as a refund is sent; the Refund row below
+    // tells how far it is.
+    if (_isRefunded) {
+      return refundStatus == null || _refundProcessed ? 'Refunded' : 'Paid';
+    }
     switch (status) {
       case 'success':
       case 'confirmed':
@@ -439,7 +479,9 @@ class PaymentReceipt extends StatelessWidget {
   }
 
   Widget _statusRow(BuildContext context, String label, String value) {
-    final color = _refundProcessed
+    final color = noRefundDue
+        ? CluvoTheme.muted
+        : _refundProcessed
         ? CluvoTheme.warning
         : _isSuccess
         ? CluvoTheme.success
@@ -465,7 +507,9 @@ class PaymentReceipt extends StatelessWidget {
             mainAxisSize: MainAxisSize.max,
             children: [
               Icon(
-                _refundProcessed
+                noRefundDue
+                    ? AppIcons.cancel
+                    : _refundProcessed
                     ? AppIcons.refund
                     : _isSuccess
                     ? AppIcons.checkCircle
