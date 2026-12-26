@@ -494,8 +494,60 @@ class _FilterButton extends StatelessWidget {
 /// date. Reads and writes [eventsProvider] directly, so it stays in sync with
 /// the quick chips above the grid.
 @visibleForTesting
-class EventFilterSheet extends ConsumerWidget {
+class EventFilterSheet extends ConsumerStatefulWidget {
   const EventFilterSheet({super.key});
+
+  @override
+  ConsumerState<EventFilterSheet> createState() => _EventFilterSheetState();
+}
+
+class _EventFilterSheetState extends ConsumerState<EventFilterSheet> {
+  /// Why a distance sort could not be applied, or that location is being found.
+  String? _locationNote;
+
+  /// Counts choices, so a location that arrives late never overrides a newer one.
+  int _choice = 0;
+
+  void _newChoice() {
+    _choice++;
+    if (_locationNote != null) setState(() => _locationNote = null);
+  }
+
+  /// Applies a distance sort only once there is a location to measure from,
+  /// asking for it if need be. A city picked by hand stays as it was.
+  Future<void> _sortByDistance(String direction) async {
+    _newChoice();
+    final choice = _choice;
+    if (!ref.read(locationControllerProvider).hasGps) {
+      setState(() => _locationNote = 'Finding your location…');
+      final location = ref.read(locationControllerProvider.notifier);
+      final city = ref.read(locationControllerProvider).city;
+      await location.useMyLocation();
+      if (!mounted) return;
+      if (city != null && ref.read(locationControllerProvider).city != city) {
+        location.select(city);
+      }
+      if (choice != _choice) return;
+      final found = ref.read(locationControllerProvider);
+      if (!found.hasGps) {
+        setState(() => _locationNote = _noLocationMessage(found.status));
+        return;
+      }
+    }
+    _apply(ref, distanceSort: direction, clearPriceSort: true);
+  }
+
+  String _noLocationMessage(LocationStatus status) => switch (status) {
+    LocationStatus.denied =>
+      "Location wasn't allowed, so events can't be sorted by distance.",
+    LocationStatus.deniedForever =>
+      "To sort by distance, allow location for chigzo in your phone's Settings.",
+    LocationStatus.serviceDisabled =>
+      "Turn on your phone's location to sort by distance.",
+    LocationStatus.detecting =>
+      'Still finding your location. Try again in a moment.',
+    _ => "We couldn't find your location. Please try again.",
+  };
 
   void _apply(
     WidgetRef ref, {
@@ -509,6 +561,7 @@ class EventFilterSheet extends ConsumerWidget {
     DateTime? dateFrom,
     bool clearDate = false,
   }) {
+    _newChoice();
     final n = ref.read(eventsProvider.notifier);
     n.setFilters(
       freeOnly: freeOnly ?? n.freeOnly,
@@ -540,6 +593,7 @@ class EventFilterSheet extends ConsumerWidget {
   }
 
   void _setCategory(WidgetRef ref, String? category) {
+    _newChoice();
     final n = ref.read(eventsProvider.notifier);
     n.setFilters(
       freeOnly: n.freeOnly,
@@ -552,8 +606,11 @@ class EventFilterSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Subscribe so the sheet reflects filter changes as they happen.
+  Widget build(BuildContext context) {
+    // Subscribe so the sheet reflects filter changes as they happen: every
+    // change publishes a new list state, while the filter values themselves are
+    // read from the notifier below.
+    ref.watch(eventsProvider);
     final categories =
         ref.watch(categoryCountsProvider).valueOrNull ?? const [];
     final n = ref.read(eventsProvider.notifier);
@@ -608,7 +665,10 @@ class EventFilterSheet extends ConsumerWidget {
           ),
           const Spacer(),
           TextButton(
-            onPressed: () => n.clearFilters(),
+            onPressed: () {
+              _newChoice();
+              n.clearFilters();
+            },
             style: TextButton.styleFrom(
               foregroundColor: CluvoTheme.accentDeep,
               textStyle: const TextStyle(
@@ -669,16 +729,29 @@ class EventFilterSheet extends ConsumerWidget {
             _sheetChip(
               'Nearest',
               sortValue == 'nearToFar',
-              () =>
-                  _apply(ref, distanceSort: 'nearToFar', clearPriceSort: true),
+              () => _sortByDistance('nearToFar'),
             ),
             _sheetChip(
               'Farthest',
               sortValue == 'farToNear',
-              () =>
-                  _apply(ref, distanceSort: 'farToNear', clearPriceSort: true),
+              () => _sortByDistance('farToNear'),
             ),
           ]),
+          if (_locationNote != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _locationNote!,
+                  style: CluvoTheme.body(
+                    fontSize: 12,
+                    color: CluvoTheme.muted,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ),
           SizedBox(height: CluvoTheme.gap(context, 16)),
           _sectionLabel(context, 'Date'),
           _chipRow([

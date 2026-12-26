@@ -94,27 +94,20 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       List<dynamic> timeline = [];
 
       if (widget.historyId != null) {
-        final res = await supabase
-            .from('payment_refund_history')
-            .select(
-              '$refundHistoryColumns, registrations!inner(*, events(title, start_date, image_url, status))',
-            )
-            .eq('id', widget.historyId!)
-            .single();
-
-        payment = {
-          ...res,
-          'status': 'refunded',
-          'refund_status': res['refund_status'] ?? 'processed',
-          'refunded_amount': res['amount'],
-          'amount': res['payment_amount'] ?? res['amount'],
-          'razorpay_payment_id': res['razorpay_refund_id'],
-          'is_refund_history': true,
-        };
+        final res = await withoutSaleIfMissing(
+          (columns) => supabase
+              .from('payment_refund_history')
+              .select(
+                '$columns, registrations!inner(*, events(title, start_date, image_url, status))',
+              )
+              .eq('id', widget.historyId!)
+              .single(),
+        );
+        payment = refundHistoryAsPayment(res);
 
         final payId = res['payment_id'] as String?;
         if (payId != null) {
-          timeline = await _fetchTimeline(payId);
+          timeline = await _fetchTimeline(payId, payment);
         }
       } else {
         payment = await supabase
@@ -124,7 +117,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
             )
             .eq('id', widget.paymentId!)
             .single();
-        timeline = await _fetchTimeline(widget.paymentId!);
+        timeline = await _fetchTimeline(widget.paymentId!, payment);
       }
 
       if (!mounted) return;
@@ -142,7 +135,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     }
   }
 
-  Future<List<dynamic>> _fetchTimeline(String targetPaymentId) async {
+  Future<List<dynamic>> _fetchTimeline(
+    String targetPaymentId,
+    Map<String, dynamic> payment,
+  ) async {
     final res = await supabase
         .from('notifications')
         .select('*')
@@ -153,14 +149,29 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           'refund_completed',
         ])
         .order('created_at');
-    return res as List<dynamic>? ?? [];
+    List<Map<String, dynamic>> sales = [];
+    try {
+      sales = await supabase
+          .from('payment_sales')
+          .select('razorpay_payment_id, created_at')
+          .eq('payment_id', targetPaymentId);
+    } catch (_) {
+      // Not available on older backends; the refund id still separates bookings.
+    }
+    return timelineOfBooking(
+      res,
+      capture: payment['razorpay_payment_id'] as String?,
+      refundId: payment['razorpay_refund_id'] as String?,
+      startedAt: payment['created_at'] as String?,
+      sales: sales,
+    );
   }
 
   Future<void> _loadTimelineOnly() async {
     try {
       final pid = widget.paymentId ?? (_payment?['payment_id'] as String?);
-      if (pid == null) return;
-      final timeline = await _fetchTimeline(pid);
+      if (pid == null || _payment == null) return;
+      final timeline = await _fetchTimeline(pid, _payment!);
       if (!mounted) return;
       setState(() => _timeline = timeline);
     } catch (_) {}
@@ -169,7 +180,9 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return ListPageScaffold(
-      title: widget.historyId != null ? 'Refund details' : 'Payment details',
+      title: widget.historyId != null && !hasNoRefundDue(_payment ?? const {})
+          ? 'Refund details'
+          : 'Payment details',
       scrollable: false,
       child: _buildBody(),
     );
@@ -213,33 +226,12 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
 
     final amountPaise = (_payment!['amount'] as num?)?.toInt() ?? 0;
     final platformFeePaise = (_payment!['platform_fee'] as num?)?.toInt();
-    final organizerSharePaise = (_payment!['organizer_share'] as num?)?.toInt();
     final customerTicketPaise = (_payment!['customer_ticket_amount'] as num?)?.toInt();
     final baseTicketPaise = (_payment!['base_ticket_amount'] as num?)?.toInt();
     final discountPaise = (_payment!['discount_amount'] as num?)?.toInt() ?? 0;
     final couponCode = _payment!['coupon_code_snapshot'] as String?;
     final refundStatus = _payment!['refund_status'] as String?;
-    final refundedAmountPaise = (_payment!['refunded_amount'] as num?)?.toInt();
-
-    // What the buyer actually gets back: the recorded refund when we have it.
-    // Otherwise, if they were issued a ticket (organizer_share set) the ticket
-    // price is refunded and the platform fee is kept — for a self-cancel and an
-    // organizer-cancelled event alike. A never-confirmed capture (organizer_share
-    // null) is refunded in full.
-    int? refundDisplayPaise;
-    if (refundStatus != null) {
-      if (refundedAmountPaise != null && refundedAmountPaise > 0) {
-        refundDisplayPaise = refundedAmountPaise;
-      } else if (customerTicketPaise != null) {
-        refundDisplayPaise = customerTicketPaise;
-      } else if (organizerSharePaise != null) {
-        refundDisplayPaise = platformFeePaise != null
-            ? (amountPaise - platformFeePaise).clamp(0, amountPaise)
-            : organizerSharePaise;
-      } else {
-        refundDisplayPaise = amountPaise;
-      }
-    }
+    final noRefundDue = hasNoRefundDue(_payment!);
 
     return PaymentReceipt(
       status: _payment!['status'] as String? ?? 'pending',
@@ -251,19 +243,23 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       customerTicketPaise: customerTicketPaise,
       discountPaise: discountPaise,
       couponCode: couponCode,
-      refundedAmountPaise: refundDisplayPaise,
+      refundedAmountPaise: refundAmountOf(_payment!)?.toInt(),
+      noRefundDue: noRefundDue,
+      cancelledAtText: noRefundDue
+          ? formatDateTime(cancelledAtOf(_payment!))
+          : null,
       eventTitle: ev?['title'] as String? ?? 'Unknown Event',
       eventImageUrl: ev?['image_url'] as String?,
       eventDateText: formatDayDate(ev?['start_date'] as String?),
-      paymentId: widget.paymentId ?? widget.historyId,
+      // The provider's reference: the row's own id is shared by every booking of
+      // the same event.
+      paymentId: _payment!['razorpay_payment_id'] as String?,
+      refundId: _payment!['razorpay_refund_id'] as String?,
       orderId: _payment!['razorpay_order_id'] as String?,
       createdAtText: formatDateTime(
         safeParseDate(
-          (_payment!['status'] == 'success' ||
-                  _payment!['status'] == 'refunded')
-              ? (_payment!['updated_at'] as String? ??
-                    _payment!['created_at'] as String?)
-              : (_payment!['created_at'] as String?),
+          _payment!['created_at'] as String? ??
+              _payment!['updated_at'] as String?,
         ),
       ),
       timeline: (_timeline ?? []).whereType<Map<String, dynamic>>().toList(),

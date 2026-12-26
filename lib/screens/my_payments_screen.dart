@@ -7,6 +7,7 @@ import '../providers/activity_provider.dart';
 import '../theme.dart';
 import '../utils.dart';
 import '../widgets/list_page_scaffold.dart';
+import '../widgets/payment_receipt.dart' show noRefundDueLabel;
 import '../widgets/ui/app_empty_state.dart';
 import '../widgets/ui/app_skeleton.dart';
 import '../widgets/ui/app_icons.dart';
@@ -64,29 +65,20 @@ class MyPaymentsScreen extends ConsumerWidget {
     final ev = reg?['events'] as Map<String, dynamic>?;
     final title = ev?['title'] as String? ?? 'Unknown Event';
     final amount = (p['amount'] as num?)?.toDouble() ?? 0;
-    final organizerShare = (p['organizer_share'] as num?)?.toDouble();
-    final refundedAmount = (p['refunded_amount'] as num?)?.toDouble();
     final status = p['status'] as String? ?? 'pending';
     final refundStatus = p['refund_status'] as String?;
-    final date = (status == 'success' || status == 'refunded')
-        ? (p['updated_at'] as String? ?? p['created_at'] as String?)
-        : (p['created_at'] as String?);
+    // When it was paid: a later refund or check must not move the date.
+    final date = p['created_at'] as String? ?? p['updated_at'] as String?;
     final paymentId = p['id'] as String?;
     final isHistory = p['is_refund_history'] == true;
 
-    // A refunded row shows what the buyer gets back, not the gross payment:
-    // the recorded refund when we have it; otherwise the ticket price
-    // (organizer_share) if they were issued a ticket — the platform fee is kept
-    // for a self-cancel and an organizer-cancelled event alike; a never-confirmed
-    // capture (organizer_share null) is refunded in full.
-    var displayAmount = amount;
-    if (refundStatus != null && refundStatus != 'failed') {
-      if (refundedAmount != null && refundedAmount > 0) {
-        displayAmount = refundedAmount;
-      } else if (organizerShare != null) {
-        displayAmount = organizerShare;
-      }
-    }
+    final noRefundDue = hasNoRefundDue(p);
+
+    // A refunded row shows what the buyer gets back, not the gross payment. With
+    // nothing to give back, or a failed refund, it shows what they paid.
+    final displayAmount = noRefundDue || refundStatus == 'failed'
+        ? amount
+        : refundAmountOf(p) ?? amount;
 
     final refundLabels = {
       'processed': 'Refunded',
@@ -95,16 +87,20 @@ class MyPaymentsScreen extends ConsumerWidget {
       'requested': 'Refund requested',
       'failed': 'Refund failed',
     };
-    final refundLabel = refundStatus != null
+    final refundLabel = noRefundDue
+        ? noRefundDueLabel
+        : refundStatus != null
         ? refundLabels[refundStatus]
         : null;
     final chipLabel =
         refundLabel ?? status[0].toUpperCase() + status.substring(1);
-    final (chipBg, chipFg) = _chipColors(status, refundStatus, refundLabel);
+    final (chipBg, chipFg) = noRefundDue
+        ? (CluvoTheme.milkyFill, CluvoTheme.muted)
+        : _chipColors(status, refundStatus, refundLabel);
 
     final dateLine = [
       if (date != null) formatDate(date),
-      if (isHistory) 'Previous refund',
+      if (isHistory) noRefundDue ? 'Previous booking' : 'Previous refund',
     ].whereType<String>().join(' · ');
 
     return Padding(
@@ -182,7 +178,7 @@ class MyPaymentsScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      displayAmount == 0
+                      amount == 0
                           ? 'Free'
                           : formatRupees(displayAmount),
                       style: CluvoTheme.heading(fontSize: 16),
@@ -242,8 +238,12 @@ class _SummaryCard extends StatelessWidget {
     final latestTitle = ev?['title'] as String? ?? 'Unknown Event';
     final latestAmount = (latest['amount'] as num?) ?? 0;
     final status = latest['status'] as String? ?? 'pending';
-    final date = (latest['updated_at'] as String? ?? latest['created_at'] as String?);
-    final statusLabel = latest['refund_status'] == 'processed'
+    final date = (latest['created_at'] as String? ?? latest['updated_at'] as String?);
+    final statusLabel = hasNoRefundDue(latest)
+        ? noRefundDueLabel
+        : latest['refund_status'] == 'failed'
+        ? 'Refund failed'
+        : latest['refund_status'] == 'processed'
         ? 'Refunded'
         : latest['refund_status'] != null
         ? 'Refund initiated'
@@ -276,6 +276,15 @@ class _SummaryCard extends StatelessWidget {
               fontSize: 24,
               color: CluvoTheme.white,
               height: 1.1,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            paymentCounts(payments),
+            style: CluvoTheme.body(
+              fontSize: 14,
+              color: CluvoTheme.white.withValues(alpha: 0.82),
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 8),
