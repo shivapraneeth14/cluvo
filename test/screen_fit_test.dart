@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -99,6 +100,10 @@ Future<List<Object?>> _open(
   return results;
 }
 
+/// Holds back the server's answer to a coupon until it completes.
+Completer<void>? _couponAnswer;
+bool _couponFails = false;
+
 void _expectVisible(WidgetTester tester, Finder finder, _Screen screen) {
   final rect = tester.getRect(finder);
   final bottom = screen.size.height - screen.keyboard;
@@ -123,16 +128,22 @@ void main() {
     await Supabase.initialize(
       url: 'https://fake.supabase.co',
       publishableKey: 'fake-publishable-key',
-      httpClient: MockClient(
-        (request) async => http.Response(
-          request.url.path.contains('quote-payment')
+      httpClient: MockClient((request) async {
+        final quote = request.url.path.contains('quote-payment');
+        final coupon = quote && request.body.contains('coupon_code');
+        if (coupon) await _couponAnswer?.future;
+        final fails = coupon && _couponFails;
+        return http.Response(
+          fails
+              ? jsonEncode({'error': 'Coupon not found.'})
+              : quote
               ? jsonEncode(_quote)
               : '[]',
-          200,
+          fails ? 400 : 200,
           headers: {'content-type': 'application/json'},
           request: request,
-        ),
-      ),
+        );
+      }),
       authOptions: FlutterAuthClientOptions(
         localStorage: const EmptyLocalStorage(),
         pkceAsyncStorage: _MemoryGotrueAsyncStorage(),
@@ -181,6 +192,55 @@ void main() {
       final result = results.single! as Map<String, dynamic>;
       expect(result['acknowledged'], isTrue);
       expect(result['total'], 52894);
+    });
+
+    testWidgets('coupon shows Checking: ${screen.name}', (tester) async {
+      await _open(
+        tester,
+        screen,
+        (context) => showAppSheet<Object?>(
+          context: context,
+          builder: (_) => const CheckoutSheet(
+            ticketPaise: 49900,
+            platformFeePaise: 2994,
+            event: {'id': 'e1', 'title': 'Monsoon Acoustic Sessions'},
+          ),
+        ),
+      );
+      final field = find.byType(TextField);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, 'save10');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Apply'));
+      await tester.pumpAndSettle();
+
+      for (final fails in [true, false]) {
+        final answer = Completer<void>();
+        _couponAnswer = answer;
+        _couponFails = fails;
+        await tester.tap(find.text('Apply'));
+        await tester.pump();
+        expect(find.text('Checking…'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('Apply'), findsNothing);
+        expect(tester.takeException(), isNull);
+        answer.complete();
+        // The reply needs real time; settling would run into the app's timeout.
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Checking…'), findsNothing);
+        if (fails) {
+          expect(find.text('Coupon not found.'), findsOneWidget);
+        } else {
+          expect(find.text('Remove'), findsOneWidget);
+        }
+      }
+      _couponAnswer = null;
     });
 
     testWidgets('cancel dialog fits: ${screen.name}', (tester) async {

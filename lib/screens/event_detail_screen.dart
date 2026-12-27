@@ -3111,6 +3111,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   String? _appliedCoupon;
   Map<String, dynamic>? _quote;
   bool _quoteLoading = false;
+  bool _couponChecking = false;
   String? _quoteError;
 
   @override
@@ -3189,13 +3190,16 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
       setState(() => _quoteError = 'Enter a coupon code first.');
       return;
     }
+    setState(() => _couponChecking = true);
     final quote = await _loadQuote(code);
-    if (quote != null && mounted) {
-      setState(() {
+    if (!mounted) return;
+    setState(() {
+      _couponChecking = false;
+      if (quote != null) {
         _appliedCoupon = (quote['coupon_code'] as String?) ?? code;
         _couponController.text = _appliedCoupon!;
-      });
-    }
+      }
+    });
   }
 
   Future<void> _removeCoupon() async {
@@ -3486,14 +3490,19 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: _quoteLoading
-                          ? null
-                          : (_appliedCoupon != null
-                                ? _removeCoupon
-                                : _applyCoupon),
-                      child: Text(_appliedCoupon != null ? 'Remove' : 'Apply'),
-                    ),
+                    if (_couponChecking)
+                      const _CouponChecking()
+                    else
+                      TextButton(
+                        onPressed: _quoteLoading
+                            ? null
+                            : (_appliedCoupon != null
+                                  ? _removeCoupon
+                                  : _applyCoupon),
+                        child: Text(
+                          _appliedCoupon != null ? 'Remove' : 'Apply',
+                        ),
+                      ),
                   ],
                 ),
                 if (_appliedCoupon != null)
@@ -3998,6 +4007,42 @@ class _HeroCircleButton extends StatelessWidget {
             height: 44,
             child: Icon(icon, size: 20, color: CluvoTheme.ink),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Takes the place of "Apply" while the server checks a coupon code.
+class _CouponChecking extends StatelessWidget {
+  const _CouponChecking();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: CluvoTheme.ink,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Checking…',
+              style: CluvoTheme.body(
+                fontWeight: FontWeight.w600,
+                color: CluvoTheme.muted,
+              ),
+            ),
+          ],
         ),
       ),
     );
