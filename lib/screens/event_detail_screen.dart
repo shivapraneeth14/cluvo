@@ -18,6 +18,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../config.dart';
 import '../supabase_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/pending_payments.dart';
 import '../services/razorpay_web.dart';
 import '../widgets/community_photo_grid.dart';
 import '../widgets/dotted_divider.dart';
@@ -92,6 +93,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   bool _paymentResolving = false;
   bool _paymentAppLeft = false;
   bool _paymentConfirmedNotified = false;
+  // The app was stopped during this event's payment and now asks the server.
+  bool _recoveringPayment = false;
 
   @override
   void initState() {
@@ -302,6 +305,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     }
 
     var confirmed = false;
+    String? state;
     try {
       if (cancelled) {
         // cleanup-booking asks Razorpay before cancelling, so a captured
@@ -311,13 +315,22 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       if (!confirmed) {
         for (var i = 0; i < attempts; i++) {
           if (!mounted || !_paymentAttemptActive) break;
-          final state = await _verifyPayment();
+          state = await _verifyPayment();
           if (!mounted) break;
           if (state == 'confirmed' || _isRegistered) {
             confirmed = true;
             break;
           }
-          if (state == 'paid_needs_repair' || state == 'refunded') break;
+          if (state == 'paid_needs_repair' ||
+              state == 'needs_repair' ||
+              state == 'refunded') {
+            break;
+          }
+          // Nobody paid: let the customer continue or start again.
+          if (_recoveringPayment &&
+              (state == 'none' || (i >= 2 && _heldUntil != null))) {
+            break;
+          }
           if (i < attempts - 1) {
             await Future.delayed(const Duration(seconds: 2));
           }
@@ -328,6 +341,13 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     }
 
     _paymentResolving = false;
+    // Without a final answer the note stays, so the next start asks again.
+    if (confirmed ||
+        state == 'refunded' ||
+        state == 'none' ||
+        (cancelled && state == 'awaiting')) {
+      await PendingPayments.clear(widget.id);
+    }
     if (!mounted) return;
 
     if (confirmed) {
@@ -357,6 +377,16 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Payment cancelled. You can try again.'),
+          backgroundColor: CluvoTheme.warning,
+        ),
+      );
+      return;
+    }
+
+    if (_recoveringPayment && _heldUntil != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Payment not completed. You can continue it here.'),
           backgroundColor: CluvoTheme.warning,
         ),
       );
@@ -396,6 +426,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
             .maybeSingle();
         if (res != null && res['status'] == 'confirmed') {
           _pollActive = false;
+          unawaited(PendingPayments.clear(widget.id));
           _clearPaymentAttempt();
           setState(() {
             _isRegistered = true;
@@ -408,6 +439,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         }
         if (res != null && res['status'] == 'cancelled') {
           _pollActive = false;
+          unawaited(PendingPayments.clear(widget.id));
           _clearPaymentAttempt();
           setState(() => _processingPayment = false);
           if (mounted) {
@@ -474,7 +506,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           _refundInFlight = false;
         });
         _refundPollTimer?.cancel();
-      } else if (state == 'paid_needs_repair') {
+      } else if (state == 'paid_needs_repair' || state == 'needs_repair') {
         // Money was captured but the booking row is unconfirmed — a legacy
         // stuck row. Never show Pay for it again; the server repairs it.
         setState(() {
@@ -654,6 +686,13 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           _checkingRegistration = false;
         });
         unawaited(_loadCancellationTerms());
+        final interrupted = await PendingPayments.interrupted(session.user.id);
+        if (!mounted) return;
+        if (interrupted.contains(widget.id)) {
+          unawaited(_recoverPayment());
+          return;
+        }
+        if (registered) unawaited(PendingPayments.clear(widget.id));
         if (regData != null && regData['status'] == 'pending') {
           _verifyPayment();
         }
@@ -692,6 +731,30 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         _loading = false;
         _checkingRegistration = false;
       });
+    }
+  }
+
+  /// Finds out what happened to a payment that was cut off when the app was
+  /// stopped, then shows the ticket or the way to continue.
+  Future<void> _recoverPayment() async {
+    if (_recoveringPayment) return;
+    setState(() => _recoveringPayment = true);
+    if (_isRegistered) {
+      await PendingPayments.clear(widget.id);
+      _notifyPaymentConfirmed();
+    } else {
+      _paymentAttemptActive = true;
+      await _resolveAfterCheckout(cancelled: false, attempts: 10);
+    }
+    if (!mounted) return;
+    setState(() => _recoveringPayment = false);
+    if (_isRegistered) {
+      await _openTicket();
+    } else if (!(await PendingPayments.interrupted(
+      supabase.auth.currentUser?.id,
+    )).contains(widget.id)) {
+      // Closed without a payment: show the page as it is now.
+      unawaited(_load());
     }
   }
 
@@ -891,6 +954,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           onError: _handlePaymentError,
         );
       } else {
+        await PendingPayments.save(widget.id, session.user.id);
+        if (!mounted) return;
         _razorpay?.open(options);
       }
     } catch (e) {
@@ -2371,7 +2436,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         _registrationStatus == 'pending' &&
         price > 0 &&
         (_heldUntil?.isAfter(DateTime.now()) ?? false);
-    if (_registrationStatus == 'pending' && !canContinue) {
+    if (_recoveringPayment ||
+        (_registrationStatus == 'pending' && !canContinue)) {
       return _statusPanel(
         color: CluvoTheme.primary,
         icon: AppIcons.pending,
