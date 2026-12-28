@@ -121,6 +121,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     _paymentSafetyTimer?.cancel();
     _heroPageController.dispose();
     if (!kIsWeb) _razorpay?.clear();
+    if (_paymentAttemptActive) PendingPayments.checkoutOpen = false;
     super.dispose();
   }
 
@@ -271,6 +272,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   }
 
   void _clearPaymentAttempt() {
+    PendingPayments.checkoutOpen = false;
     _paymentAttemptActive = false;
     _paymentAppLeft = false;
     _paymentSafetyTimer?.cancel();
@@ -956,6 +958,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
       } else {
         await PendingPayments.save(widget.id, session.user.id);
         if (!mounted) return;
+        PendingPayments.checkoutOpen = true;
         _razorpay?.open(options);
       }
     } catch (e) {

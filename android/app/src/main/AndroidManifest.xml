@@ -28,6 +28,11 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- DeepLinkService opens links; Flutter's own handler cannot read chigzo:// -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <!-- Custom scheme: opens the app for legacy chigzo:// deep links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

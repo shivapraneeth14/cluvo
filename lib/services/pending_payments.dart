@@ -12,6 +12,9 @@ class PendingPayments {
   /// Checkouts opened since the app started: the event page follows these itself.
   static final Set<String> _openedHere = {};
 
+  /// True while an event page waits for the result of a checkout it opened.
+  static bool checkoutOpen = false;
+
   static Future<Map<String, dynamic>> _read(SharedPreferences prefs) async {
     try {
       final notes = Map<String, dynamic>.from(
