@@ -299,13 +299,19 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
             },
             restorationId: state.pageKey.value,
             eventId: state.pathParameters['id']!,
-            child: EventDetailScreen(id: state.pathParameters['id']!),
+            // Keyed by id, so a link to another event opens that event.
+            child: EventDetailScreen(
+              key: ValueKey(state.pathParameters['id']),
+              id: state.pathParameters['id']!,
+            ),
           ),
         ),
         GoRoute(
           path: '/communities/:id',
-          builder: (context, state) =>
-              CommunityDetailScreen(id: state.pathParameters['id']!),
+          builder: (context, state) => CommunityDetailScreen(
+            key: ValueKey(state.pathParameters['id']),
+            id: state.pathParameters['id']!,
+          ),
         ),
       ],
     );
@@ -342,11 +348,14 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
       // the consent provider resolves (see the listen below).
       final consentPending = consent.upToDate == null && consent.error == null;
       if (consentPending) {
-        return location == '/splash' ? null : '/splash';
+        if (location == '/splash') return null;
+        _rememberLink(location);
+        return '/splash';
       }
       // Only force the gate when the server said consent is missing/outdated,
       // or when the check failed (fail closed).
       if (consent.upToDate != true && location != '/consent') {
+        _rememberLink(location);
         return '/consent';
       }
       if (consent.upToDate == true && location == '/consent') {
@@ -374,6 +383,13 @@ class _CluvoAppState extends ConsumerState<CluvoApp> {
   bool _pastSplash() {
     final path = _router.routerDelegate.currentConfiguration.uri.path;
     return path.isNotEmpty && path != '/' && path != '/splash';
+  }
+
+  /// A link that arrives before the consent answer opens right after it.
+  void _rememberLink(String location) {
+    if (_isSharePath(location)) {
+      ref.read(pendingRouteProvider.notifier).state = location;
+    }
   }
 
   bool _isSharePath(String location) =>

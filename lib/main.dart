@@ -11,6 +11,7 @@ import 'config.dart';
 import 'supabase_client.dart';
 import 'theme.dart';
 import 'services/deep_link_service.dart';
+import 'services/pending_payments.dart';
 import 'providers/pending_route_provider.dart';
 import 'providers/theme_provider.dart';
 import 'url_strategy_stub.dart'
@@ -90,6 +91,15 @@ Future<void> _bootstrap() async {
     pendingRoute = await restorePendingRoute();
   } catch (e) {
     // Pending route restore failed — app continues without it
+  }
+
+  // The app was stopped during a payment: open that event, which asks the
+  // server for the result.
+  if (pendingRoute == null && !kIsWeb) {
+    final events = await PendingPayments.interrupted(
+      Supabase.instance.client.auth.currentUser?.id,
+    );
+    if (events.isNotEmpty) pendingRoute = '/events/${events.first}';
   }
 
   final savedThemeMode = await loadSavedThemeMode();
