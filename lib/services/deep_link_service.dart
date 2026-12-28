@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'pending_payments.dart';
 
 class DeepLinkService {
   final AppLinks _appLinks = AppLinks();
   final GlobalKey<NavigatorState> navigatorKey;
 
   DeepLinkService({required this.navigatorKey});
+
+  int _latestLink = 0;
 
   static const _shareHosts = {'chigzo.com', 'www.chigzo.com'};
 
@@ -71,15 +74,22 @@ class DeepLinkService {
     try {
       final route = routeFor(uri);
       if (route == null) return;
-      unawaited(_openRoute(route));
+      unawaited(openRoute(route));
     } catch (_) {
       // Malformed URI — ignore
     }
   }
 
   /// Waits for the router's navigator to mount before navigating so cold-start
-  /// links are not dropped by an arbitrary fixed delay.
-  Future<void> _openRoute(String route) async {
+  /// links are not dropped by an arbitrary fixed delay. An open checkout is
+  /// finished first, because its page has to receive the result.
+  @visibleForTesting
+  Future<void> openRoute(String route) async {
+    final link = ++_latestLink;
+    while (PendingPayments.checkoutOpen) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    if (link != _latestLink) return;
     for (var attempt = 0; attempt < 50; attempt++) {
       final ctx = navigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
