@@ -211,7 +211,7 @@ void main() {
         reason: 'title rendered in $mode',
       );
       expect(
-        find.text('Pay ₹106'),
+        find.text('Book · ₹100'),
         findsOneWidget,
         reason: 'action button rendered in $mode',
       );
