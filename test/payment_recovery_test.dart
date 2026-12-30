@@ -336,7 +336,7 @@ void main() {
     ];
     await _open(tester);
     expect(find.text('Checking your payment'), findsOneWidget);
-    expect(find.textContaining('Pay ₹'), findsNothing);
+    expect(find.textContaining('Book · ₹'), findsNothing);
     await _wait(tester, 6);
     expect(find.text('TICKET reg-1'), findsOneWidget);
     expect(await _notes(), isEmpty);
@@ -401,7 +401,7 @@ void main() {
     await _open(tester);
     _booking = {'id': 'reg-1', 'status': 'cancelled'};
     await _wait(tester, 3);
-    expect(find.widgetWithText(ElevatedButton, 'Pay ₹106'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Book · ₹100'), findsOneWidget);
     expect(await _notes(), isEmpty);
   });
 

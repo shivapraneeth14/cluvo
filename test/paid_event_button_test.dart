@@ -212,33 +212,33 @@ void main() {
     );
   });
 
-  testWidgets('paid event shows an enabled "Pay" button', (tester) async {
+  testWidgets('paid event shows an enabled button with the ticket price', (
+    tester,
+  ) async {
     _fakeEvent['price'] = 10000;
 
     await _pumpScreen(tester);
 
     final button = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Pay ₹106'),
+      find.widgetWithText(ElevatedButton, 'Book · ₹100'),
     );
     expect(button, isNotNull);
     expect(button.onPressed, isNotNull);
     expect(find.widgetWithText(ElevatedButton, 'Register & Pay'), findsNothing);
   });
 
-  testWidgets('the amount uses the community\'s own fee rate', (tester) async {
+  testWidgets('the fee uses the community\'s own rate', (tester) async {
     _fakeEvent['price'] = 49900;
     _commissionPercent = 7.5;
     addTearDown(() => _commissionPercent = null);
 
     await _pumpScreen(tester);
 
-    expect(find.text('Pay ₹536.43'), findsOneWidget);
+    expect(find.text('Book · ₹499'), findsOneWidget);
     expect(find.text('+ ₹37.43 platform fee'), findsOneWidget);
   });
 
-  testWidgets('the amount includes GST on the fee, as on the website', (
-    tester,
-  ) async {
+  testWidgets('the fee includes its GST, as on the website', (tester) async {
     _fakeEvent['price'] = 50000;
     _commissionPercent = 6;
     _feeRates = {'commission_percent': 10, 'gst_percent': 18};
@@ -250,7 +250,7 @@ void main() {
     await _pumpScreen(tester);
 
     // 10% of 500 is 50, and 18% of that is 9.
-    expect(find.text('Pay ₹559'), findsOneWidget);
+    expect(find.text('Book · ₹500'), findsOneWidget);
     expect(find.text('+ ₹59 platform fee'), findsOneWidget);
   });
 
@@ -267,8 +267,8 @@ void main() {
 
       await _pumpScreen(tester);
 
-      // 12345.67 and its 6% fee of 740.74.
-      final label = find.text('Pay ₹13086.41');
+      // 6% of 12345.67 is 740.74.
+      final label = find.text('Book · ₹12345.67');
       final text = tester.renderObject<RenderParagraph>(label);
       expect(text.didExceedMaxLines, isFalse);
       expect(find.text('+ ₹740.74 platform fee'), findsOneWidget);
