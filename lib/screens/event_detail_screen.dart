@@ -2546,10 +2546,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     );
   }
 
-  /// The ticket plus the platform fee, as on the website. Checkout confirms the
-  /// final amount.
-  String _payLabel(num price) =>
-      'Pay ${formatRupees(price + _feeAmountPaise(price.toInt()))}';
+  /// The ticket price, as on the website. The fee stands beside the button and
+  /// checkout shows the full amount before payment.
+  String _payLabel(num price) => 'Book · ${formatRupees(price)}';
 
   String _feeNote(num price) =>
       '+ ${formatRupees(_feeAmountPaise(price.toInt()))} platform fee';
